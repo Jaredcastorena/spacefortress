@@ -115,5 +115,5 @@ test('app dispatches shared hold and release with owner guards and restores keyb
   assert.match(app,/restoreDepotHoldFocus\(\$\('inspector'\), depotHoldFocus\)/);
   assert.match(app,/depotHoldDrafts.current\(state, siteId, t.x, t.y, t.z \?\? 0\)/);
   assert.match(app,/e.target.dataset.depotHoldFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space'\) \{ e.stopPropagation\(\)/);
-  assert.match(app,/document.activeElement.closest\?\.\('\[data-depot-hold-form\]/);
+  assert.match(app,/document\.activeElement\.closest\?\.\('[^']*\[data-depot-hold-form\][^']*'\)/);
 });

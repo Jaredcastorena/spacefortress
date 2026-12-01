@@ -10,7 +10,7 @@ import {waterHeatAt,waterPhase} from '../src/water-thermal.js';
 import {updateWaterVapor,validateWaterVapor} from '../src/water-vapor.js';
 import {validateThermal} from '../src/thermal.js';
 import {totalResources} from '../src/inventory.js';
-import {observe,startRecording,exportRecording,capture,tileEntityId,roomEntityId} from '../src/telemetry.js';
+import {observe,startRecording,exportRecording,capture,tileEntityId,roomEntityId,TELEMETRY_VERSION} from '../src/telemetry.js';
 import {executeAction,createAgentInterface} from '../src/controls.js';
 
 const close=(a,b,message='')=>assert.ok(Math.abs(a-b)<1e-6,`${message}: ${a} != ${b}`);
@@ -87,7 +87,7 @@ test('observations and named conversions retain stable owners, quantities and en
  assert.equal(startRecording(s).active,true);updateWaterVapor(s);updateWaterVapor(control);capture(s,'tick');
  assert.equal(serialize(s),serialize(control),'recording cannot alter phase changes, ledgers or RNG');
  const saved=serialize(s),view=observe(s),id=tileEntityId(site.id,t.x,t.y,t.z),entry=view.entities[id],phase=waterPhase(node.condensate);
- assert.equal(view.schemaVersion,21);close(entry.pipe.gas.vapor,node.gas.vapor);close(entry.pipe.condensate.water,phase.total);close(entry.pipe.condensate.heat,node.condensate.heat);close(entry.derived.condensate,node.condensate.water);
+ assert.equal(view.schemaVersion,TELEMETRY_VERSION);close(entry.pipe.gas.vapor,node.gas.vapor);close(entry.pipe.condensate.water,phase.total);close(entry.pipe.condensate.heat,node.condensate.heat);close(entry.derived.condensate,node.condensate.water);
  assert.equal(entry.derived.condensatePhase.phase,phase.phase);close(entry.derived.condensatePhase.liquid,phase.liquid);close(entry.derived.condensatePhase.ice,phase.ice);close(entry.derived.condensateTemperature,phase.kelvin-273.15);
  const room=roomAt(site,t.x,t.y,t.z),roomId=roomEntityId(site.id,room),vapor=view.entities[roomId].derived.vapor;
  assert.ok(room.gas.vapor>0);close(vapor.amount,room.gas.vapor);assert.ok(vapor.partialPressure>0&&Number.isFinite(vapor.partialPressure));assert.ok(vapor.saturationPressure>0&&Number.isFinite(vapor.saturationPressure));

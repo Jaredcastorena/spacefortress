@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { VERSION } from '../src/data.js';
 import { serialize, deserialize } from '../src/simulation.js';
 import { executeAction } from '../src/controls.js';
 import { totalResources, quantity, resourceEntries } from '../src/inventory.js';
@@ -96,8 +97,9 @@ const zipped = fixture('json.gz'), raw = gunzipSync(zipped).toString(), provenan
 
 test('native first-completion fixture has verified provenance and original physical crew and cargo', () => {
   assert.equal(hash(raw), provenance.jsonSHA256); assert.equal(hash(zipped), provenance.gzipSHA256);
-  const s = deserialize(raw);
-  assert.equal(s.version, 91); assert.equal(s.tick, 204); assert.equal(serialize(s), raw);
+  const original = JSON.parse(raw), s = deserialize(raw);
+  assert.equal(original.version, 91); assert.equal(s.version, VERSION); assert.equal(s.tick, 204);
+  assert.equal(serialize(s), JSON.stringify({ ...original, version: VERSION })); reload(s);
   assert.equal(policy(s).completed, 1); assert.equal(policy(s).runId, null); assert.equal(policy(s).nextTick, 264);
   assert.equal(s.supplyRun.phase, 'complete'); assert.equal(s.supplyRun.deliveredAt, 181); assert.equal(s.supplyRun.returnedAt, 204);
   assert.deepEqual(s.supplyRun.items, { air: 18 }); assert.equal(dockAt(s.sites.wreck).imports.air, 18);

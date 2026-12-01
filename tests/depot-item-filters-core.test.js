@@ -151,9 +151,9 @@ test('source resource rejection evacuates actual filtered identities and a chang
   assert.equal(events(s).find(e => e.id === 'depot.item_filter.pickup_cancelled')?.reason, 'pickup_recheck');
 });
 
-test('absence preserves count-only intent ordering and filtered reservations remain source-exclusive', () => {
+test('unfiltered hauling preserves identity ordering and filtered reservations remain source-exclusive', () => {
   const { s, site, d, c, source } = fixture(); source.drop = cargo(tool(1), tool(2));
-  haul(s, c, site); assert.deepEqual(c.intent.items, { tools: 2 }); c.intent = null;
+  haul(s, c, site); assert.deepEqual(c.intent.items, cargo(tool(1), tool(2))); c.intent = null;
   setDepotItemFilter(s, 'surface', d.x, d.y, 'tools', rule()); d.storage.limits.tools = 1;
   haul(s, c, site); assert.equal(c.intent.items.tools, 1); assert.deepEqual(c.intent.items._items.map(i => i.id), ['item-1']);
   haul(s, s.crew[1], site); assert.equal(s.crew[1].intent, null);

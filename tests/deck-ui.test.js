@@ -52,16 +52,35 @@ test('stairs and hazard navigation expose exact floor and connection identities'
 function dom(saved){
   const elements=new Map(),frames=[],windowEvents={},documentEvents={};let storage=saved;
   const context=new Proxy({}, {get:(t,k)=>t[k]??(k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{})});
-  const element=(id='')=>({id,tagName:'DIV',dataset:{},innerHTML:'',textContent:'',style:{},events:{},open:false,disabled:false,
+  const attributeMap=source=>Object.fromEntries([...source.matchAll(/([\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map(match=>[match[1],match[2]??match[3]??match[4]??'']));
+  const dataKey=name=>name.replace(/-([a-z])/g,(_all,letter)=>letter.toUpperCase());
+  const element=(id='',tagName='DIV')=>{let markup='';const rendered=new Map();return {id,tagName,dataset:{},children:[],textContent:'',style:{},events:{},open:false,disabled:false,
+    get ownerDocument(){return document;},
+    get innerHTML(){return markup;},set innerHTML(html){markup=html;for(const child of [...this.children,...rendered.values()])child.parent=null;this.children=[];rendered.clear();},
     classList:{contains:()=>false,add(){},remove(){},toggle(){}},
     addEventListener(name,handler){this.events[name]=handler;},setAttribute(){},getAttribute(){},
-    querySelector:()=>null,querySelectorAll:()=>[],closest:()=>null,contains(node){return node?.parent===this;},
+    append(...nodes){for(const node of nodes){if(node.parent)node.parent.children=node.parent.children.filter(child=>child!==node);node.parent=this;this.children.push(node);}},
+    querySelector(selector){
+      const attribute=selector.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/),tag=/^[a-z]+$/i.test(selector)?selector.toLowerCase():null;
+      if(!attribute&&!tag)return null;
+      const matches=(name,attrs)=>tag?name===tag:Object.hasOwn(attrs,attribute[1])&&(attribute[2]===undefined||attrs[attribute[1]]===attribute[2]);
+      const child=this.children.find(node=>matches(node.tagName.toLowerCase(),Object.fromEntries(Object.entries(node.dataset).map(([key,value])=>[`data-${key.replace(/[A-Z]/g,letter=>`-${letter.toLowerCase()}`)}`,value]))));if(child)return child;
+      // Materialize only queried nodes; retain their identity until markup is replaced.
+      const match=[...markup.matchAll(/<([a-z]+)\b([^>]*)>/gi)].find(item=>matches(item[1].toLowerCase(),attributeMap(item[2])));
+      if(!match)return null;
+      if(!rendered.has(match.index)){
+        const node=element('',match[1].toUpperCase()),attrs=attributeMap(match[2]);node.parent=this;
+        for(const [name,value] of Object.entries(attrs))if(name.startsWith('data-'))node.dataset[dataKey(name.slice(5))]=value;else node[name]=['open','disabled'].includes(name)?true:value;
+        const start=match.index+match[0].length,close=markup.indexOf(`</${match[1]}>`,start);node.innerHTML=close<0?'':markup.slice(start,close);rendered.set(match.index,node);
+      }
+      return rendered.get(match.index);
+    },querySelectorAll:()=>[],closest:()=>null,contains(node){for(let current=node;current;current=current.parent)if(current===this)return true;return false;},
     focus(){document.activeElement=this;},blur(){document.activeElement=document.body;},
     getBoundingClientRect:()=>({width:1200,height:800}),getContext:()=>context,toDataURL:()=>'',
-    setPointerCapture(){},insertAdjacentHTML(_where,html){this.innerHTML+=html;},showModal(){},close(){},click(){}});
+    setPointerCapture(){},insertAdjacentHTML(_where,html){this.innerHTML+=html;},showModal(){},close(){},click(){}};};
   const get=id=>{if(!elements.has(id))elements.set(id,element(id));return elements.get(id);};
-  const document={body:element('body'),hidden:false,getElementById:get,createElement:()=>element(),
-    querySelector:selector=>selector==='dialog[open]'?null:get(selector),querySelectorAll:()=>[],
+  const document={body:element('body'),hidden:false,getElementById:get,createElement:tag=>element('',tag.toUpperCase()),
+    querySelector:selector=>selector==='dialog[open]'?null:selector.startsWith('[data-')?[...elements.values()].map(node=>node.querySelector(selector)).find(Boolean)??null:get(selector),querySelectorAll:()=>[],
     addEventListener:(name,handler)=>documentEvents[name]=handler};document.activeElement=document.body;
   const window={addEventListener:(name,handler)=>windowEvents[name]=handler};
   const globals={document,window,indexedDB:undefined,localStorage:{getItem:()=>storage,setItem:(_key,value)=>storage=value},

@@ -80,6 +80,6 @@ test('app uses shared apply and clear with owner guards and preserves focused ed
   assert.match(app,/inspectorOwner !== state/);assert.match(app,/depotItemFilterFormMatches\(form,draft,siteId,selected\)/);
   assert.match(app,/setDepotItemFilter\(state,siteId,selected.x,selected.y,resource,value.filter,selected.z \?\? 0\)/);
   assert.match(app,/setDepotItemFilter\(state,siteId,selected.x,selected.y,resource,null,selected.z \?\? 0\)/);
-  assert.match(app,/closest\?\.\('\[data-depot-item-filter-form\]/);assert.match(app,/restoreDepotItemFilterFocus\(\$\('inspector'\), depotItemFilterFocus\)/);
+  assert.match(app,/document\.activeElement\.closest\?\.\('[^']*\[data-depot-item-filter-form\][^']*'\)/);assert.match(app,/restoreDepotItemFilterFocus\(\$\('inspector'\), depotItemFilterFocus\)/);
   assert.match(app,/e.target.dataset.depotFilterFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space'/);
 });

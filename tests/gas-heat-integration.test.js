@@ -10,7 +10,7 @@ import {updateThermal,validateThermal,thermalSafe} from '../src/thermal.js';
 import {newPipe,gasNode} from '../src/gas-networks.js';
 import {gasDetails} from '../src/gas-panels.js';
 import {executeAction,createAgentInterface} from '../src/controls.js';
-import {observe,startRecording,exportRecording} from '../src/telemetry.js';
+import {observe,startRecording,exportRecording,TELEMETRY_VERSION} from '../src/telemetry.js';
 import {storedWaterHeat} from '../src/water-thermal.js';
 import {projectPreWaterVapor} from './helpers/legacy-projection.js';
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
@@ -55,7 +55,7 @@ test('suit releases have player-agent parity, finite imported heat and labeled o
  const a=deserialize(serialize(s)),b=deserialize(serialize(s));assert.equal(startRecording(a).active,true,'default recording budget admits the observation header');
  assert.ok(executeAction(a,'crew.suit.release',{crew:c.id,points:10},'player').ok);assert.ok(createAgentInterface(()=>b).act('crew.suit.release',{crew:c.id,points:10}).ok);assert.ok(serialize(a)===serialize(b),'player/agent exact physical parity');validateThermal(a);
  const event=exportRecording(a).split('\n').filter(Boolean).map(JSON.parse).find(row=>row.event?.id==='crew.suit.released').event;assert.ok(event.heat>0);
- const before=serialize(a),view=observe(a),roomEntity=Object.values(view.entities).find(e=>e.type==='room');assert.equal(view.schemaVersion,21);assert.ok(roomEntity.derived.heatCapacity>roomEntity.volume*20);assert.equal(serialize(a),before);
+ const before=serialize(a),view=observe(a),roomEntity=Object.values(view.entities).find(e=>e.type==='room');assert.equal(view.schemaVersion,TELEMETRY_VERSION);assert.ok(roomEntity.derived.heatCapacity>roomEntity.volume*20);assert.equal(serialize(a),before);
 });
 
 test('gas inspection exposes cold and empty temperatures without changing the simulation',()=>{

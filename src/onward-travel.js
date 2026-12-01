@@ -28,7 +28,7 @@ export function onwardRoute(s, from, to) {
 }
 
 function allocation(s, status) {
-  const supplies = structuredClone(s.shuttle.supplies), freight = structuredClone(s.shuttle.freight);
+  const supplies = structuredClone(s.shuttle.supplies), freight = structuredClone(s.shuttle.freight ?? {});
   try {
     const moved = extract(freight, status.fromFreight);
     if (!moved) return null;
@@ -76,7 +76,7 @@ export function onwardStatus(s, to) {
   result.required = { ...result.cost, fuel: result.cost.fuel + result.returnFuel, ...(result.kitReserved ? SECTOR_LANDING_KIT : {}) };
   for (const [resource, count] of Object.entries(result.required)) {
     const deficit = Math.max(0, count - (s.shuttle.supplies[resource] || 0));
-    const fromFreight = Math.min(deficit, s.shuttle.freight[resource] || 0);
+    const fromFreight = Math.min(deficit, s.shuttle.freight?.[resource] || 0);
     if (fromFreight > 0) result.fromFreight[resource] = fromFreight;
     if (deficit > fromFreight) result.missing[resource] = deficit - fromFreight;
   }

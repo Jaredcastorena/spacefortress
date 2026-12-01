@@ -14,7 +14,7 @@ import { initializeStorage } from '../src/inventory.js';
 import { initializeThermal, updateThermal, validateThermal } from '../src/thermal.js';
 import { storedWaterHeat } from '../src/water-thermal.js';
 import { executeAction } from '../src/controls.js';
-import { observe, systemFor, startRecording, stopRecording, exportRecording } from '../src/telemetry.js';
+import { observe, systemFor, startRecording, stopRecording, exportRecording, TELEMETRY_VERSION } from '../src/telemetry.js';
 import { gasDetails } from '../src/gas-panels.js';
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
@@ -160,7 +160,7 @@ test('shared player and agent ticks preserve compression through exact save cont
   const restored = deserialize(serialize(f.state));
   for (const state of [f.state, restored]) assert.equal(executeAction(state, 'simulation.step', { ticks: 1 }, 'agent').ok, true);
   assert.equal(serialize(f.state), serialize(restored));
-  const observation = observe(f.state); assert.equal(observation.schemaVersion, 21);
+  const observation = observe(f.state); assert.equal(observation.schemaVersion, TELEMETRY_VERSION);
   assert.deepEqual(observation.entities['site:surface'].gasWork, f.site.gasWork);
   assert.equal(systemFor('site', ['gasWork', 'work']), 'gas_compression'); assert.equal(systemFor('site', ['thermal', 'compression']), 'gas_compression');
   assert.equal(gasStatus(f.site, f.drive).maxCompressionWork, 3 * .65);

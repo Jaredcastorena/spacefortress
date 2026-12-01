@@ -171,7 +171,16 @@ test('arrival appends complete new-person state while preserving founders, grief
     assert.deepEqual(newcomer.relationships[previous.id], bond);
     assert.notEqual(s.crew[index].relationships[newcomer.id], newcomer.relationships[previous.id]);
   }
-  assert.deepEqual(withoutRecruitment(s), withoutRecruitment(before));
+  assert.deepEqual(withoutRecruitment(s), {
+    ...withoutRecruitment(before),
+    chronicle: {
+      schema: 1, startedAt: s.tick, nextSequence: 2, dropped: 0,
+      counts: { survey: 0, discovery: 0, arrival: 0, settlement: 0, recruitment: 1, death: 0, contact: 0, trade: 0 },
+      firstVisits: {}, deaths: {},
+      entries: [{ id: 'chronicle-1', tick: s.tick, kind: 'recruitment', subject: newcomer.id,
+        site: 'site:surface', actors: [newcomer.id], event: 'crew.arrived', details: { offer: id } }],
+    },
+  });
   assert.deepEqual(totalResources(s), stock);
   assert.deepEqual(s.population.arrivals, [{ offer: id, crew: 'crew-7', tick: s.tick, site: 'surface', ...before.population.offer.landing }]);
   const landed = serialize(s); updatePopulation(s); assert.equal(serialize(s), landed);
@@ -276,7 +285,9 @@ test('arrival histories reject duplicate, missing, forged and future crew refere
     state => { state.population.cooldownUntil--; },
   ]) { const bad = JSON.parse(original); corrupt(bad); assert.throws(() => deserialize(JSON.stringify(bad)), /Invalid recruitment/); }
   const malformedRoster = JSON.parse(original); malformedRoster.crew[7].id = 'crew-07';
-  assert.throws(() => deserialize(JSON.stringify(malformedRoster)), /Invalid crew|Invalid recruitment/);
+  assert.throws(() => validatePopulation(malformedRoster), /Invalid recruitment roster/);
+  // Whole-save validation sees the now-dangling chronicle actor before the roster.
+  assert.throws(() => deserialize(JSON.stringify(malformedRoster)), { message: 'Invalid chronicle entry.' });
 });
 
 test('repeated arrivals allocate consecutive IDs up to 64 including deceased records', () => {

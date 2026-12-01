@@ -8,7 +8,7 @@
 
 This release combines checkpoints83–102 with colony save102, region3 and observation/recording36. It includes packaged thermal supplies, finite trade and exports, supplied remote travel, a persistent chronicle, supply orders, workshop conditions/routes, crew areas and traffic, depot sorting/holds and exact-item relocation/reclamation. [Verification status](verification-status.md) preserves the bounded evidence; the standing two-trip and sustained habitation gates remain open.
 
-Publication requires the current full four-shard JavaScript suite, Python and server checks, successful Pages deployment, a matching hosted manifest and fresh-browser colony save/reload and laboratory isolation. The [release record](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.15) records the final commit, workflow result, hosted acceptance and downloadable build checksum. Earlier checkpoint checks do not substitute for these release gates.
+Publication requires the current full eight-shard JavaScript suite, Python and server checks, successful Pages deployment, a matching hosted manifest and fresh-browser colony save/reload and laboratory isolation. The [release record](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.15) records the final commit, workflow result, hosted acceptance and downloadable build checksum. Earlier checkpoint checks do not substitute for these release gates.
 
 ## v0.1.14 — water, ice and gas compression
 

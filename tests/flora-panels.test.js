@@ -142,7 +142,10 @@ test('pending gathering displays real job progress and cancellation with escaped
 test('actual inspector preserves flora information when a livestock animal shares its tile',()=>{
   const {s,site,t}=fixture(),a=s.creatures.find(a=>isLivestock(a));a.site=site.id;a.x=t.x;a.y=t.y;
   const source=app.slice(app.indexOf('function inspector() {'),app.indexOf('function refresh() {'));
-  const context={state:s,siteId:site.id,selected:{site:site.id,x:t.x,y:t.y},mode:'inspect',at,sameCell,positionOf,roomAt,floraDetails,renderer:{},isLivestock,livestockDef,SPECIES,animalDetails:()=>'<p>Animal care controls</p>',pathTo,esc};
+  // The source slice also mounts the item-move cancel control in the orders bar.
+  const orders={children:[],append(...nodes){for(const node of nodes){node.parentNode=this;this.children.push(node);}}};
+  const document={createElement:tag=>({tagName:tag.toUpperCase(),dataset:{}}),querySelector:selector=>selector==='.orders'?orders:null};
+  const context={document,state:s,siteId:site.id,selected:{site:site.id,x:t.x,y:t.y},mode:'inspect',at,sameCell,positionOf,roomAt,floraDetails,renderer:{},isLivestock,livestockDef,SPECIES,animalDetails:()=>'<p>Animal care controls</p>',pathTo,esc};
   vm.runInNewContext(source,context);const html=context.inspector();
   assert.match(html,/Animal care controls/);assert.match(html,/WILD FLORA/);assert.match(html,/data-action="gather"/);
   assert.match(app,/activeElement\.closest\?\.\('[^']*\[data-recipe-form\]/);

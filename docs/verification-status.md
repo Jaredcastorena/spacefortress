@@ -2,6 +2,8 @@
 
 ## v0.1.15 release scope
 
+The first required full release run recorded 2,981 passing cases, 17 failures, one historical skip and one standing-supply todo across 3,000 declared cases. Repairs update stale version/identity expectations and UI fixtures while preserving their behavioral assertions, and handle absent legacy shuttle freight in read-only travel previews. The final full gate runs all tests in eight parallel groups; its outcome belongs to the release record below.
+
 Version0.1.15 combines checkpoints83–102 (save102, region3, observation/recording36). The entries below preserve each checkpoint's focused checks and bounded native journeys. The [release record](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.15) records the final full CI, Pages and fresh-browser acceptance outcomes for the published commit. Standing two-trip/full-target and sustained habitation acceptance remain open; a release is not completion of the simulation.
 
 
