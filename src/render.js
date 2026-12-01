@@ -303,6 +303,11 @@ export class Renderer {
       }
     }
     if (siteId === 'surface' && s.debris.target && (s.debris.target.z??0)===viewZ) { const [x, y] = this.project(s.debris.target.x, s.debris.target.y); this.hex(x, y, '#ec8e7e44', '#ffc28a'); c.fillStyle = '#ffe4bb'; c.font = 'bold 12px monospace'; c.textAlign = 'center'; c.fillText('IMPACT', x, y - 40); }
+    if (this.areaOverlay?.site === siteId) for (const cell of this.areaOverlay.cells) {
+      if (cell.z !== viewZ || !this.inViewport(cell, origin)) continue;
+      const [x, y] = this.project(cell.x, cell.y); c.lineWidth = 2;
+      this.hex(x, y, '#78d7d62b', '#8be5dc');
+    }
     if (this.selection && !this.selection.crew && this.selection.site === siteId && (this.selection.z??0)===viewZ) { const [x, y] = this.project(this.selection.x, this.selection.y); c.lineWidth = 2; this.hex(x, y, '#b7dbbb12', '#c7e5ce'); }
     if (this.hover && (this.hover.z??0) === viewZ && this.hover.x >= 0 && this.hover.y >= 0 && this.hover.x < site.size && this.hover.y < site.size) {
       const [x, y] = this.project(this.hover.x, this.hover.y); this.hex(x, y, mode === 'build' ? '#8ee5cc55' : '#ffffdd1a', mode === 'mine' ? '#edbd7e' : '#c5e6d8');

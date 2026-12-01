@@ -14,7 +14,7 @@ Airlock admission predicts final pressure, oxygen availability, smoke and temper
 
 ## Energy accounting and compatibility
 
-The site thermal ledger covers rooms and gas nodes together. Internal transfers cancel. Packaged breathing mix and manually released suit oxygen enter this thermal domain at the reference 20°C, with imported energy recorded as `gasLoaded`. Gas leaving for space or suit storage is recorded as `gasVented`. This explicitly bounds the modeled thermal domain; temperatures of still-packaged cargo and suits are not stored.
+The site ledger includes rooms, gas nodes and physical water in the environment or plumbing. It records gas energy crossing into these systems under `gasLoaded` and leaving under `gasVented`. A sealed shipment or suit holds its own energy. A transfer between a room and a suit therefore changes both owners by the same amount.
 
 Topology changes preserve structural heat with surviving floor cells. Gas energy follows the actual gas redistribution over surviving room overlap. A completely removed compartment vents its gas energy; demolishing only part of a room does not erase the retained gas's heat.
 
@@ -24,4 +24,12 @@ Observation/recording12 adds node temperature/heat and room heat capacity. Gas-t
 
 Local save82 adds [finite paid compression](gas-compression.md) to pumps, vents and extractors. Useful work heats the receiving gas; the rest of the paid allocation heats the actual drive room or is exported to space. These devices replace their former generic equipment-heating contribution, avoiding a second heat charge. Vents include the entire paid heat allocation when solving their room pressure target. `thermal.compression` records retained work alongside the existing equipment and gas-boundary counters.
 
-This remains a game-scale model. Local save81 added [water vapor and retained condensate](water-vapor.md), with composition-aware transfer energy and pressure. Compression's focused primitive, integration/migration and safety checks pass. Focused follow-ups resolved all 50 initial compatibility failures. Thermal histories of packaged cargo remain future work. [Verification status](verification-status.md) distinguishes focused checks from ordinary colony endurance.
+This remains a game-scale model. Local save81 added [water vapor and retained condensate](water-vapor.md), with composition-aware transfer energy and pressure. Compression's focused primitive, integration/migration and safety checks pass. Focused follow-ups resolved all 50 initial compatibility failures. [Verification status](verification-status.md) distinguishes focused checks from ordinary colony endurance.
+
+## Packaged breathing mix and suit oxygen
+
+A staffed atmosphere processor turns one water into ten units of dry breathing mix after 25 work. The recipe abstracts the chemical conversion and starts the new gas at 20 °C. Before the processor seals the batch, it exchanges heat once with the room on its own deck until both reach the same temperature. A warm room loses the heat gained by the batch. A cold room gains the heat lost by the batch. The room ledger records those amounts as `packagingOut` and `packagingIn`. A processor outside a room seals its output at the reference temperature.
+
+Sealed mix holds 21% oxygen and 79% inert gas. Splitting a packet divides its heat proportionally, and combining packets conserves their total energy. Tanks and scrubbers unpack the gas with that energy. A suit keeps only the oxygen portion when refilled from mix. A suit drawing from a breathable room takes oxygen at room temperature. A manual release uses the suit’s current temperature to determine how much gas the room can accept. The cargo inspector and the crew’s Emergency oxygen panel show temperatures in degrees Celsius.
+
+Save85 uses 20 °C for older unmarked cargo and suits. Newly packaged gas can carry any supported temperature, including zero kelvin. Sealed cargo and suits are insulated between transfers.

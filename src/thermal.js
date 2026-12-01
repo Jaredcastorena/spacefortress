@@ -55,6 +55,8 @@ export function initializeThermal(s) {
     for (const r of site.rooms) { r.gasThermal=true; r.heat = capacity(r) * (20 + ZERO) + gasLatentHeat(r.gas); }
     site.thermal = { ambient: outsideTemperature(site, s.tick), initial: site.rooms.reduce((n, r) => n + r.heat, 0)+site.tiles.reduce((n,t)=>n+(t.pipe?.heat||0)+(t.gasStore?.heat||0),0), added: 0, removed: 0, environmentIn: 0, environmentOut: 0, equipment: 0, combustion:0, heating: 0, cooling: 0, gasInitial:0, gasLoaded:0, gasVented:0 };
     Object.assign(site.thermal,{waterInitial:site.tiles.reduce((sum,t)=>sum+(t.liquidHeat??0)+(t.waterPipe?.heat??0)+(t.waterStore?.heat??0),0),waterLoaded:0,waterRemoved:0});
+    site.thermal.packagingIn = 0;
+    site.thermal.packagingOut = 0;
     initializeGasWork(site);
     site.tiles.forEach(initializeClimate); refreshAtmosphere(site);
   }
@@ -207,13 +209,13 @@ export function setClimate(s, siteId, x, y, target, enabled,z=0) {
   if (t?.building !== 'climate' || !Number.isInteger(target) || target < -20 || target > 35 || typeof enabled !== 'boolean') return { ok: false, message: 'Choose a climate unit and a target from -20 to 35 °C.' };
   t.climate.target = target; t.climate.enabled = enabled; t.climate.status = enabled ? 'Waiting for climate control' : 'Paused by player'; refreshPower(s, s.sites[siteId]); return { ok: true };
 }
-export function validateThermal(s, {legacyHeat=false,legacyWaterHeat=false,legacyCompression=false}={}) {
+export function validateThermal(s, {legacyHeat=false,legacyWaterHeat=false,legacyCompression=false,legacyPackaging=false}={}) {
   const nonnegative = n => Number.isFinite(n) && n >= 0;
   for (const site of Object.values(s.sites)) {
-    const h = site.thermal, keys = ['initial', 'added', 'removed', 'environmentIn', 'environmentOut', 'equipment', 'combustion', 'heating', 'cooling',...(legacyHeat?[]:['gasInitial','gasLoaded','gasVented']),...(legacyWaterHeat?[]:['waterInitial','waterLoaded','waterRemoved']),...(legacyCompression?[]:['compression'])];
+    const h = site.thermal, keys = ['initial', 'added', 'removed', 'environmentIn', 'environmentOut', 'equipment', 'combustion', 'heating', 'cooling',...(legacyHeat?[]:['gasInitial','gasLoaded','gasVented']),...(legacyWaterHeat?[]:['waterInitial','waterLoaded','waterRemoved']),...(legacyCompression?[]:['compression']),...(legacyPackaging?[]:['packagingIn','packagingOut'])];
     if (!h || !keys.every(k => nonnegative(h[k])) || h.ambient !== outsideTemperature(site, s.tick) || site.rooms.some(r => !nonnegative(r.heat)||(!legacyHeat&&(r.gasThermal!==true||r.heat<gasLatentHeat(r.gas))))) throw new Error('Invalid thermal state.');
     if(!legacyWaterHeat)validateWaterThermal(site);
-    const expected = h.initial + h.added - h.removed + h.environmentIn - h.environmentOut + h.equipment + h.combustion + h.heating - h.cooling + (legacyHeat?0:h.gasInitial+h.gasLoaded-h.gasVented) + (legacyWaterHeat?0:h.waterInitial+h.waterLoaded-h.waterRemoved) + (legacyCompression?0:h.compression);
+    const expected = h.initial + h.added - h.removed + h.environmentIn - h.environmentOut + h.equipment + h.combustion + h.heating - h.cooling + (legacyHeat?0:h.gasInitial+h.gasLoaded-h.gasVented) + (legacyWaterHeat?0:h.waterInitial+h.waterLoaded-h.waterRemoved) + (legacyCompression?0:h.compression) + (legacyPackaging?0:h.packagingIn-h.packagingOut);
     const actual = site.rooms.reduce((n, r) => n + r.heat, 0) + (legacyHeat?0:site.tiles.reduce((n,t)=>n+(t.pipe?.heat||0)+(t.gasStore?.heat||0),0)) + (legacyWaterHeat?0:storedWaterHeat(site));
     if (!Number.isFinite(actual)||!Number.isFinite(expected)||Math.abs(actual - expected) > 1e-6 + Math.abs(expected) * 1e-9) throw new Error('Stored heat does not balance.');
     for (const t of site.tiles) {

@@ -5,6 +5,7 @@ import { pathToPosition, passablePosition, planCrewRoutePositions } from './navi
 import { horizontalStep, tileAt, sameCell, positionOf, cellKey } from './spatial.js';
 import { airlockDoorPermit, airlockRouteInfo, airlockId } from './airlock-access.js';
 import { requestAirlock, cancelAirlock } from './airlocks.js';
+import { crewTrafficMap } from './crew-traffic.js';
 
 const result = (status, reason = null) => ({ status, reason });
 const same = sameCell;
@@ -56,8 +57,9 @@ export function continueCrewTraversal(s, c, site) {
     cancelCrewTraversal(s, c);
     return result('blocked', 'route_unavailable');
   };
+  const entryCosts = crewTrafficMap(s, site.id);
   if (party && ['prepare_entry', 'admit'].includes(a.phase) && !inside && !same(position(c), entry.outside)) {
-    const approach = pathToPosition(site, origin(c), [entry.outside]);
+    const approach = pathToPosition(site, origin(c), [entry.outside], undefined, undefined, entryCosts);
     return approach?.length ? step(s, c, site, approach[0]) : lostApproach();
   }
   let goals;
@@ -75,7 +77,7 @@ export function continueCrewTraversal(s, c, site) {
     const tile = tileAt(current, p);
     return allowed.has(cellKey(p)) && !!tile && !tile.fire && !['void', 'rock'].includes(tile.terrain) && tile.building !== 'wall' && (tile.building !== 'door' || tile.hp > 0);
   };
-  const path = pathToPosition(site, origin(c), goals, canEnter);
+  const path = pathToPosition(site, origin(c), goals, canEnter, undefined, entryCosts);
   if (path === null) return !inside ? lostApproach() : waiting(c, 'route_unavailable');
   if (!path.length) return waiting(c, a.phase === 'admit' ? 'seal_entry' : 'cycle_completion');
   return step(s, c, site, path[0]);

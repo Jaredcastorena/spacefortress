@@ -5,6 +5,10 @@ import { shipmentPosition } from './shipment-locations.js';
 import { crewPathToPosition as crewPathTo } from './navigation.js';
 import { advanceCrewRoutePositions as advanceCrewRoute } from './crew-traversal.js';
 import { add, extract, spill, quantity } from './inventory.js';
+import { depotWithdrawalAllowed } from './depot-holds.js';
+import { itemWithdrawalAllowed } from './item-holds.js';
+import { cancelHeldItemPickup } from './item-hold-actions.js';
+import { cancelHeldDepotPickup } from './storage.js';
 import { ITEM_STYLES, validItemLots, itemOwners, itemResource } from './item-lots.js';
 import { roomAt, breathable } from './atmosphere.js';
 import { thermalSafe } from './thermal.js';
@@ -26,18 +30,21 @@ export function collectPossession(s,c,site,pathTo) {
     const claimed=new Set(s.crew.filter(o=>o!==c).map(o=>o.intent?.keepsake?.id).filter(Boolean)),options=[];
     for(const t of site.tiles)for(const source of ['stock','drop','output']) {
       const inventory=sourceInventory(t,source);
-      if(!inventory?._items?.length||!livingAllowed(site,t.x,t.y,t.z)||!breathable(roomAt(site,t.x,t.y,t.z))||!thermalSafe(roomAt(site,t.x,t.y,t.z)))continue;
+      if(!depotWithdrawalAllowed(t,source,'keepsakes')||!inventory?._items?.length||!livingAllowed(site,t.x,t.y,t.z)||!breathable(roomAt(site,t.x,t.y,t.z))||!thermalSafe(roomAt(site,t.x,t.y,t.z)))continue;
       if(s.crew.some(o=>o!==c&&o.site===site.id&&o.intent?.type==='haul'&&o.intent.source===source&&sameCell(o.intent.target,shipmentPosition(t))))continue;
       const route=crewPathTo(s, site,c,[positionOf(t)]);if(route===null)continue;
-      for(const item of inventory._items)if(itemResource(item)==='keepsakes'&&!claimed.has(item.id))options.push({item,t,source,distance:route.length});
+      for(const item of inventory._items)if(itemResource(item)==='keepsakes'&&itemWithdrawalAllowed(item)&&!claimed.has(item.id))options.push({item,t,source,distance:route.length});
     }
     options.sort((a,b)=>Number(b.item.style===c.housing.preference)-Number(a.item.style===c.housing.preference)||b.item.quality-a.item.quality||a.distance-b.distance||a.item.id.localeCompare(b.item.id));
     if(options.length){const {item,t,source}=options[0];intent.keepsake={id:item.id,target:positionOf(t),source};intent.target=null;emitEvent(s,'item.pickup.planned',{entity:item.id,actor:c.id,source:tileEntityId(site.id,t.x,t.y,t.z)});}
   }
   const claim=intent.keepsake;if(!claim)return false;
+  if(cancelHeldItemPickup(s,c))return true;
   const t=tileAt(site,claim.target),inventory=sourceInventory(t,claim.source),item=inventory?._items?.find(i=>i.id===claim.id),route=crewPathTo(s, site,c,[claim.target]);
+  if(!depotWithdrawalAllowed(t,claim.source,'keepsakes')){cancelHeldDepotPickup(s,c);return true;}
   if(!item||route===null||!livingAllowed(site,t.x,t.y,t.z)||!breathable(roomAt(site,t.x,t.y,t.z))||!thermalSafe(roomAt(site,t.x,t.y,t.z))){delete intent.keepsake;emitEvent(s,'item.pickup.cancelled',{entity:claim.id,actor:c.id,reason:'unavailable'});return false;}
   if(route.length){advanceCrewRoute(s,c,site,[route.at(-1)]);c.activity='Collecting a personal keepsake';return true;}
+  if(!itemWithdrawalAllowed(item))return true;
   const shipment=extract(inventory,{keepsakes:1,_items:[item]});if(!shipment){delete intent.keepsake;return false;}
   add(p.inventory,shipment);if(claim.source==='drop'&&!quantity(t.drop))t.drop=null;delete intent.keepsake;
   c.activity='Picked up a personal keepsake';emitEvent(s,'item.owned',{entity:item.id,actor:c.id,source:tileEntityId(site.id,t.x,t.y,t.z)});return true;

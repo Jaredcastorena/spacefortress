@@ -179,7 +179,7 @@ test('typed refill labels reconstruct recording state and preserve RNG, saves an
   startRecording(s); const copy = deserialize(serialize(s));
   for (let i = 0; i < 3; i++) { tick(s); tick(plain); step(copy); assert.equal(serialize(s), serialize(plain)); assert.equal(serialize(s), serialize(copy)); }
   const refill = refills(s)[0];
-  assert.deepEqual(Object.keys(refill).sort(), ['id', 'entity', 'actor', 'site', 'target', 'slot', 'air', 'oxygen', 'ventedInert', 'from', 'to'].sort());
+  assert.deepEqual(Object.keys(refill).sort(), ['id', 'entity', 'actor', 'site', 'target', 'slot', 'air', 'oxygen', 'ventedInert', 'airHeat', 'oxygenHeat', 'ventedInertHeat', 'from', 'to'].sort());
   assert.equal(refill.entity, c.id); assert.equal(refill.actor, c.id); assert.equal(refill.site, 'site:surface');
   assert.equal(refill.target, tileEntityId('surface', depot.x, depot.y)); assert.equal(refill.slot, 'stock');
   close(refill.air, .2 / .21); close(refill.oxygen, .2); close(refill.ventedInert, refill.air * .79); close(refill.to - refill.from, 2);

@@ -1,0 +1,42 @@
+{
+  "version": 91,
+  "seed": 74219,
+  "tick": 204,
+  "regionSchema": 2,
+  "sourceFingerprint": "7c0d08f4cee7cb69664165707f5e63217879d420726563d23c6244411f0ec593",
+  "commands": [
+    {
+      "id": "supply.policy.configure",
+      "args": {
+        "site": "wreck",
+        "crewIds": [
+          "crew-2",
+          "crew-4"
+        ],
+        "targets": {
+          "air": 25,
+          "food": 2,
+          "water": 2,
+          "components": 1
+        },
+        "homeReserve": {
+          "air": 30,
+          "food": 8,
+          "fuel": 4
+        },
+        "interval": 60,
+        "enabled": true
+      }
+    },
+    {
+      "id": "simulation.step",
+      "args": {
+        "ticks": 1
+      },
+      "repetitions": 204
+    }
+  ],
+  "jsonSHA256": "a7fd070d41c7230f8a3ee7a9dfea8cdb754e667caca28f99dc25ff0a17978d10",
+  "gzipSHA256": "31454f801925a251dad35ac12bbb307bac9ef8614a12161dd1ff155ed1e2cd2f",
+  "note": "Genuine schema91 native first-completion boundary, generated before the automatic departure-supply admission guard. Original finite starter stock and default production, routines and labor policies. One air18 delivery completed with the selected crew physically home; no resource grants, needs resets, movement edits or later shortage recovery. This fixture does not prove a second completed trip."
+}

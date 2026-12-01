@@ -1,0 +1,17 @@
+# Move and hold an item
+
+The local development build can move one particular physical tool or keepsake to a chosen cell. Open its public item list, choose **Move and hold**, then select a destination on the map. The selected item must be available for pickup. Invalid destinations leave the selection active so you can retry; **Escape** or **Cancel** leaves without creating work. Changing sites cancels the selection. Installed floors at the same site are supported.
+
+The order reserves that exact identity from depot stock, loose items, dock imports or completed workshop output. Individual and depot pickup holds, existing claims and normal crew access apply. Items already carried, equipped, owned by another job or committed to production must first return to public storage. A different item cannot silently satisfy the request.
+
+A crew member performs the hauling job and reaches the actual destination cell before placement. The cell must be installed, passable and free of fire or incompatible queued structural work. Crew labor, work areas, needs and ordinary routing still govern execution. Changing conditions can block the destination while the job retains its item. The inspector shows the requested identity, actual ownership stage, destination and blocked reason; existing priority and cancellation controls apply.
+
+Arrival leaves the same item in the destination's loose pile with **Hold pickup** enabled. Release the hold to make it available to ordinary hauling or other work again. There is no resource cost beyond the item's temporary reservation and crew labor, no new identity, and no loss of its material, quality, condition or maker. An additional hold applied during transit preserves the already owned shipment.
+
+Cancellation before arrival adds no hold. Uncollected stock returns to its source; workshop output receives a refund only if the machine still supports that item family and has capacity. Otherwise the item becomes a physical loose pile. Staged cargo is spilled through the normal cancellation rules. Cargo already carried remains with its crew member for ordinary rerouting.
+
+Save schema 101 adds a `relocateItem` job with a `relocationItem` ID and ordinary physical source, carry and material ownership. Earlier schemas cannot introduce the new fields or output-source reservation. Current validation checks exact identity, whole counts, installed coordinates and owner consistency, while allowing a destination to become temporarily blocked. The genuine schema100 fixture preserves the prior pickup-hold behavior.
+
+Players and local agents share `item.relocate {item,site,x,y,z?}`; omitted `z` means floor zero. The returned job ID works with `job.priority` and `job.cancel`. Observation schema 35 exposes detached job `derived.relocation` with item, target, stage, owner, carrier and destination status. `item_relocation` labels its deltas. Named `item.relocation.ordered`, `picked_up`, `staged`, `completed` and `cancelled` events preserve transitions; normal job and hold events remain available.
+
+This covers deliberate placement of the existing discrete tool and keepsake families. The later [exact-tool reclamation](item-reclamation.md) order adds one-item workshop selection. Bulk resource dumping and broader recycling remain future work. Included in v0.1.15. [Verification scopes](verification-status.md) separate focused boundaries, paused UI fixtures and the ordinary paid colony lifecycle.

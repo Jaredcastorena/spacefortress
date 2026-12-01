@@ -1,0 +1,16 @@
+{
+  "schema": 84,
+  "sourceFingerprint": "da63712bd3556b6032baae70c579faad2d96556ad2cf3af7f6ed1987b2878337",
+  "seed": 74219,
+  "tick": 18,
+  "operations": [
+    "createGame(74219)",
+    "executeAction(s, 'freight.load', { items: { air: 2 } })",
+    "step(s) until two units of breathing mix arrive in shuttle freight",
+    "serialize(s)"
+  ],
+  "description": "Generated and round-tripped with schema84 source. Physical freight and crew suits contain gas with no explicit parcel energy.",
+  "jsonSha256": "d3d3e0cf71d13dc534e187184c373e175d74d26b6b9a9f52065390d0ae0f59a4",
+  "gzipSha256": "96b7c9357ea7d77ad958d83b1d10121877e51f3d0d595793f268a30d3d4f8170",
+  "bytes": 58989
+}

@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
+import {projectPrePackaging} from './helpers/legacy-projection.js';
+import {VERSION} from '../src/data.js';
 import {createGame,deserialize,serialize} from '../src/simulation.js';
 import {roomKelvin} from '../src/gas-thermal.js';
 import {refreshAtmosphere} from '../src/atmosphere.js';
@@ -19,7 +21,7 @@ const empty=()=>({allocated:0,work:0,motorRoom:0,motorSpace:0});
 const current=()=>deserialize(bytes());
 
 function neutralProjection(s){
-  const old=structuredClone(s);old.version=81;
+  const old=projectPrePackaging(s);old.version=81;
   for(const site of Object.values(old.sites)){
     assert.deepEqual(site.gasWork,empty());assert.equal(site.thermal.compression,0);
     delete site.gasWork;delete site.thermal.compression;
@@ -31,15 +33,15 @@ test('authentic schema81 migration preserves all physical state, prior heat, pha
   const raw=bytes(),provenance=JSON.parse(readFileSync(new URL('./fixtures/compression-schema81.provenance.json',import.meta.url)));
   const sha=createHash('sha256').update(raw).digest('hex');
   assert.equal(sha,'806069c873c67432876e0dff4ae833b8f4452a27e2ba55a7d5dcb36576bf5b3b');assert.equal(sha,provenance.jsonSha256);
-  const old=JSON.parse(raw),s=deserialize(raw);assert.equal(old.version,81);assert.equal(old.tick,2);assert.equal(s.version,82);
+  const old=JSON.parse(raw),s=deserialize(raw);assert.equal(old.version,81);assert.equal(old.tick,2);assert.equal(s.version,VERSION);
   assert.ok(isDeepStrictEqual(neutralProjection(s),old),'only the version and new zero compression fields change');
   assert.equal(s.rng,old.rng);assert.ok(old.sites.surface.vapor.vacuumEvaporated>0,'authentic fixture already has physical phase history');
   for(const [id,site] of Object.entries(s.sites))site.rooms.forEach((room,i)=>assert.equal(roomKelvin(room),roomKelvin(old.sites[id].rooms[i])));
   validateThermal(s);validateGasWork(s);assert.equal(serialize(deserialize(serialize(s))),serialize(s));
 });
 
-test('fresh schema82 colonies initialize exact zero compression ledgers on every site',()=>{
-  const s=createGame(74264);assert.equal(s.version,82);
+test('fresh colonies initialize exact zero compression ledgers on every site',()=>{
+  const s=createGame(74264);assert.equal(s.version,VERSION);
   for(const site of Object.values(s.sites)){assert.deepEqual(site.gasWork,empty());assert.equal(site.thermal.compression,0);}
   validateThermal(s);validateGasWork(s);assert.equal(serialize(deserialize(serialize(s))),serialize(s));
 });
@@ -59,7 +61,7 @@ test('schema81 admission validates the historical thermal ledger before adding c
   }
 });
 
-test('schema82 rejects missing, malformed and extra compression fields without repairing callers',()=>{
+test('current saves reject missing, malformed and extra compression fields without repairing callers',()=>{
   const baseline=current(),mutations=[
     s=>delete s.sites.surface.gasWork,s=>delete s.sites.surface.thermal.compression,
     ...[null,[],{},0,'empty',{...empty(),extra:0}].map(value=>s=>s.sites.surface.gasWork=value),

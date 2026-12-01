@@ -40,6 +40,12 @@ export function claimPowerWork(state, site, tile) {
   const amount = grant.amount; grant.amount = 0; return amount;
 }
 
-export function closePowerWork(state, site) {
-  states.get(state)?.delete(site);
+export function closePowerWork(state, site, keepBuilding) {
+  const sites = states.get(state), epoch = sites?.get(site);
+  if (keepBuilding && epoch) {
+    for (const [tile, grant] of epoch.grants)
+      if (grant.building !== keepBuilding) epoch.grants.delete(tile);
+    if (epoch.grants.size) return;
+  }
+  sites?.delete(site);
 }

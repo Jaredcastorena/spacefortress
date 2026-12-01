@@ -1,7 +1,8 @@
 import { validCrewId } from './crew-identity.js';
-import { FOOD_KINDS, MEAL_RECIPES } from './food-data.js';
+import { FOOD_KINDS, MEAL_RECIPES, FOOD_LIFETIME } from './food-data.js';
+import { foodLotAllowed, validDepotFoodFilter } from './food-filter-rules.js';
 // Unlisted food is fresh, unprepared legacy ration. Typed fresh lots are explicit.
-export const FOOD_LIFETIME = 3600;
+export { FOOD_LIFETIME } from './food-data.js';
 export const lotQuantity = lots => (lots || []).reduce((sum, lot) => sum + lot.amount, 0);
 const copyLot = lot => ({...lot,...(lot.meal ? {meal:structuredClone(lot.meal)} : {})});
 export function foodLots(inventory) {
@@ -26,16 +27,20 @@ export function storeLots(inventory, lots) {
   const result = [...merged.values()].sort((a, b) => b.age - a.age);
   if (result.length) inventory._food = result; else delete inventory._food;
 }
+export function foodLotSelected(lot, selector = false) {
+  const rawOnly = selector === true || selector?.rawOnly || selector?.foodKinds !== undefined;
+  return !(rawOnly && lot.meal) && (!selector?.foodKinds || (selector.foodKinds[lot.kind || 'ration'] || 0) > 0) && foodLotAllowed(lot, selector?.foodFilter) && (selector?.rejectFoodFilter === undefined || !foodLotAllowed(lot, selector.rejectFoodFilter));
+}
 function selection(inventory, amount, selector) {
   if (!Number.isFinite(amount) || amount < 0 || selector !== false && selector !== true && (!selector || typeof selector !== 'object' || Array.isArray(selector))) return null;
   const kinds = typeof selector === 'object' ? selector.foodKinds : undefined;
+  if (['foodFilter', 'rejectFoodFilter'].some(key => selector?.[key] !== undefined && !validDepotFoodFilter(selector[key]))) return null;
   if (kinds !== undefined && (!kinds || Array.isArray(kinds) || typeof kinds !== 'object' || Object.entries(kinds).some(([kind, n]) => !Object.hasOwn(FOOD_KINDS, kind) || !Number.isFinite(n) || n <= 0) || Math.abs(Object.values(kinds).reduce((sum, n) => sum + n, 0) - amount) > 1e-9)) return null;
-  const rawOnly = selector === true || selector?.rawOnly || kinds !== undefined;
   const needed = kinds && { ...kinds }, moved = [], remaining = [];
   let left = amount;
   for (const lot of foodLots(inventory)) {
     const kind = lot.kind || 'ration';
-    const n = rawOnly && lot.meal ? 0 : Math.min(left, lot.amount, needed ? needed[kind] || 0 : left);
+    const n = foodLotSelected(lot, selector) ? Math.min(left, lot.amount, needed ? needed[kind] || 0 : left) : 0;
     if (n > 0) { moved.push({ ...copyLot(lot), amount: n }); left -= n; if (needed) needed[kind] -= n; }
     if (lot.amount > n) remaining.push({ ...copyLot(lot), amount: lot.amount - n });
   }

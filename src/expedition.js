@@ -1,3 +1,4 @@
+import { crewHaulAreaStatus, cancelCrewAreaPickup } from './crew-areas.js';
 import { routeDefinition } from './region.js';
 import { crewPathToPosition as crewPathTo, planCrewRoutePositions as planCrewRoute } from './navigation.js';
 import { advanceCrewRoutePositions as advanceCrewRoute } from './crew-traversal.js';
@@ -6,13 +7,17 @@ import { tileAt, cellKey, horizontalNeighbors, sameCell } from './spatial.js';
 import { freightReserved } from './freight.js';
 import { emitEvent, emitItemMovement, tileEntityId } from './telemetry.js';
 import { fitAmount, validItemLots, itemOwners } from './item-lots.js';
+import { withdrawableItemInventory, planItemWithdrawal } from './item-holds.js';
+import { cancelHeldItemPickup } from './item-hold-actions.js';
 import { validFoodLots } from './food-lots.js';
+import { validPackagedAir, validPackagedIce, validPackagedWater } from './packaged-water.js';
 import { isResident } from './outposts.js';
 import { shuttleCargoClaims, hasOutgoingInventory } from './inventory-reservations.js';
 import { immobile, impaired } from './mobility.js';
 import { RESOURCES, SHUTTLE_FITS } from './data.js';
 import { add, extract, resourceEntries, contains, quantity, spill, CARRY_CAPACITY } from './inventory.js';
 import { gainExperience } from './crew.js';
+import { onwardRoute } from './onward-travel.js';
 
 export function initializeShuttle(s) {
   s.shuttle = { fit: 'standard', accepted: ['components', 'cells', 'fuel', 'water', 'alloy', 'ore', 'food', 'air', 'ice'], freight: {} };
@@ -21,7 +26,13 @@ export function initializeShuttle(s) {
     s.mission.legacyCapacity = s.mission.capacity > 18;
   }
 }
-export const routeTime = (s, siteId) => routeDefinition(s, siteId).travel + SHUTTLE_FITS[s.mission?.site === siteId ? s.mission.fit : s.shuttle.fit].travel;
+export function routeTime(s, siteId) {
+  const m = s.mission;
+  if (m?.phase === 'outbound' && m.site === siteId && m.onward) {
+    return onwardRoute(s, m.onward.from, m.onward.to)?.travel ?? NaN;
+  }
+  return routeDefinition(s, siteId).travel + SHUTTLE_FITS[m?.site === siteId ? m.fit : s.shuttle.fit].travel;
+}
 export const routeFuel = (s, siteId) => Math.max(1, routeDefinition(s, siteId).fuel + SHUTTLE_FITS[s.shuttle.fit].fuel);
 export const dockAt = site => site.tiles.find(t => t.building === 'dock' && t.hp > 0);
 const xy = shipmentPosition;
@@ -104,21 +115,31 @@ export function haulSalvage(s, c, site, pathTo) {
     return true;
   }
   if (m.phase !== 'working' || !c.labors.hauling || !dock) { if (c.intent?.type === 'salvage') c.intent = null; return false; }
+  const destination = { kind: 'shuttle', target: xy(dock) };
+  if (cancelCrewAreaPickup(s, c, destination)) return true;
+  if (!crewHaulAreaStatus(s, c, site.id, destination).allowed) return false;
   if (!c.intent) {
     const free = Math.min(CARRY_CAPACITY, cargoFree(s));
     if (free <= 0) { c.activity = 'Shuttle hold reserved or full'; return true; }
     const options = site.tiles.filter(t => quantity(t.drop) && !hasOutgoingInventory(s, site.id, xy(t), 'drop', c)).map(t => ({ t, path: crewPathTo(s, site, c, [xy(t)]) })).filter(o => o.path !== null && crewPathTo(s, site, o.t, [xy(dock)]) !== null).sort((a, b) => a.path.length - b.path.length || a.t.y - b.t.y || a.t.x - b.t.x);
     for (const { t } of options) {
-      const items = {}; let room = free;
-      for (const r of s.shuttle.accepted) { const n = fitAmount(r,t.drop[r]||0,room); if (n) items[r] = n; room -= n; }
-      if (quantity(items)) { c.intent = { type: 'salvage', target: xy(t), items }; break; }
+      const items = {}, available = withdrawableItemInventory(t.drop); let room = free;
+      for (const r of s.shuttle.accepted) { const n = fitAmount(r,available[r]||0,room); if (n) items[r] = n; room -= n; }
+      if (quantity(items)) { c.intent = { type: 'salvage', target: xy(t), items: planItemWithdrawal(t.drop, items) }; break; }
     }
   }
   if (c.intent?.type !== 'salvage') return false;
+  if (cancelHeldItemPickup(s, c)) return true;
   const intent = c.intent, tile = tileAt(site,intent.target);
   if (!tile.drop || !contains(tile.drop, intent.items)) { c.intent = null; return true; }
   const result = move(s, c, site, intent.target, pathTo); c.activity = 'Collecting salvage for shuttle';
-  if (result === 'arrived') { c.carry = extract(tile.drop, intent.items);emitItemMovement(s,c.carry,c.id,{entity:tileEntityId(site.id,intent.target.x,intent.target.y,xy(intent.target).z),slot:'drop'},{entity:c.id,slot:'carry'});emitEvent(s,'expedition.salvage.picked_up',{...context(s),actor:c.id,cargo:c.carry,from:{entity:tileEntityId(site.id,intent.target.x,intent.target.y,xy(intent.target).z),slot:'drop'},to:{entity:c.id,slot:'carry'},reason:'reserved_pickup'}); c.delivery = { kind: 'shuttle', target: xy(dock) }; c.intent = null; if (!quantity(tile.drop)) tile.drop = null; }
+  if (result === 'arrived') {
+    if (cancelHeldItemPickup(s, c)) return true;
+    const request = planItemWithdrawal(tile.drop, intent.items);
+    c.carry = request && extract(tile.drop, request);
+    if (!c.carry) { c.intent = null; return true; }
+    emitItemMovement(s,c.carry,c.id,{entity:tileEntityId(site.id,intent.target.x,intent.target.y,xy(intent.target).z),slot:'drop'},{entity:c.id,slot:'carry'});emitEvent(s,'expedition.salvage.picked_up',{...context(s),actor:c.id,cargo:c.carry,from:{entity:tileEntityId(site.id,intent.target.x,intent.target.y,xy(intent.target).z),slot:'drop'},to:{entity:c.id,slot:'carry'},reason:'reserved_pickup'}); c.delivery = { kind: 'shuttle', target: xy(dock) }; c.intent = null; if (!quantity(tile.drop)) tile.drop = null;
+  }
   else if (result === 'blocked') { c.intent = null; c.activity = 'Salvage route blocked'; }
   return true;
 }
@@ -151,6 +172,11 @@ export function returnWalk(s, pathTo) {
 export function resumeExpedition(s) {
   const m = s.mission;
   if (!m || m.phase !== 'boarding' || !returnCrewMembers(s, { livingOnly: true }).some(c => c.site === m.site)) return { ok: false, message: 'No boarding team can resume work.' };
+  if (m.onward) {
+    const { from, to } = m.onward, route = onwardRoute(s, from, to);
+    delete m.onward;
+    emitEvent(s, 'expedition.onward.cancelled', { ...context(s), route: route?.id, from: `site:${from}`, to: `site:${to}`, previous: 'boarding', next: 'working', reason: 'player_resume' });
+  }
   m.phase = 'working';emitEvent(s,'expedition.resumed',{...context(s),previous:'boarding',next:'working',reason:'player_resume'});return { ok: true };
 }
 export function validateShuttle(s) {
@@ -158,9 +184,9 @@ export function validateShuttle(s) {
   if (!shuttle || !fits.includes(shuttle.fit) || !Array.isArray(shuttle.accepted) || new Set(shuttle.accepted).size !== shuttle.accepted.length || !shuttle.accepted.every(r => RESOURCES.includes(r))) throw new Error('Invalid shuttle configuration.');
   const freight = shuttle.freight;
   if (freight !== undefined || s.version >= 37) {
-    if (!freight || typeof freight !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(freight)) || !Object.entries(freight).every(([r, n]) => ['_food', '_items'].includes(r) || RESOURCES.includes(r) && Number.isFinite(n) && n >= 0)) throw new Error('Invalid shuttle freight.');
+    if (!freight || typeof freight !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(freight)) || !Object.entries(freight).every(([r, n]) => ['_food', '_items', '_waterHeat', '_iceHeat', '_airHeat'].includes(r) || RESOURCES.includes(r) && Number.isFinite(n) && n >= 0)) throw new Error('Invalid shuttle freight.');
     for (const field of ['_food', '_items']) if (Object.hasOwn(freight, field) && (!Array.isArray(freight[field]) || !Array.from(freight[field]).every(lot => lot && typeof lot === 'object' && !Array.isArray(lot)))) throw new Error('Invalid shuttle freight metadata.');
-    if (!validFoodLots(freight) || !validItemLots(freight, true) || !Number.isFinite(quantity(freight))) throw new Error('Invalid shuttle freight.');
+    if (!validFoodLots(freight) || !validItemLots(freight, true) || !validPackagedWater(freight) || !validPackagedIce(freight) || !validPackagedAir(freight) || !Number.isFinite(quantity(freight))) throw new Error('Invalid shuttle freight.');
     if (freight._items && new Set(freight._items.map(item => item.id)).size !== freight._items.length) throw new Error('Duplicate physical item in shuttle freight.');
     if (itemOwners(s).some(owner => owner.inventory === freight && !(owner.location.entity === 'colony' && owner.location.slot === 'shuttle.freight'))) throw new Error('Shuttle freight cannot alias another inventory.');
     if (quantity(freight) > SHUTTLE_FITS[shuttle.fit].capacity + 1e-8) throw new Error('Shuttle freight exceeds hold capacity.');

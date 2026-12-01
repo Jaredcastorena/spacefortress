@@ -38,3 +38,27 @@ dialog{border:1px solid #4a6870;border-radius:9px;background:#13232d;color:var(-
 #material-chooser{margin:10px 0;font-size:12px}#material-chooser label{display:block;margin:10px 0 6px;color:#b3c9c7}#building-material{width:100%;padding:8px;background:#10242c;color:#d2e3df;border:1px solid #42636a;border-radius:5px}
 
 #destinations details{margin:8px 0;border-top:1px solid #34505a;padding-top:7px}#destinations summary{cursor:pointer;font-size:12px;color:#b9d9d1;padding:8px 4px}#destinations details button{margin-left:8px;width:calc(100% - 8px)}
+/* Durable history remains inside the hidden Log drawer. */
+.event-log{max-height:min(70vh,600px);overflow-y:auto;box-sizing:border-box}
+#recent-events{display:grid;gap:7px}
+#world-history{border-top:1px solid #34505a;padding-top:10px;min-width:0}
+#world-history summary{cursor:pointer;font-size:12px;color:#b9d9d1;padding:4px 0}
+.chronicle-counts,.chronicle-note{font-size:10px;line-height:1.5;color:#9eb0b5;margin:8px 0}
+.chronicle-counts{color:#b9d9d1}
+.chronicle-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.chronicle-filters label{display:grid;gap:5px;font-size:10px;color:#b3c9c7}
+.chronicle-filters select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #41606a;border-radius:4px;padding:7px;background:#152832;color:#d6e4d9;font:11px sans-serif}
+.chronicle-filters select:focus,#world-history summary:focus-visible{outline:1px solid #97cabb}
+.chronicle-entries{list-style:none;padding:0;margin:0;font-size:11px;line-height:1.5}
+.chronicle-entries li{padding:10px 0;border-top:1px solid #2c414b;overflow-wrap:anywhere}
+.chronicle-entries time{font:10px monospace;color:#829ca8;margin-right:7px}
+.chronicle-entries strong{font-weight:500;color:#b9d9d1}
+.chronicle-entries p{margin:5px 0;color:#d1dedc}
+.chronicle-entries small{font-size:10px;color:#829ca8}
+.right-panel:not([data-panel=crew]) #crew-area-editor{display:none}
+.crew-area-editor{margin:12px 0;padding:10px;border:1px solid #36515b;border-radius:5px;background:#142630}
+.crew-area-editor summary{cursor:pointer;color:#bddbd4;font-size:12px}
+.crew-area-editor p{font-size:11px;line-height:1.5;color:#a6bdc0}
+.crew-area-editor button{font-size:10px;margin:3px 3px 0 0}
+.crew-area-editor .area-actions{display:flex;flex-wrap:wrap;gap:3px}
+.crew-area-editor [aria-pressed=true]{border-color:#8be5dc;color:#bdf2e6;background:#1c4548}

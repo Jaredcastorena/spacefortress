@@ -4,10 +4,24 @@ import {createGame} from '../../src/simulation.js';
 import {validateRegion} from '../../src/region.js';
 import {validateMaterials} from '../../src/materials.js';
 
+// Genuine older saves acquire only neutral packaging counters. Removing those
+// counters for a historical comparison must not discard recorded transfers.
+export function projectPrePackaging(state) {
+  const projected = structuredClone(state);
+  for (const [id, site] of Object.entries(projected.sites)) {
+    const ledger = site.thermal;
+    if (!ledger || !['packagingIn', 'packagingOut'].some(key => Object.hasOwn(ledger, key))) continue;
+    if (ledger.packagingIn !== 0 || ledger.packagingOut !== 0) throw new Error(`Cannot project gas packaging history at ${id}.`);
+    delete ledger.packagingIn;
+    delete ledger.packagingOut;
+  }
+  return projected;
+}
+
 // Earlier schemas cannot retain compression history. Only a complete pair of
 // explicit zero additions is neutral; never hide paid work or malformed fields.
 export function projectPreCompression(state){
-  const projected=structuredClone(state);
+  const projected=projectPrePackaging(state);
   const fields=['allocated','work','motorRoom','motorSpace'];
   for(const [id,site] of Object.entries(projected.sites)){
     const hasWork=Object.hasOwn(site,'gasWork');

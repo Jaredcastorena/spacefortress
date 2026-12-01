@@ -1,0 +1,18 @@
+{
+  "version": 98,
+  "seed": 74219,
+  "tick": 61,
+  "regionSchema": 2,
+  "sourceFingerprint": "ea991fa4f4d6c3795670855df634e9daa0385fc37daf66806db985b081d0150d",
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Original-stock paid tool manufacture and supply-hold scenario",
+  "originSourceFingerprint": "761a60616940c50d4ebb7fbdb550a3ba10aaf330c9ff701f0630b97722bc5745",
+  "originActionSHA256": "44af44b3aa51843a04b2b1c27cc9e26da2f1a290210577cd4283bbc59fc2bf85",
+  "jsonSHA256": "28598460028db50c156773506c61b5607b547102d87e90e9ecf3e6dea4890574",
+  "gzipSHA256": "a7279b200fdb9b95ddbbc4d73bf89e44849469e0b9b8537b5c0b59e8043d16f1",
+  "continuation": {
+    "ticks": 2,
+    "tick": 63,
+    "jsonSHA256": "7b7261d6026cae53757cbcdcb59f2d0947c10b46273233783349ed2b503e4559"
+  }
+}

@@ -14,7 +14,7 @@ Liquid water keeps the existing energy reference: one unit has energy equal to i
 
 Thermal contacts solve the finite pair's equilibrium through the melting interval before applying the existing contact rate. Internal energy transfers cancel; neither water nor its room overshoots the equilibrium. Liquid leaving slush carries its own liquid enthalpy and leaves the ice behind. Mixing hot liquid with ice can melt it; adding liquid to sufficiently cold ice can freeze part of the incoming supply. These changes conserve total mass and energy.
 
-Dismantling recovers all retained condensed water, including ice, into the existing abstract packaged-water resource. Its actual energy leaves the thermal ledger at that boundary; dismantling does not heat the room or melt the contents. Packaged supplies still enter the modeled domain at 20°C. Cargo temperatures and phase histories are future work, so packaging is not a thermally closed process.
+Dismantling packages the fitting’s retained liquid and ice together. The package carries their total energy when dropped, picked up, split or emptied. An opened packet can therefore leave ice on the floor or inside a reservoir. Liquid-only flow and consumption still apply to those exposed owners. [Packaged water](water-heat.md#packaged-water-in-the-development-build)
 
 The map shows icy water with a pale surface and cracks. Existing floor and plumbing inspectors show total contents, liquid, ice and temperature. Frozen intakes distinguish unavailable frozen stock from an empty source. Live satellite surveys distinguish surface liquid and frozen water; unvisited surveys label their water estimate as potential supply.
 
@@ -22,4 +22,4 @@ Save80 preserves schema79's quantities and stored energy exactly. Earlier cold-w
 
 Observation/recording14 exposes the phase, liquid and ice quantities. Named `water.froze` and `water.thawed` events record actual converted amounts, latent energy, owner and the operation involved, including transitions that occur and reverse during one tick. Existing controls remain shared between players and agents.
 
-Local save81 extends these rules with [vapor, evaporation, condensation and vacuum cooling](water-vapor.md). Sealed water plumbing has no modeled vapor headspace. Ice expansion now affects rigid water pipes. Walking friction, loose ice hauling and thermally tracked packaged cargo are also outside this checkpoint. See [water heat](water-heat.md) for the full ledger boundary and [verification status](verification-status.md) for the bounded evidence.
+Local save81 extends these rules with [vapor, evaporation, condensation and vacuum cooling](water-vapor.md). Sealed water plumbing has no modeled vapor headspace. Ice expansion now affects rigid water pipes. Walking friction and loose ice hauling remain outside this checkpoint. See [water heat](water-heat.md) for the full ledger boundary and [verification status](verification-status.md) for the bounded evidence.

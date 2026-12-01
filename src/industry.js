@@ -3,10 +3,16 @@ import { advanceCrewRoutePositions as advanceCrewRoute } from './crew-traversal.
 import { shipmentPosition } from './shipment-locations.js';
 import { tileAt } from './spatial.js';
 import { airlockControlOwner } from './airlock-access.js';
-import { rawFood, foodOfKind, planFoodSelection } from './food-lots.js';
+import { rawFood, foodOfKind, planFoodSelection, foodLots, foodLotSelected, lotQuantity } from './food-lots.js';
 import { emitInventoryMovement, tileEntityId } from './telemetry.js';
-import { fitAmount, itemResource } from './item-lots.js';
-import { depotUsage, depotResourceUsage, acceptsResource, acceptsShipment } from './storage.js';
+import { fitAmount, itemResource, discreteResource } from './item-lots.js';
+import { depotUsage, depotResourceUsage, acceptsResource, acceptsShipment, cancelDisallowedDepotItemPickup, cancelDisallowedDepotFoodPickup, cancelHeldDepotPickup } from './storage.js';
+import { depotWithdrawalAllowed } from './depot-holds.js';
+import { withdrawableItemInventory, planItemWithdrawal } from './item-holds.js';
+import { cancelHeldItemPickup } from './item-hold-actions.js';
+import { depotItemAllowed } from './depot-item-filters.js';
+import { depotFoodHaulSelector } from './depot-food-filters.js';
+import { selectiveDepotFoodFilter } from './food-filter-rules.js';
 import { scheduleProduction, inputBatchesWanted, releaseOperationsAt, recipeFor } from './production.js';
 import { refreshPower } from './power.js';
 import { RECIPES } from './data.js';
@@ -14,11 +20,35 @@ import { add, extract, resourceEntries, contains, quantity, spill, CARRY_CAPACIT
 import { gainExperience } from './crew.js';
 import { deliverMaterials } from './construction.js';
 import { incomingInventory, hasOutgoingInventory, sameInventoryLocation } from './inventory-reservations.js';
+import { productionHaulAllowed, cancelDisallowedProductionPickup } from './production-links.js';
+import { cancelUnmetProductionPickup } from './production-conditions.js';
+import { crewHaulAreaStatus, cancelCrewAreaPickup } from './crew-areas.js';
+import { reclamationItemMatches } from './item-reclamation.js';
 
 export { CARRY_CAPACITY } from './inventory.js';
 export { OUTPUT_CAPACITY } from './inventory.js';
 const xy = shipmentPosition;
-const wornTools = inventory => (inventory?._items || []).filter(item => itemResource(item) === 'tools' && item.condition < 100);
+const recipeTools = (inventory,recipe,tile) => (inventory?._items || []).filter(item => reclamationItemMatches(tile,recipe,item));
+const toolInput = (recipe,resource) => resource === 'tools' && (recipe.repair || recipe.reclaim);
+// Tool claims only satisfy demand when the actual carried/source identities fit.
+// Requested metadata is descriptive; extraction resolves every ID against its owner.
+function incomingInput(s, siteId, destination, resource, recipe, exclude = null) {
+  if (!toolInput(recipe,resource)) return incomingInventory(s,siteId,destination,resource,null,exclude);
+  const target = tileAt(s.sites[siteId],destination.target);
+  let count = 0;
+  for (const c of s.crew) {
+    if (c === exclude || c.site !== siteId || c.health <= 0) continue;
+    const incoming = c.carry ? c.delivery : c.intent?.type === 'haul' ? c.intent.destination : null;
+    if (incoming?.kind !== destination.kind || !sameInventoryLocation(siteId,incoming.target,destination.target)) continue;
+    if (c.carry) { count += recipeTools(c.carry,recipe,target).length; continue; }
+    const intent = c.intent, source = tileAt(s.sites[siteId],intent.target), inventory = buffer(source,intent.source);
+    if (intent.recipeId && intent.recipeId !== recipe.id || !depotWithdrawalAllowed(source,intent.source,resource) || !productionHaulAllowed(s,siteId,intent.target,intent.source,incoming)) continue;
+    const request = inventory && planItemWithdrawal(inventory, intent.items);
+    const actual = request && extract({...inventory},request);
+    count += recipeTools(actual,recipe,target).length;
+  }
+  return count;
+}
 export function buffer(tile, kind) {
   if (!tile) return null;
   if (kind === 'stock') return tile.building === 'stockpile' ? tile.stock : null;
@@ -44,21 +74,35 @@ function pickHaul(s, c, site, pathTo) {
   }) || hasOutgoingInventory(s, c.site, t, kind, c);
   const candidates = [];
   const offer = (t, kind, items, destination, priority, purpose, foodKinds = undefined) => {
-    if (!quantity(items)) return;
+    if (!quantity(items) || !crewHaulAreaStatus(s, c, site.id, destination).allowed || !productionHaulAllowed(s, c.site, xy(t), kind, destination)) return;
     const pickup = crewPathTo(s, site, c, [xy(t)]), delivery = crewPathTo(s, site, t, [destination.target]);
     if (pickup === null || delivery === null) return;
     candidates.push({ priority, purpose, distance: pickup.length + delivery.length, intent: { type: 'haul', target: xy(t), source: kind, items, destination, ...(destination.recipeId ? { recipeId: destination.recipeId } : {}), ...(foodKinds ? { foodKinds } : {}) } });
   };
   // Claims reserve space before pickup. Transfers only move uphill in priority, or evacuate rejected goods.
   for (const t of site.tiles) for (const kind of ['drop', 'output', 'stock', 'imports']) {
-    const inventory = buffer(t, kind); if (!quantity(inventory) || claimed(t, kind)) continue;
+    const inventory = withdrawableItemInventory(buffer(t, kind)); if (!quantity(inventory) || claimed(t, kind)) continue;
     for (const depot of depots) {
       if (depot === t && kind === 'stock') continue;
-      let room = Math.min(CARRY_CAPACITY, depotUsage(s, c.site, depot).free); const items = {};
+      let room = Math.min(CARRY_CAPACITY, depotUsage(s, c.site, depot).free), identitySpecific = false; const items = {}, selectedItems = [];
       for (const [r, n] of resourceEntries(inventory)) {
-        if (!acceptsResource(depot, r, site) || (kind === 'stock' && acceptsResource(t, r, site) && depot.storage.priority <= t.storage.priority)) continue;
-        const picked = fitAmount(r,n,Math.min(room, depotResourceUsage(s, c.site, depot, r).free)); if (picked > 0) items[r] = picked; room -= picked;
+        if (!depotWithdrawalAllowed(t, kind, r) || !acceptsResource(depot, r, site)) continue;
+        const uphill = kind !== 'stock' || depot.storage.priority > t.storage.priority, sourceAccepts = kind === 'stock' && acceptsResource(t, r, site);
+        const filtered = discreteResource(r) && (depot.storage.itemFilters?.[r] !== undefined || kind === 'stock' && t.storage.itemFilters?.[r] !== undefined);
+        const filteredFood = r === 'food' && (selectiveDepotFoodFilter(depot.storage.foodFilter) || kind === 'stock' && selectiveDepotFoodFilter(t.storage.foodFilter));
+        if (!filtered && !filteredFood && !uphill && sourceAccepts) continue;
+        const available = discreteResource(r) ? (inventory._items || []).filter(item => itemResource(item) === r && (!filtered || depotItemAllowed(depot, item) && (uphill || !sourceAccepts || !depotItemAllowed(t, item)))) : [];
+        const selector = filteredFood && depotFoodHaulSelector(site, t, kind, depot, 'stock');
+        const offered = filteredFood ? lotQuantity(foodLots(inventory).filter(lot => foodLotSelected(lot, selector))) : filtered ? Math.min(n, available.length) : n;
+        const picked = fitAmount(r, offered, Math.min(room, depotResourceUsage(s, c.site, depot, r).free));
+        if (picked > 0) {
+          items[r] = picked;
+          if (discreteResource(r)) selectedItems.push(...available.slice(0, picked).map(item => ({ ...item })));
+          if (discreteResource(r)) identitySpecific = true;
+        }
+        room -= picked;
       }
+      if (identitySpecific) items._items = selectedItems;
       offer(t, kind, items, { kind: 'stock', target: xy(depot) }, depot.storage.priority, 1);
     }
   }
@@ -69,15 +113,16 @@ function pickHaul(s, c, site, pathTo) {
     const claimDestination = { ...destination, target: t };
     const batches = inputBatchesWanted(s, site, t);
     for (const [r, n] of Object.entries(recipe.input)) {
-      const delivered = r === 'food' && t.building === 'galley' ? rawFood(m.input) : m.input[r] || 0;
-      const needed = n * batches - delivered - incomingInventory(s, c.site, claimDestination, r);
+      const delivered = toolInput(recipe,r) ? recipeTools(m.input,recipe,t).length : r === 'food' && t.building === 'galley' ? rawFood(m.input) : m.input[r] || 0;
+      const incoming = incomingInput(s, c.site, claimDestination, r, recipe);
+      const needed = Math.min(n * batches - delivered - incoming, toolInput(recipe,r) ? n * 2 - (m.input[r] || 0) - incoming : Infinity);
       const neededKinds = r === 'food' && recipe.foodKinds && Object.fromEntries(Object.entries(recipe.foodKinds).map(([kind, amount]) => [kind, Math.max(0, amount * batches - foodOfKind(m.input, kind) - incomingInventory(s, c.site, claimDestination, r, kind))]));
       // Continuous consumers refill by recipe-sized deficits, rather than reserving
       // the shared source for every tiny consumption. Partial finite sources still qualify.
       if (neededKinds ? !Object.values(neededKinds).some(n => n > 1e-9) : needed <= 1e-9 || ((recipe.automatic || recipe.lifeSupport) && needed < n - 1e-9)) continue;
       for (const source of site.tiles) for (const kind of ['stock', 'imports']) {
-        const inventory = buffer(source, kind);
-        if ((inventory?.[r] || 0) <= 0 || claimed(source, kind)) continue;
+        const inventory = withdrawableItemInventory(buffer(source, kind));
+        if (!depotWithdrawalAllowed(source, kind, r) || (inventory?.[r] || 0) <= 0 || claimed(source, kind)) continue;
         let picked, foodKinds, selectedItems;
         if (neededKinds) {
           foodKinds = {}; let room = CARRY_CAPACITY;
@@ -87,9 +132,9 @@ function pickHaul(s, c, site, pathTo) {
           }
           picked = Object.values(foodKinds).reduce((sum, n) => sum + n, 0);
         } else {
-          const available = recipe.repair && r === 'tools' ? wornTools(inventory).length : t.building === 'galley' && r === 'food' ? rawFood(inventory) : inventory[r];
+          const available = toolInput(recipe,r) ? recipeTools(inventory,recipe,t).length : t.building === 'galley' && r === 'food' ? rawFood(inventory) : inventory[r];
           picked = fitAmount(r, available, Math.min(needed, CARRY_CAPACITY));
-          if (recipe.repair && r === 'tools') selectedItems = wornTools(inventory).slice(0, picked).map(item => ({...item}));
+          if (toolInput(recipe,r)) selectedItems = recipeTools(inventory,recipe,t).slice(0, picked).map(item => ({...item}));
           if (t.building === 'galley' && r === 'food' && picked > 0) foodKinds = kindsIn(planFoodSelection(inventory, picked, true));
         }
         offer(source, kind, { [r]: picked, ...(selectedItems?.length ? { _items: selectedItems } : {}) }, destination, recipe.lifeSupport || recipe.automatic ? 5 : m.order.priority, 0, foodKinds);
@@ -120,10 +165,10 @@ function inputShipment(s, c, site, tile, cargo) {
       picked = Object.values(foodKinds).reduce((sum, n) => sum + n, 0);
     } else {
       const raw = r === 'food' && tile.building === 'galley';
-      const room = recipe.input[r] * 2 - (raw ? rawFood(store) : store[r] || 0) - incomingInventory(s, c.site, claimDestination, r, null, c);
-      const available = recipe.repair && r === 'tools' ? wornTools(cargo).length : raw ? rawFood(cargo) : n;
+      const room = recipe.input[r] * 2 - (raw ? rawFood(store) : store[r] || 0) - incomingInput(s, c.site, claimDestination, r, recipe, c);
+      const available = toolInput(recipe,r) ? recipeTools(cargo,recipe,tile).length : raw ? rawFood(cargo) : n;
       picked = fitAmount(r, available, Math.max(0, room));
-      if (recipe.repair && r === 'tools' && picked > 0) items._items = wornTools(cargo).slice(0, picked).map(item => ({...item}));
+      if (toolInput(recipe,r) && picked > 0) items._items = recipeTools(cargo,recipe,tile).slice(0, picked).map(item => ({...item}));
     }
     if (picked > 1e-9) items[r] = picked;
   }
@@ -166,16 +211,23 @@ export function haul(s, c, site, pathTo) {
     }
     return true;
   }
+  if (cancelCrewAreaPickup(s, c)) return true;
   if (!c.labors.hauling) return false;
   if (!c.intent) c.intent = pickHaul(s, c, site, pathTo);
   if (c.intent?.type !== 'haul') return false;
+  if (cancelHeldItemPickup(s, c)) return true;
+  if (cancelHeldDepotPickup(s, c)) return true;
+  if (cancelDisallowedProductionPickup(s, c, 'pickup_recheck')) return true;
+  if (cancelUnmetProductionPickup(s, c, 'pickup_recheck')) return true;
+  if (cancelDisallowedDepotFoodPickup(s, c, 'pickup_recheck')) return true;
+  if (cancelDisallowedDepotItemPickup(s, c, 'pickup_recheck')) return true;
   const intent = c.intent, source = tileAt(site, intent.target), items = buffer(source, intent.source);
-  if (!items || !contains(items, intent.items) || !buffer(tileAt(site, intent.destination.target), intent.destination.kind) || (intent.destination.kind === 'stock' && !acceptsShipment(s, c.site, tileAt(site, intent.destination.target), intent.items, c))) { c.intent = null; return true; }
+  if (!items || !contains(items, intent.items) || !buffer(tileAt(site, intent.destination.target), intent.destination.kind)) { c.intent = null; return true; }
   const target = tileAt(site, intent.destination.target), recipe = intent.destination.kind === 'input' && recipeFor(target, 'selected');
-  const rawOnly = intent.destination.kind === 'input' && target.building === 'galley';
-  const selector = intent.foodKinds ? { rawOnly: true, foodKinds: intent.foodKinds } : rawOnly;
-  const shipment = extract({ ...items }, intent.items, selector);
+  const selector = depotFoodHaulSelector(site, source, intent.source, target, intent.destination.kind, intent.foodKinds);
+  const request = planItemWithdrawal(items, intent.items), shipment = request && extract({ ...items }, request, selector);
   if (!shipment) { c.intent = null; return true; }
+  if (intent.destination.kind === 'stock' && !acceptsShipment(s, c.site, target, shipment, c)) { c.intent = null; return true; }
   if (intent.destination.kind === 'input') {
     if (!recipe || intent.recipeId && intent.recipeId !== recipe.id || recipe.foodKinds && intent.items.food && !intent.foodKinds) { c.intent = null; return true; }
     const selected = inputShipment(s, c, site, target, shipment);
@@ -183,7 +235,12 @@ export function haul(s, c, site, pathTo) {
   }
   const result = move(s, c, site, intent.target, pathTo); c.activity = 'Collecting reserved shipment';
   if (result === 'arrived') {
-    c.carry = extract(items, intent.items, selector); emitInventoryMovement(s,c.carry,c.id,{entity:tileEntityId(site.id,intent.target.x,intent.target.y,intent.target.z),slot:intent.source==='output'?(source.building==='sanitary'?'sanitary.output':'machine.output'):intent.source},{entity:c.id,slot:'carry'}); c.delivery = intent.destination; c.intent = null;
+    if (cancelHeldItemPickup(s, c)) return true;
+    if (resourceEntries(intent.items).some(([resource, amount]) => amount > 0 && !depotWithdrawalAllowed(source, intent.source, resource))) { cancelHeldDepotPickup(s, c); return true; }
+    const pickup = planItemWithdrawal(items, request);
+    c.carry = pickup && extract(items, pickup, selector);
+    if (!c.carry) { c.intent = null; return true; }
+    emitInventoryMovement(s,c.carry,c.id,{entity:tileEntityId(site.id,intent.target.x,intent.target.y,intent.target.z),slot:intent.source==='output'?(source.building==='sanitary'?'sanitary.output':'machine.output'):intent.source},{entity:c.id,slot:'carry'}); c.delivery = intent.destination; c.intent = null;
     if (intent.source === 'drop' && !quantity(source.drop)) source.drop = null;
   } else if (result === 'blocked') { c.intent = null; c.activity = 'Pickup route blocked'; }
   return true;

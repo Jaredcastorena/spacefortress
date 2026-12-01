@@ -4,6 +4,18 @@ import {siteDefinitions,siteDefinition,settlementSite,outpostSiteIds,planetDefin
 import {regionOverview,siteSurvey,regionNavigation} from './region-panels.js';
 import {satelliteLaunchDetails,naturalTileDetails} from './satellite-atlas.js';
 import { recruitmentDetails, restoreRecruitmentFocus } from './population-panels.js';
+import { tradeDetails, restoreTradeFocus } from './trade-panels.js';
+import { createSupplyRunDrafts, addSupplyRunItem, restoreSupplyRunFocus } from './supply-run-panels.js';
+import { createSupplyPolicyDrafts, setSupplyPolicyResource, restoreSupplyPolicyFocus } from './supply-policy-panels.js';
+import { createProductionLinksDrafts, toggleProductionLink, restoreProductionLinksFocus } from './production-links-panels.js';
+import { createProductionConditionsDrafts, addProductionCondition, restoreProductionConditionsFocus } from './production-conditions-panels.js';
+import { createDepotItemFilterDrafts, readDepotItemFilterForm, depotItemFilterDraftValue, depotItemFilterFormMatches, restoreDepotItemFilterFocus } from './depot-item-filter-panels.js';
+import { createDepotFoodFilterDrafts, readDepotFoodFilterForm, depotFoodFilterDraftValue, depotFoodFilterFormMatches, restoreDepotFoodFilterFocus } from './depot-food-filter-panels.js';
+import { createItemReclamationDrafts, itemReclamationFormMatches, readItemReclamationForm, restoreItemReclamationFocus } from './item-reclamation-panels.js';
+import { createDepotHoldDrafts, readDepotHoldForm, selectDepotHoldResource, depotHoldDraftValue, depotHoldFormMatches, restoreDepotHoldFocus } from './depot-hold-panels.js';
+import { createCrewAreaView, crewAreaEditor, crewAreaDetails, restoreCrewAreaFocus } from './crew-area-panels.js';
+import { restoreOnwardFocus } from './onward-panels.js';
+import { createChronicleView } from './chronicle-panels.js';
 import {toolDetails} from './tool-panels.js';
 import {discreteResource} from './item-lots.js';
 import {utilityDetails} from './utility-links.js';
@@ -28,7 +40,8 @@ import { carcassPosition } from './animal-carcasses.js';
 import { livestockDef, isLivestock } from './livestock-data.js';
 import { iceAvailable, extractionStatus } from './extraction.js';
 import { depositDetails, waterSupplyDetails } from './water-panels.js';
-import { itemsDetails, possessionDetails } from './possession-panels.js';
+import { itemRelocationStatus } from './item-relocation.js';
+import { itemsDetails, possessionDetails, restoreItemHoldFocus, restoreItemMoveFocus, createItemRelocationPicker } from './possession-panels.js';
 import { controlBindings, createAgentInterface, executeAction } from './controls.js';
 import { startRecording, stopRecording, recordingStatus, exportRecording, tileEntityId } from './telemetry.js';
 import { comfortDetails } from './comfort-panels.js';
@@ -46,7 +59,7 @@ import { crewDetails, jobDetails, suitReleaseDetails, suitReleaseFormAction, cre
 import { suitReleaseStatus } from './suit-release-status.js';
 import { constructionResources, reservedAt, siteWorkAllowed } from './construction.js';
 import { quantity } from './inventory.js';
-import { storageDetails, inventoryText } from './industry-panels.js';
+import { storageDetails, inventoryText, physicalInventoryText } from './industry-panels.js';
 import { exportColony } from './persistence.js';
 import { loadBrowserColony, storeBrowserColony, flushBrowserColony } from './browser-storage.js';
 import { atmosphereDetails, doorDetails } from './atmosphere-panels.js';
@@ -68,18 +81,23 @@ let buildMaterial='alloy';
 let state, siteId = 'surface', mode = 'inspect', building = null, selected = null, speed = 1, previousSpeed = 1;
 const saveSession = await loadBrowserColony();
 state = saveSession.state; const fresh = saveSession.fresh;
-const { contactRecruits, respondToRecruit, loadFreight, unloadFreight, setReturnCrew, setOutpostResidents, setBreaker, resetBreaker, setFuse, setWaterValve, setWaterPump, setWaterIntake, setWaterOutlet, setGasValve, setGasDevice, setGasExtractor, setTank, setReactor, resetReactor, setRadiator, setFireResponse, transportAnimalToPost, setBreeding, setPastureGate, setAnimalPost, setAnimalPolicy, setAnimalTreatment, setPossessionCollection, releasePossession, order, cancelJob, launch, launchSurveyedSector, cancelDeparture, recall, dischargeCell, resolveSignal, setLabor, setJobPriority, setBunkOwner, setRoomDesignation, setClimate, setDepotAccepted, setDepotPriority, setDepotLimit, setProductionOrder, setProductionRecipe, setProductionPriority, setMachineEnabled, setDoorMode, setCargoAccepted, resumeExpedition, setAutoService, setCableEnabled, setPowerPriority, setLifePolicy } = controlBindings(()=>state);
+const { contactRecruits, respondToRecruit, startSupplyRun, cancelSupplyRun, configureSupplyPolicy, setSupplyPolicyEnabled, removeSupplyPolicy, setProductionLinks, setProductionConditions, createCrewArea, renameCrewArea, paintCrewArea, fillCrewAreaRoom, removeCrewArea, setCrewAreaTraffic, assignCrewAreas, setCrewShelter, loadFreight, unloadFreight, setReturnCrew, setOutpostResidents, setBreaker, resetBreaker, setFuse, setWaterValve, setWaterPump, setWaterIntake, setWaterOutlet, setGasValve, setGasDevice, setGasExtractor, setTank, setReactor, resetReactor, setRadiator, setFireResponse, transportAnimalToPost, setBreeding, setPastureGate, setAnimalPost, setAnimalPolicy, setAnimalTreatment, setPossessionCollection, releasePossession, order, cancelJob, launch, launchSurveyedSector, cancelDeparture, recall, dischargeCell, resolveSignal, setLabor, setJobPriority, setBunkOwner, setRoomDesignation, setClimate, setDepotAccepted, setDepotPriority, setDepotLimit, setDepotItemFilter, setDepotFoodFilter, setDepotHold, setItemHold, orderItemRelocation, orderItemReclamation, cancelItemReclamation, setProductionOrder, setProductionRecipe, setProductionPriority, setMachineEnabled, setDoorMode, setCargoAccepted, resumeExpedition, setAutoService, setCableEnabled, setPowerPriority, setLifePolicy } = controlBindings(()=>state);
 window.spacefortress = createAgentInterface(()=>state,()=>setSpeed(0),()=>refresh());
 const renderer = new Renderer($('world'));
+const crewAreaView = createCrewAreaView();
+const itemRelocationPicker = createItemRelocationPicker();
+let areaEditorOwner = null, areaEditorSite = null;
 const atlasSelections=new Map();
+const chronicleView = createChronicleView($('world-history'));
 function centerMap(){
   const site=state.sites[siteId],focus=site&&(state.crew.find(c=>c.site===siteId&&c.health>0)||site.tiles.find(t=>['shuttle','dock'].includes(t.building)));
   renderer.center(site,focus);
 }
 centerMap();
 let toastTimer, inspectorKey = null, inspectorPress = null, warningPress = null;
-let inspectorView = null;
+let inspectorView = null, inspectorOwner = null;
 const deckView = createDeckView(() => state.sites[siteId], () => {
+  crewAreaView.stopPaint();
   selected = null; renderer.selection = null; renderer.hover = null; pointer = null;
   inspectorPress = null; inspectorKey = null;
   if ($('inspector').contains(document.activeElement)) document.activeElement.blur();
@@ -96,6 +114,9 @@ const airlockDraftKey = () => selected && !selected.crew ? tileEntityId(siteId,s
 // Keep a pressed control alive until its click dispatches, even if a tick refreshes the UI.
 $('inspector').addEventListener('pointerdown', e => {
   if(e.button===0&&e.target.closest?.('button, input, select, summary, [data-action=atlas-sector]'))inspectorPress={pointerId:e.pointerId};
+});
+$('crew-area-editor').addEventListener('pointerdown', e => {
+  if(e.button===0&&e.target.closest?.('button, input, select, summary'))inspectorPress={pointerId:e.pointerId};
 });
 function finishInspectorPress(e){
   const press=inspectorPress;
@@ -148,13 +169,59 @@ function toggleDrawer(side, panel) { const drawer = $(`${side}-drawer`); const w
 $('regions-menu').onclick = () => toggleDrawer('left', 'regions');
 $('construction-menu').onclick = () => toggleDrawer('left', 'build');
 $('crew-menu').onclick = () => toggleDrawer('right', 'crew');
+$('crew-area-editor').addEventListener('input', e => {
+  const draft = crewAreaView.current(state, siteId);
+  if (e.target.name === 'area-name') draft.name = e.target.value;
+  if (e.target.name === 'area-rename') draft.rename = e.target.value;
+});
+$('crew-area-editor').addEventListener('change', e => {
+  if (e.target.matches('[data-area-traffic]')) {
+    const area = crewAreaView.selected(state, siteId);
+    if (areaEditorOwner !== state || areaEditorSite !== siteId || !area || area.id !== e.target.dataset.area) return;
+    const r = setCrewAreaTraffic(state, area.id, e.target.value);
+    inspectorPress = null; document.activeElement.blur(); result(r, 'Area traffic preference updated. Access and movement speed are unchanged.'); restoreCrewAreaFocus($('crew-area-editor'), 'traffic'); return;
+  }
+  if (!e.target.matches('[data-area-select]')) return;
+  crewAreaView.select(state, siteId, e.target.value); inspectorPress = null; document.activeElement.blur(); refresh(); restoreCrewAreaFocus($('crew-area-editor'), 'selection');
+});
+$('crew-area-editor').onsubmit = e => {
+  e.preventDefault();
+  if (areaEditorOwner !== state || areaEditorSite !== siteId || !$('crew-area-editor').contains(e.target)) return;
+  const draft = crewAreaView.current(state, siteId), area = crewAreaView.selected(state, siteId); inspectorPress = null;
+  if (e.target.matches('[data-area-create-form]')) {
+    const r = createCrewArea(state, siteId, e.target.elements['area-name'].value);
+    if (r.ok) { draft.name = ''; crewAreaView.select(state, siteId, r.areaId); }
+    document.activeElement.blur(); result(r, 'Empty area created. Mark its cells on the map.'); restoreCrewAreaFocus($('crew-area-editor'), r.ok ? 'selection' : 'name');
+  } else if (e.target.matches('[data-area-rename-form]') && area) {
+    const r = renameCrewArea(state, area.id, e.target.elements['area-rename'].value);
+    document.activeElement.blur(); result(r, 'Area renamed.'); restoreCrewAreaFocus($('crew-area-editor'), 'rename-apply');
+  }
+};
+$('crew-area-editor').onclick = e => {
+  const button = e.target.closest('[data-area-action]');
+  if (!button || areaEditorOwner !== state || areaEditorSite !== siteId) return;
+  const action = button.dataset.areaAction, area = crewAreaView.selected(state, siteId); inspectorPress = null;
+  if (action === 'paint-stop') { crewAreaView.stopPaint(); refresh(); return; }
+  if (!area) return;
+  if (action === 'paint-add' || action === 'paint-erase') { setMode('inspect'); crewAreaView.setPaint(state, siteId, deckView.z, action === 'paint-add'); refresh(); return; }
+  if (action === 'remove') { const r = removeCrewArea(state, area.id); if (r.ok) crewAreaView.select(state, siteId, null); result(r, 'Area removed; its assignments cleared. Jobs and cargo remain.'); return; }
+  if (action === 'room-add' || action === 'room-remove') {
+    if (!selected || selected.crew || selected.site !== siteId || selected.z !== deckView.z) return;
+    result(fillCrewAreaRoom(state, area.id, selected.x, selected.y, selected.z, action === 'room-add'), 'Area room cells updated.'); return;
+  }
+  if (action === 'shelter-call' || action === 'shelter-cancel') {
+    const crewIds = state.crew.filter(crew => crew.health > 0 && crew.areaPolicy?.shelterArea === area.id).map(crew => crew.id);
+    result(setCrewShelter(state, crewIds, action === 'shelter-call'), action === 'shelter-call' ? 'Shelter requested for assigned crew. Current safety and travel rules still apply.' : 'Assigned shelter calls cancelled.');
+  }
+};
+$('crew-area-editor').addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName === 'SUMMARY') e.stopPropagation(); });
 $('colony-menu').title = 'Status and supplies for the current site';
 $('colony-menu').onclick = () => { setMode('inspect'); selected = null; renderer.selection = null; refresh(); toggleDrawer('right', 'colony'); };
 $('close-left').onclick = () => closeDrawer('left');
 $('close-right').onclick = () => closeDrawer('right');
 $('events-menu').onclick = () => { const open = $('event-log').classList.toggle('open'); $('events-menu').classList.toggle('active', open); $('events-menu').setAttribute('aria-expanded', open); };
 $('settings-menu').onclick = () => document.querySelector('.file-actions').classList.toggle('open');
-function setMode(value, type = null) { mode = value; building = type; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === value)); document.querySelectorAll('[data-building]').forEach(b => b.classList.toggle('active', b.dataset.building === type)); $('map-tip').textContent = value === 'build' ? `${BUILDINGS[type].name}: click a tile to designate · Esc to inspect` : value === 'inspect' ? 'Select a tile · Page Up / Down: floor · Drag to pan · Scroll to zoom' : `Click a tile to ${value === 'mine' ? 'extract material' : value === 'remove' ? 'dismantle' : 'repair'} · Esc to inspect`; }
+function setMode(value, type = null, keepItemPick = false) { if(!keepItemPick)itemRelocationPicker.stop(); document.querySelector('[data-item-move-cancel]')?.setAttribute('hidden',''); crewAreaView.stopPaint(); mode = value; building = type; document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === value)); document.querySelectorAll('[data-building]').forEach(b => b.classList.toggle('active', b.dataset.building === type)); $('map-tip').textContent = value === 'build' ? `${BUILDINGS[type].name}: click a tile to designate · Esc to inspect` : value === 'inspect' ? 'Select a tile · Page Up / Down: floor · Drag to pan · Scroll to zoom' : `Click a tile to ${value === 'mine' ? 'extract material' : value === 'remove' ? 'dismantle' : 'repair'} · Esc to inspect`; }
 let manifestState=null;const manifestDrafts=new Map();
 function manifestDraft(destination){
   if(manifestState!==state){manifestDrafts.clear();manifestState=state;}
@@ -168,7 +235,35 @@ function freightDraft(site, operation) {
   if (!freightDrafts.has(key)) freightDrafts.set(key, { items: {}, resource: 'alloy', amount: 1 });
   return freightDrafts.get(key);
 }
-const siteFreightDrafts = site => ({ load: freightDraft(site, 'load'), unload: freightDraft(site, 'unload') });
+const supplyRunDraft = createSupplyRunDrafts();
+const supplyPolicyDrafts = createSupplyPolicyDrafts();
+const productionLinksDrafts = createProductionLinksDrafts();
+const productionConditionsDrafts = createProductionConditionsDrafts();
+const depotItemFilterDrafts = createDepotItemFilterDrafts();
+function currentDepotItemFilterDraft(form) {
+  if (!form || inspectorOwner !== state || !selected || selected.crew || !deckView.matches(inspectorView) || !$('inspector').contains(form)) return null;
+  const draft = depotItemFilterDrafts.current(state,siteId,selected.x,selected.y,selected.z ?? 0);
+  return depotItemFilterFormMatches(form,draft,siteId,selected) ? draft : null;
+}
+const depotFoodFilterDrafts = createDepotFoodFilterDrafts();
+function currentDepotFoodFilterDraft(form) {
+  if (!form || inspectorOwner !== state || !selected || selected.crew || !deckView.matches(inspectorView) || !$('inspector').contains(form)) return null;
+  const draft = depotFoodFilterDrafts.current(state,siteId,selected.x,selected.y,selected.z ?? 0);
+  return depotFoodFilterFormMatches(form,draft,siteId,selected) ? draft : null;
+}
+const depotHoldDrafts = createDepotHoldDrafts();
+function currentDepotHoldDraft(form) {
+  if (!form || inspectorOwner !== state || !selected || selected.crew || !deckView.matches(inspectorView) || !$('inspector').contains(form)) return null;
+  const draft = depotHoldDrafts.current(state,siteId,selected.x,selected.y,selected.z ?? 0);
+  return depotHoldFormMatches(form,draft,siteId,selected) ? draft : null;
+}
+const itemReclamationDrafts = createItemReclamationDrafts();
+function currentItemReclamationDraft(form) {
+  if (!form || inspectorOwner !== state || !selected || selected.crew || !deckView.matches(inspectorView) || !$('inspector').contains(form)) return null;
+  const draft = itemReclamationDrafts.current(state,siteId,selected.x,selected.y,selected.z ?? 0);
+  return itemReclamationFormMatches(form,draft,siteId,selected) ? draft : null;
+}
+const siteFreightDrafts = site => ({ load: freightDraft(site, 'load'), unload: freightDraft(site, 'unload'), supply: supplyRunDraft(state), policy: supplyPolicyDrafts.current(state) });
 let returnMission = null, returnDraftIds = [], returnDraftDirty = false;
 function returnDraft() {
   if (returnMission !== state.mission) { returnMission = state.mission; returnDraftDirty = false; }
@@ -247,7 +342,93 @@ $('save-file').onchange = async e => {
 };
 $('crew-list').onclick = e => { const row = e.target.closest('[data-crew]'); if (!row) return; const c = state.crew.find(c => c.id === row.dataset.crew); setMode('inspect'); if (c.site !== 'transit') { if(c.site !== siteId)setSite(c.site); deckView.select(c.z ?? 0); renderer.focus(state.sites[c.site],c); } selected = { crew: c.id }; renderer.selection = selected; openDrawer('right', 'inspect'); refresh(); };
 $('inspector').addEventListener('focusin', () => suitReleaseView.remember($('inspector'), document.activeElement));
+$('inspector').addEventListener('change', e => {
+  const reclaimForm = e.target.closest('[data-item-reclamation-form]');
+  if (reclaimForm) {
+    const draft = currentItemReclamationDraft(reclaimForm);
+    if (!readItemReclamationForm(reclaimForm,draft)) return;
+    inspectorPress = null; document.activeElement.blur(); refresh(); restoreItemReclamationFocus($('inspector'),'item'); return;
+  }
+  const holdForm = e.target.closest('[data-depot-hold-form]');
+  if (holdForm) {
+    const draft = currentDepotHoldDraft(holdForm);
+    if (!(e.target.name === 'depot-hold-resource' ? selectDepotHoldResource(holdForm,draft) : readDepotHoldForm(holdForm,draft))) return;
+    const focus = e.target.dataset.depotHoldFocus;
+    inspectorPress = null; document.activeElement.blur(); refresh(); restoreDepotHoldFocus($('inspector'),focus); return;
+  }
+  const foodFilterForm = e.target.closest('[data-depot-food-filter-form]');
+  if (foodFilterForm) {
+    const draft = currentDepotFoodFilterDraft(foodFilterForm);
+    if (!readDepotFoodFilterForm(foodFilterForm,draft)) return;
+    if (e.target.tagName !== 'SELECT') return;
+    const focus = e.target.dataset.depotFoodFilterFocus;
+    inspectorPress = null; document.activeElement.blur(); refresh(); restoreDepotFoodFilterFocus($('inspector'),focus); return;
+  }
+  const itemFilterForm = e.target.closest('[data-depot-item-filter-form]');
+  if (itemFilterForm) {
+    const draft = currentDepotItemFilterDraft(itemFilterForm);
+    if (!readDepotItemFilterForm(itemFilterForm,draft)) return;
+    if (e.target.tagName !== 'SELECT') return;
+    const focus = e.target.dataset.depotFilterFocus;
+    inspectorPress = null; document.activeElement.blur(); refresh(); restoreDepotItemFilterFocus($('inspector'),focus); return;
+  }
+  if (e.target.dataset.productionLinksMode && selected && !selected.crew) {
+    const draft = productionLinksDrafts.current(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    if (!draft) return;
+    draft[e.target.dataset.productionLinksMode] = e.target.value === 'unrestricted' ? null : draft[e.target.dataset.productionLinksMode] || [];
+    draft.dirty = true;
+    const focus = e.target.dataset.productionLinksFocus;
+    document.activeElement.blur(); refresh(); restoreProductionLinksFocus($('inspector'), focus); return;
+  }
+  if (e.target.closest('[data-policy-form]') && e.target.tagName === 'SELECT') {
+    const draft = supplyPolicyDrafts.current(state), focus = e.target.dataset.policyFocus;
+    if (e.target.name === 'policy-resource') { draft.target = draft.targets[draft.resource] ?? 1; draft.reserve = draft.homeReserve[draft.resource] ?? 0; }
+    document.activeElement.blur(); refresh(); restoreSupplyPolicyFocus($('inspector'), focus); return;
+  }
+  if (e.target.closest('[data-supply-form]') && e.target.tagName === 'SELECT') {
+    const focus = e.target.dataset.supplyFocus;
+    document.activeElement.blur(); refresh(); restoreSupplyRunFocus($('inspector'), focus);
+  }
+});
 $('inspector').addEventListener('input', e => {
+  const holdForm = e.target.closest('[data-depot-hold-form]');
+  if (holdForm) { if (e.target.name !== 'depot-hold-resource') readDepotHoldForm(holdForm,currentDepotHoldDraft(holdForm)); return; }
+  const foodFilterForm = e.target.closest('[data-depot-food-filter-form]');
+  if (foodFilterForm) { readDepotFoodFilterForm(foodFilterForm,currentDepotFoodFilterDraft(foodFilterForm)); return; }
+  const itemFilterForm = e.target.closest('[data-depot-item-filter-form]');
+  if (itemFilterForm) { readDepotItemFilterForm(itemFilterForm,currentDepotItemFilterDraft(itemFilterForm)); return; }
+  const crewAreaForm = e.target.closest('[data-crew-area-form]');
+  if (crewAreaForm) {
+    const draft = crewAreaView.crewDraft(state, crewAreaForm.dataset.crew);
+    draft.workArea = crewAreaForm.elements['work-area'].value; draft.shelterArea = crewAreaForm.elements['shelter-area'].value; draft.dirty = true; return;
+  }
+  const conditionsForm = e.target.closest('[data-production-conditions-form]');
+  if (conditionsForm && selected && !selected.crew) {
+    const draft = productionConditionsDrafts.current(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    if (draft) { draft.resource = conditionsForm.elements['condition-resource'].value; draft.operator = conditionsForm.elements['condition-operator'].value; draft.amount = conditionsForm.elements['condition-amount'].value; }
+    return;
+  }
+  const policyForm = e.target.closest('[data-policy-form]');
+  if (policyForm) {
+    if (e.target.name === 'policy-site') supplyPolicyDrafts.select(state, e.target.value);
+    else {
+      const draft = supplyPolicyDrafts.current(state);
+      draft.resource = policyForm.elements['policy-resource'].value;
+      draft.target = policyForm.elements['policy-target'].value;
+      draft.reserve = policyForm.elements['policy-reserve'].value;
+      draft.interval = policyForm.elements['policy-interval'].value;
+      draft.enabled = policyForm.elements['policy-enabled'].checked;
+    }
+    return;
+  }
+  const supplyForm = e.target.closest('[data-supply-form]');
+  if (supplyForm) {
+    const draft = supplyRunDraft(state);
+    draft.site = supplyForm.elements['supply-site'].value;
+    draft.resource = supplyForm.elements['supply-resource'].value;
+    draft.amount = supplyForm.elements['supply-amount'].value;
+    return;
+  }
   if (e.target.closest('[data-suit-release-form]')) { suitReleaseView.remember($('inspector'), document.activeElement); return; }
   const airlockForm=e.target.closest('[data-airlock-form]');
   if(airlockForm) {
@@ -268,6 +449,72 @@ $('inspector').addEventListener('input', e => {
 });
 $('inspector').onsubmit = e => {
   if (!deckView.matches(inspectorView) || !$('inspector').contains(e.target)) { e.preventDefault(); return; }
+  const reclaimForm = e.target.closest('[data-item-reclamation-form]');
+  if (reclaimForm) {
+    e.preventDefault(); const draft = currentItemReclamationDraft(reclaimForm);
+    if (e.submitter?.disabled || !readItemReclamationForm(reclaimForm,draft)) return;
+    const r = orderItemReclamation(state,draft.item,siteId,selected.x,selected.y,selected.z ?? 0);
+    if (r.ok) itemReclamationDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0);
+    inspectorPress = null; document.activeElement.blur(); result(r,'Exact tool selected for one reclamation batch.'); restoreItemReclamationFocus($('inspector'),r.ok?'cancel':'item'); return;
+  }
+  const holdForm = e.target.closest('[data-depot-hold-form]');
+  if (holdForm) {
+    e.preventDefault(); const draft = currentDepotHoldDraft(holdForm);
+    if (!readDepotHoldForm(holdForm,draft)) return;
+    const resource = holdForm.dataset.resource, value = depotHoldDraftValue(resource,draft.resources[resource]);
+    if (!value.ok) { toast(value.message,true); return; }
+    const r = setDepotHold(state,siteId,selected.x,selected.y,resource,value.enabled,selected.z ?? 0);
+    if (r.ok) depotHoldDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0,resource);
+    inspectorPress = null; document.activeElement.blur(); result(r,value.enabled ? 'Supply hold applied.' : 'Supply hold released.'); restoreDepotHoldFocus($('inspector'),`${resource}:apply`); return;
+  }
+  const foodFilterForm = e.target.closest('[data-depot-food-filter-form]');
+  if (foodFilterForm) {
+    e.preventDefault(); const draft = currentDepotFoodFilterDraft(foodFilterForm);
+    if (!readDepotFoodFilterForm(foodFilterForm,draft)) return;
+    const value = depotFoodFilterDraftValue(draft.food);
+    if (!value.ok) { toast(value.message,true); return; }
+    const r = setDepotFoodFilter(state,siteId,selected.x,selected.y,value.filter,selected.z ?? 0);
+    if (r.ok) depotFoodFilterDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0);
+    inspectorPress = null; document.activeElement.blur(); result(r,'Food delivery rule updated.'); restoreDepotFoodFilterFocus($('inspector'),'apply'); return;
+  }
+  const itemFilterForm = e.target.closest('[data-depot-item-filter-form]');
+  if (itemFilterForm) {
+    e.preventDefault(); const draft = currentDepotItemFilterDraft(itemFilterForm);
+    if (!readDepotItemFilterForm(itemFilterForm,draft)) return;
+    const resource = itemFilterForm.dataset.resource, value = depotItemFilterDraftValue(resource,draft[resource]);
+    if (!value.ok) { toast(value.message,true); return; }
+    const r = setDepotItemFilter(state,siteId,selected.x,selected.y,resource,value.filter,selected.z ?? 0);
+    if (r.ok) depotItemFilterDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0,resource);
+    inspectorPress = null; document.activeElement.blur(); result(r,'Item delivery rule updated.'); restoreDepotItemFilterFocus($('inspector'),`${resource}:apply`); return;
+  }
+  const crewAreaForm = e.target.closest('[data-crew-area-form]');
+  if (crewAreaForm) {
+    e.preventDefault(); const id = crewAreaForm.dataset.crew; inspectorPress = null;
+    const r = assignCrewAreas(state, id, crewAreaForm.elements['work-area'].value || null, crewAreaForm.elements['shelter-area'].value || null);
+    if (r.ok) crewAreaView.resetCrew(state, id);
+    document.activeElement.blur(); result(r, 'Work and shelter assignments updated.'); restoreCrewAreaFocus($('inspector'), 'assign'); return;
+  }
+  const conditionsForm = e.target.closest('[data-production-conditions-form]');
+  if (conditionsForm && selected && !selected.crew) {
+    e.preventDefault(); const draft = productionConditionsDrafts.current(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    const r = addProductionCondition(draft, conditionsForm.elements['condition-resource'].value, conditionsForm.elements['condition-operator'].value, conditionsForm.elements['condition-amount'].value);
+    if (!r.ok) { toast(r.message, true); return; }
+    document.activeElement.blur(); refresh(); restoreProductionConditionsFocus($('inspector'), 'add'); return;
+  }
+  const policyForm = e.target.closest('[data-policy-form]');
+  if (policyForm) {
+    e.preventDefault(); const draft = supplyPolicyDrafts.current(state);
+    if (!setSupplyPolicyResource(draft, policyForm.elements['policy-resource'].value, policyForm.elements['policy-target'].value, policyForm.elements['policy-reserve'].value)) { toast('Use finite nonnegative quantities; individual items must be whole.', true); return; }
+    document.activeElement.blur(); refresh(); restoreSupplyPolicyFocus($('inspector'), 'set-resource'); return;
+  }
+  const supplyForm = e.target.closest('[data-supply-form]');
+  if (supplyForm) {
+    e.preventDefault();
+    const draft = supplyRunDraft(state);
+    draft.site = supplyForm.elements['supply-site'].value;
+    if (!addSupplyRunItem(draft, supplyForm.elements['supply-resource'].value, supplyForm.elements['supply-amount'].value)) { toast('Enter a positive finite quantity; individual items must be whole.', true); return; }
+    document.activeElement.blur(); refresh(); restoreSupplyRunFocus($('inspector'), 'add'); return;
+  }
   const suitForm = e.target.closest('[data-suit-release-form]');
   if (suitForm) {
     e.preventDefault();
@@ -316,9 +563,119 @@ $('inspector').onsubmit = e => {
 $('inspector').onclick = e => {
   const button = e.target.closest('[data-action]'); if (!button || !$('inspector').contains(button) || !deckView.matches(inspectorView)) return;
   const action = button.dataset.action;
+  if (action === 'item-reclaim-cancel') {
+    const form = button.closest('[data-item-reclamation-form]'), draft = currentItemReclamationDraft(form);
+    if (!draft || button.disabled) return;
+    const r = cancelItemReclamation(state,siteId,selected.x,selected.y,selected.z ?? 0);
+    if (r.ok) itemReclamationDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0);
+    inspectorPress = null; document.activeElement.blur(); result(r,'Selected reclamation cancelled; owned supplies keep their physical custody.'); restoreItemReclamationFocus($('inspector'),'item'); return;
+  }
+  if (action === 'item-hold') {
+    if (inspectorOwner !== state || !['true','false'].includes(button.dataset.enabled)) return;
+    const itemId = button.dataset.item, enabled = button.dataset.enabled === 'true';
+    inspectorPress = null; document.activeElement.blur();
+    result(setItemHold(state,itemId,enabled),enabled?'Item pickup held.':'Item pickup released.');
+    restoreItemHoldFocus($('inspector'),itemId); return;
+  }
+  if (action === 'item-move') {
+    if (inspectorOwner !== state || button.disabled) return;
+    const r = itemRelocationPicker.begin(state,siteId,button.dataset);
+    inspectorPress = null;
+    if (!r.ok) { result(r); return; }
+    setMode('inspect',null,true); pointer = null;
+    closeDrawer('left'); closeDrawer('right'); $('world').focus(); refresh(); return;
+  }
+  if (action === 'depot-hold-release') {
+    const form = button.closest('[data-depot-hold-form]'), draft = currentDepotHoldDraft(form);
+    if (!draft) return;
+    const resource = form.dataset.resource, r = setDepotHold(state,siteId,selected.x,selected.y,resource,false,selected.z ?? 0);
+    if (r.ok) depotHoldDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0,resource);
+    inspectorPress = null; document.activeElement.blur(); result(r,'Supply hold released.'); restoreDepotHoldFocus($('inspector'),`${resource}:release`); return;
+  }
+  if (action === 'depot-food-filter-clear') {
+    const form = button.closest('[data-depot-food-filter-form]'), draft = currentDepotFoodFilterDraft(form);
+    if (!draft) return;
+    const r = setDepotFoodFilter(state,siteId,selected.x,selected.y,null,selected.z ?? 0);
+    if (r.ok) depotFoodFilterDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0);
+    inspectorPress = null; document.activeElement.blur(); result(r,'Food delivery rule cleared.'); restoreDepotFoodFilterFocus($('inspector'),'clear'); return;
+  }
+  if (action === 'depot-item-filter-clear') {
+    const form = button.closest('[data-depot-item-filter-form]'), draft = currentDepotItemFilterDraft(form);
+    if (!draft) return;
+    const resource = form.dataset.resource, r = setDepotItemFilter(state,siteId,selected.x,selected.y,resource,null,selected.z ?? 0);
+    if (r.ok) depotItemFilterDrafts.reset(state,siteId,selected.x,selected.y,selected.z ?? 0,resource);
+    inspectorPress = null; document.activeElement.blur(); result(r,'Item delivery rule cleared.'); restoreDepotItemFilterFocus($('inspector'),`${resource}:clear`); return;
+  }
+  if (action === 'crew-shelter-call' || action === 'crew-shelter-cancel') { result(setCrewShelter(state, [button.dataset.crew], action === 'crew-shelter-call'), action === 'crew-shelter-call' ? 'Shelter requested. Current safety and travel rules still apply.' : 'Shelter call cancelled.'); return; }
+  if (action === 'production-condition-remove' && selected && !selected.crew) {
+    const draft = productionConditionsDrafts.current(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    if (draft) { draft.conditions = draft.conditions.filter(rule => rule.resource !== button.dataset.resource || rule.operator !== button.dataset.operator); draft.dirty = true; }
+    refresh(); return;
+  }
+  if (action === 'production-conditions-apply' && selected && !selected.crew) {
+    const draft = productionConditionsDrafts.current(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    if (!draft) return;
+    const r = setProductionConditions(state, siteId, selected.x, selected.y, draft.conditions.map(rule => ({ ...rule })), selected.z ?? 0);
+    if (r.ok) productionConditionsDrafts.reset(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    result(r, 'Start conditions updated. Carried deliveries and started batches continue under their existing rules.'); return;
+  }
+  if (action === 'production-link-store' && selected && !selected.crew) {
+    const draft = productionLinksDrafts.current(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    toggleProductionLink(draft, button.dataset.side, { x: Number(button.dataset.x), y: Number(button.dataset.y), z: Number(button.dataset.z), kind: button.dataset.kind });
+    refresh(); return;
+  }
+  if (action === 'production-links-apply' && selected && !selected.crew) {
+    const draft = productionLinksDrafts.current(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    if (!draft) return;
+    const copy = links => links === null ? null : links.map(link => ({ ...link }));
+    const r = setProductionLinks(state, siteId, selected.x, selected.y, copy(draft.inputs), copy(draft.outputs), selected.z ?? 0);
+    if (r.ok) productionLinksDrafts.reset(state, siteId, selected.x, selected.y, selected.z ?? 0);
+    result(r, 'Supply routes updated. Already-carried deliveries continue.'); return;
+  }
+  if (action === 'policy-edit') {
+    const policy = state.supplyPolicies?.orders.find(order => order.id === button.dataset.policy);
+    if (policy) { supplyPolicyDrafts.select(state, policy.site); refresh(); $('inspector').querySelector('[data-panel-key=policy-editor]').open = true; restoreSupplyPolicyFocus($('inspector'), 'editor'); }
+    return;
+  }
+  if (action === 'policy-crew') {
+    const ids = supplyPolicyDrafts.current(state).crewIds, index = ids.indexOf(button.dataset.crew);
+    if (index >= 0) ids.splice(index, 1); else if (ids.length < 2) ids.push(button.dataset.crew);
+    refresh(); return;
+  }
+  if (action === 'policy-configure') {
+    const draft = supplyPolicyDrafts.current(state);
+    const r = configureSupplyPolicy(state, draft.site, [...draft.crewIds], { ...draft.targets }, { ...draft.homeReserve }, Number(draft.interval), draft.enabled);
+    if (r.ok) supplyPolicyDrafts.select(state, draft.site);
+    result(r, 'Standing order saved. These settings apply to future trips.'); return;
+  }
+  if (action === 'policy-enable') {
+    const r = setSupplyPolicyEnabled(state, button.dataset.policy, button.dataset.enabled === 'true');
+    const draft = supplyPolicyDrafts.current(state);
+    if (r.ok && draft.policy === button.dataset.policy) draft.enabled = button.dataset.enabled === 'true';
+    result(r, 'Future dispatch updated. Any current trip continues.'); return;
+  }
+  if (action === 'policy-remove') {
+    const r = removeSupplyPolicy(state, button.dataset.policy);
+    if (r.ok && supplyPolicyDrafts.current(state).policy === button.dataset.policy) supplyPolicyDrafts.reset(state);
+    result(r, 'Standing order removed. Any current trip continues.'); return;
+  }
+  if (action === 'supply-draft-remove') { delete supplyRunDraft(state).items[button.dataset.resource]; refresh(); return; }
+  if (action === 'supply-crew') {
+    const ids = supplyRunDraft(state).crewIds, index = ids.indexOf(button.dataset.crew);
+    if (index >= 0) ids.splice(index, 1); else if (ids.length < 2) ids.push(button.dataset.crew);
+    refresh(); return;
+  }
+  if (action === 'supply-start') {
+    const draft = supplyRunDraft(state);
+    result(startSupplyRun(state, draft.site, [...draft.crewIds], { ...draft.items }), 'Supply run ordered. Crew must haul, deliver and return physically.'); return;
+  }
+  if (action === 'supply-cancel') { result(cancelSupplyRun(state), 'Automation stopped. Current freight and travel remain in place.'); return; }
   if(action==='atlas-sector'){atlasSelections.set(button.dataset.planet,{x:Number(button.dataset.x),y:Number(button.dataset.y)});refresh();return;}
   if(action==='sector-launch'){result(launchSurveyedSector(state,button.dataset.planet,Number(button.dataset.x),Number(button.dataset.y)),'Sector expedition designated. Crew must load supplies and board at home.');return;}
   if(action==='satellite-launch'){result(executeAction(state,'satellite.launch',{site:button.dataset.site,x:Number(button.dataset.x),y:Number(button.dataset.y),z:Number(button.dataset.z)},'player'),'Satellite assembly designated. Crew must deliver supplies and finish launch work.');return;}
+  if(action==='trade-contact'){result(executeAction(state,'trade.contact',{},'player'));return;}
+  if(action==='trade-order'){result(executeAction(state,'trade.order',{offer:button.dataset.offer},'player'),'Trade ordered. Crew must haul payment and work at the home shuttle pad.');return;}
+  if(action==='onward'){result(executeAction(state,'expedition.onward',{site:button.dataset.site},'player'),'Direct travel planned. Selected passengers will board before departure.');return;}
   if(action==='recruit-contact'){result(contactRecruits(state));return;}
   if(action==='recruit-accept'||action==='recruit-decline'){result(respondToRecruit(state,button.dataset.offer,action==='recruit-accept'));return;}
   if(['stair-repair','stair-remove'].includes(action)&&selected&&!selected.crew){result(order(state,siteId,selected.x,selected.y,action==='stair-repair'?'repair':'remove',null,selected.z),'Stairwell work designated.');return;}
@@ -433,6 +790,13 @@ $('world').addEventListener('pointerup', e => {
   if (siteId === 'universe') { const n = renderer.regionNodes(state).find(n => Math.hypot(n.x - e.offsetX, n.y - e.offsetY) < 65); if(n)setSite(n.type==='planet'?'universe':n.id,n.type==='planet'?n.id:null);return; }
   const pos = renderer.screenToTile(e.offsetX, e.offsetY, state.sites[siteId], deckView.z); if (!pos) return;
   selected = { ...pos, site: siteId }; renderer.selection = selected;
+  if (itemRelocationPicker.current(state,siteId)) {
+    const r = itemRelocationPicker.place(state,siteId,pos,orderItemRelocation);
+    if(r.ok)openDrawer('right','inspect');
+    result(r,'Item move ordered. Pickup will be held on arrival.'); return;
+  }
+  const painting = crewAreaView.paint(state, siteId, deckView.z);
+  if (painting) { result(paintCrewArea(state, painting.area, [{ x: pos.x, y: pos.y, z: pos.z }], painting.add), painting.add ? 'Hex added to the area.' : 'Hex removed from the area.'); return; }
   if (mode !== 'inspect') result(order(state, siteId, pos.x, pos.y, mode, building, pos.z, mode==='build'&&structuralBuilding(building)?buildMaterial:undefined), 'Work designated.');
   else openDrawer('right', 'inspect');
   refresh();
@@ -442,6 +806,14 @@ $('world').addEventListener('pointerleave', () => renderer.hover = null);
 $('world').addEventListener('contextmenu', e => e.preventDefault());
 $('world').addEventListener('wheel', e => { e.preventDefault(); renderer.zoomAt(state.sites[siteId],e.deltaY<0?1.08:.925,e.offsetX,e.offsetY); }, { passive: false });
 $('inspector').addEventListener('keydown',e=>{
+  if (e.target.dataset.depotHoldFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
+  if (e.target.dataset.depotFoodFilterFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
+  if (e.target.dataset.depotFilterFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
+  if (e.target.dataset.areaFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
+  if (e.target.dataset.productionConditionsFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
+  if (e.target.dataset.productionLinksFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
+  if (e.target.dataset.policyFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
+  if (e.target.dataset.supplyFocus && e.target.tagName === 'SUMMARY' && e.code === 'Space') { e.stopPropagation(); return; }
   const sector=e.target.closest('[data-action=atlas-sector]');if(!sector)return;
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(delta){
@@ -452,6 +824,8 @@ $('inspector').addEventListener('keydown',e=>{
   }else if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();sector.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && itemRelocationPicker.current(state,siteId)) { e.preventDefault(); cancelItemRelocationPick(); return; }
+  if (e.key === 'Escape' && crewAreaView.paint(state, siteId, deckView.z)) { e.preventDefault(); setMode('inspect'); refresh(); return; }
   if (document.querySelector('dialog[open]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
   if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); setSpeed(speed ? 0 : previousSpeed); }
   if (e.key === 'Escape') { selected = null; renderer.selection = null; setMode('inspect'); closeDrawer('left'); closeDrawer('right'); $('event-log').classList.remove('open'); document.querySelector('.file-actions').classList.remove('open'); $('floor-menu').open=false; refresh(); }
@@ -466,7 +840,7 @@ function meter(value, label) { return `<div class="stat-card"><strong class="${v
 function inspector() {
   if (selected?.crew) {
     const c = state.crew.find(c => c.id === selected.crew);
-    return crewDetails(c, siteDefinition(state,c.site)?.name || 'In transit', state.crew, c.site === 'transit' ? 20 : temperatureAt(state.sites[c.site],c.x,c.y,c.z), state.jobs.filter(j => j.patient === c.id), state.tick, residenceLabel(state,c)+crewHousingDetails(state, c, pathTo)+possessionDetails(c,state.crew)+toolDetails(state,c)+foodDetails(c.medical.openedFood,c.site==='transit'?20:temperatureAt(state.sites[c.site],c.x,c.y,c.z),'Bedside ration')+foodDetails(c.intent?.openedFood,c.site==='transit'?20:temperatureAt(state.sites[c.site],c.x,c.y,c.z),'Opened ration')+state.creatures.filter(a=>a.death?.owner?.kind==='crew'&&a.death.owner.crew===c.id).map(a=>animalButcheryDetails(state,a)).join(''), c.site === 'surface' || outpostSiteIds(state).includes(c.site) && residentIds(state,c.site).includes(c.id), suitReleaseDetails(c, suitReleaseStatus(state, c.id), suitReleaseView.draft(c.id)));
+    return crewDetails(c, siteDefinition(state,c.site)?.name || 'In transit', state.crew, c.site === 'transit' ? 20 : temperatureAt(state.sites[c.site],c.x,c.y,c.z), state.jobs.filter(j => j.patient === c.id), state.tick, residenceLabel(state,c)+crewHousingDetails(state, c, pathTo)+possessionDetails(c,state.crew)+toolDetails(state,c)+foodDetails(c.medical.openedFood,c.site==='transit'?20:temperatureAt(state.sites[c.site],c.x,c.y,c.z),'Bedside ration')+foodDetails(c.intent?.openedFood,c.site==='transit'?20:temperatureAt(state.sites[c.site],c.x,c.y,c.z),'Opened ration')+state.creatures.filter(a=>a.death?.owner?.kind==='crew'&&a.death.owner.crew===c.id).map(a=>animalButcheryDetails(state,a)).join(''), c.site === 'surface' || outpostSiteIds(state).includes(c.site) && residentIds(state,c.site).includes(c.id), suitReleaseDetails(c, suitReleaseStatus(state, c.id), suitReleaseView.draft(c.id))) + crewAreaDetails(state, c, crewAreaView.crewDraft(state, c.id));
   }
   if (mode === 'build') {
     const b = BUILDINGS[building], spec=constructionSpec(building,structuralBuilding(building)?buildMaterial:'alloy'), supplies = constructionResources(state,siteId); return `<div class="eyebrow">${esc(siteDefinition(state,siteId).name)} · FLOOR ${deckView.z} · CONSTRUCTION ORDER</div><h2>${b.name}</h2><p>${b.description}</p>${constructionDescription(building,buildMaterial)}<dl>${Object.entries(spec.cost).map(([r, n]) => `<dt>${r}</dt><dd>${n} / ${Math.floor(supplies[r])} in stock or loose</dd>`).join('')}</dl><p>${building === 'cable' ? 'Cables can run beneath existing structures.' : ['gasPipe','waterPipe'].includes(building) ? 'Pipes can run beneath existing structures and beside cables. Pipe equipment has its own ports and occupies a clear tile.' : 'Click a clear tile.'} Crew reserve reachable supplies, carry them to the site, then build.</p>`;
@@ -479,13 +853,48 @@ function inspector() {
     if (creature && !((renderer.gasOverlay&&(gasNode(t)||t.gasDevice))||(renderer.waterOverlay&&(waterNode(t)||t.waterDevice))) && !['husbandryPost','pastureGate','fence'].includes(t.building)) return `<div class="eyebrow">FRONTIER LIFE / ${creature.species === 'tibble' ? 'BIOMASS PEST' : isLivestock(creature)?'LIVESTOCK':'WILDLIFE'}</div><h2>${esc((livestockDef(creature)||SPECIES[creature.species]).name)}</h2><p>${esc((livestockDef(creature)||SPECIES[creature.species]).description)}</p>${creature.husbandry?'':`<dl><dt>Condition</dt><dd>${creature.health}%</dd><dt>Fed</dt><dd>${Math.round(creature.fed)}%</dd></dl>`}${animalDetails(state,creature,pathTo)}${plants}${remains}<button data-action="clear">Back to region</button>`;
     const name = (t.verticalLink ? 'Stairwell landing' : null) || BUILDINGS[t.building]?.name || (iceAvailable(t) ? 'Exposed ice seam' : null) || (t.deposit?.resource==='ore'&&t.deposit.remaining>0?'Impact ore reserve':null) || ({ salvage: 'Satellite components', volatile: 'Volatile deposit', collector: 'Solar collector', dock: 'Shuttle berth', shuttle: 'Surface shuttle berth', ore: 'Metal-bearing rock', rock: 'Basalt outcrop', ground: 'Regolith', floor: 'Habitat floor', deck: 'Station deck', ice: 'Comet ice', void: 'Open space' }[t.building || t.terrain]);
     const extractable = !!extractionStatus(t);
-    return `<div class="eyebrow">TILE ${t.x} / ${t.y} / ${t.z}</div><h2>${name}</h2><p>${BUILDINGS[t.building]?.description || (extractable ? 'Recover material with an extraction order.' : 'Part of our small foothold in the universe.')}</p><dl>${naturalTileDetails(t)}${atmosphereDetails(room)}${thermalDetails(state.sites[siteId], t)}${sanitationRoomDetails(state, state.sites[siteId], t)}${t.building ? `<dt>Condition</dt><dd>${Math.round(t.hp)}%</dd>` : ''}${BUILDINGS[t.building]?.demand ? `<dt>Power</dt><dd>${t.powered ? 'Online' : 'Offline'}</dd>` : ''}${t.drop ? `<dt>Awaiting haul</dt><dd>${esc(inventoryText(t.drop))}</dd>` : ''}</dl>${materialDetails(t)}${stairDetails(state.sites[siteId],t)}${utilityDetails(state.sites[siteId],t)}${fireDetails(state,state.sites[siteId],t)}${gasDetails(state.sites[siteId],t)}${airlockDetails(state,state.sites[siteId],t,airlockDrafts.get(airlockDraftKey()))}${plumbingDetails(state,state.sites[siteId],t)}${liquidDetails(t)}${reactorDetails(state.sites[siteId],t)}${plants}${remains}${pastureDetails(state,t,siteId)}${postDetails(state,t,pathTo,siteId)}${depositDetails(t)}${shuttleDetails(state, t)}${satelliteLaunchDetails(state,state.sites[siteId],t)}${['shuttle','dock'].includes(t.building) ? freightDetails(state,siteId,siteFreightDrafts(siteId)) : ''}${maintenanceDetails(state, state.sites[siteId], t)}${breakerDetails(state,state.sites[siteId],t)}${fuseDetails(state,state.sites[siteId],t)}${powerDetails(state.sites[siteId], t)}${doorDetails(t, state.tick, state.sites[siteId])}${foodDetails(t.drop, temperatureAt(state.sites[siteId],t.x,t.y,t.z), "Loose food")}${bunkDetails(state, state.sites[siteId], t)}${itemsDetails(t.drop)}${roomDetails(state, state.sites[siteId], t)}${comfortDetails(state, state.sites[siteId], t)}${climateDetails(t)}${sanitaryDetails(state, state.sites[siteId], t)}${storageDetails(t, state, siteId)}${quantity(reservedAt(state, siteId, t.x, t.y, t.z)) ? `<p>Reserved here: ${esc(inventoryText(reservedAt(state, siteId, t.x, t.y, t.z)))}</p>` : ''}${jobs.length ? jobs.filter(j => !['operate','gather','plant','waterPlant'].includes(j.kind)).filter(j=>!['animalDispatch','animalButcher','animalDiscard'].includes(j.kind)).map(jobDetails).join('<hr>') : extractable ? '<button data-action="extract">Designate extraction</button>' : ''}<button data-action="clear">Back to region</button>`;
+    return `<div class="eyebrow">TILE ${t.x} / ${t.y} / ${t.z}</div><h2>${name}</h2><p>${BUILDINGS[t.building]?.description || (extractable ? 'Recover material with an extraction order.' : 'Part of our small foothold in the universe.')}</p><dl>${naturalTileDetails(t)}${atmosphereDetails(room)}${thermalDetails(state.sites[siteId], t)}${sanitationRoomDetails(state, state.sites[siteId], t)}${t.building ? `<dt>Condition</dt><dd>${Math.round(t.hp)}%</dd>` : ''}${BUILDINGS[t.building]?.demand ? `<dt>Power</dt><dd>${t.powered ? 'Online' : 'Offline'}</dd>` : ''}${t.drop ? `<dt>Awaiting haul</dt><dd>${esc(physicalInventoryText(t.drop))}</dd>` : ''}</dl>${materialDetails(t)}${stairDetails(state.sites[siteId],t)}${utilityDetails(state.sites[siteId],t)}${fireDetails(state,state.sites[siteId],t)}${gasDetails(state.sites[siteId],t)}${airlockDetails(state,state.sites[siteId],t,airlockDrafts.get(airlockDraftKey()))}${plumbingDetails(state,state.sites[siteId],t)}${liquidDetails(t)}${reactorDetails(state.sites[siteId],t)}${plants}${remains}${pastureDetails(state,t,siteId)}${postDetails(state,t,pathTo,siteId)}${depositDetails(t, state.sites[siteId])}${shuttleDetails(state, t)}${satelliteLaunchDetails(state,state.sites[siteId],t)}${['shuttle','dock'].includes(t.building) ? freightDetails(state,siteId,siteFreightDrafts(siteId)) : ''}${maintenanceDetails(state, state.sites[siteId], t)}${breakerDetails(state,state.sites[siteId],t)}${fuseDetails(state,state.sites[siteId],t)}${powerDetails(state.sites[siteId], t)}${doorDetails(t, state.tick, state.sites[siteId])}${foodDetails(t.drop, temperatureAt(state.sites[siteId],t.x,t.y,t.z), "Loose food")}${bunkDetails(state, state.sites[siteId], t)}${itemsDetails(t.drop,null,{state,site:siteId,tile:t,source:'drop'})}${itemsDetails(t.imports,'Imported items',{state,site:siteId,tile:t,source:'imports'})}${roomDetails(state, state.sites[siteId], t)}${comfortDetails(state, state.sites[siteId], t)}${climateDetails(t)}${sanitaryDetails(state, state.sites[siteId], t)}${storageDetails(t, state, siteId, productionLinksDrafts.current(state, siteId, t.x, t.y, t.z ?? 0), productionConditionsDrafts.current(state, siteId, t.x, t.y, t.z ?? 0), depotItemFilterDrafts.current(state, siteId, t.x, t.y, t.z ?? 0), depotFoodFilterDrafts.current(state, siteId, t.x, t.y, t.z ?? 0), depotHoldDrafts.current(state, siteId, t.x, t.y, t.z ?? 0), itemReclamationDrafts.current(state, siteId, t.x, t.y, t.z ?? 0))}${quantity(reservedAt(state, siteId, t.x, t.y, t.z)) ? `<p>Reserved here: ${esc(inventoryText(reservedAt(state, siteId, t.x, t.y, t.z)))}</p>` : ''}${jobs.length ? jobs.filter(j => !['operate','gather','plant','waterPlant'].includes(j.kind)).filter(j=>!['animalDispatch','animalButcher','animalDiscard'].includes(j.kind)).map(j=>itemRelocationDetails(j)+jobDetails(j)).join('<hr>') : extractable ? '<button data-action="extract">Designate extraction</button>' : ''}<button data-action="clear">Back to region</button>`;
   }
   if(siteId==='universe')return regionOverview(state,renderer.planetId,atlasSelections.get(renderer.planetId));
-  if (siteId === 'surface') return `<div class="eyebrow">${state.mission ? 'EXPEDITION ACTIVE' : 'YOUR FIRST FOOTHOLD'}</div><h2>${state.mission ? siteDefinition(state,state.mission.site).name : 'Make a home out here.'}</h2><p>${state.mission ? `${missionStatus(state.mission)}` : 'Build a colony, recover forgotten technology, and push farther into the unknown.'}</p><dl><dt>Power supply · all floors</dt><dd>${state.sites.surface.power.output.toFixed(0)} / ${state.sites.surface.power.demand} kW</dd><dt>Circuits short of power</dt><dd>${state.sites.surface.power.brownouts} / ${state.sites.surface.power.networks}</dd><dt>Battery</dt><dd>${Math.floor(state.sites.surface.power.battery)} / ${state.sites.surface.power.capacity} kJ</dd><dt>Breathing mix stored</dt><dd>${state.resources.air.toFixed(1)} units</dd><dt>Medicine in storage</dt><dd>${Math.floor(state.resources.medicine)} units</dd><dt>Injured crew</dt><dd>${state.crew.filter(c => c.health > 0 && c.medical.injury > 0).length}</dd><dt>Work orders</dt><dd>${state.jobs.length} pending</dd><dt>Tibbles detected</dt><dd>${state.creatures.filter(c => c.species === 'tibble').length}</dd></dl>${state.mission ? '<button data-action="recall">Recall expedition</button>' : '<p>Select Relay K-07 to launch your first salvage expedition.</p>'}${recruitmentDetails(state)}${fireOverview(state.sites.surface)}${waterSupplyDetails(state)}${preflightDetails(state)}${freightDetails(state,'surface',siteFreightDrafts('surface'))}<button data-action="inspect-site" data-ui-action="site.inspect" data-site="wreck">Inspect Relay K-07</button>${maintenanceOverview(state)}${state.resources.cells > 0 ? '<button data-action="cell">Discharge a power cell</button>' : ''}${state.anomaly && !state.anomaly.resolved ? `<hr><div class="eyebrow">UNREGISTERED SIGNAL</div><h2>${esc(state.anomaly.title)}</h2><p>${esc(state.anomaly.description)}</p><button data-action="decode">Decode · 1 component</button><button data-action="isolate">Isolate channel</button>` : ''}`;
+  if (siteId === 'surface') return `<div class="eyebrow">${state.mission ? 'EXPEDITION ACTIVE' : 'YOUR FIRST FOOTHOLD'}</div><h2>${state.mission ? siteDefinition(state,state.mission.site).name : 'Make a home out here.'}</h2><p>${state.mission ? `${missionStatus(state.mission)}` : 'Build a colony, recover forgotten technology, and push farther into the unknown.'}</p><dl><dt>Power supply · all floors</dt><dd>${state.sites.surface.power.output.toFixed(0)} / ${state.sites.surface.power.demand} kW</dd><dt>Circuits short of power</dt><dd>${state.sites.surface.power.brownouts} / ${state.sites.surface.power.networks}</dd><dt>Battery</dt><dd>${Math.floor(state.sites.surface.power.battery)} / ${state.sites.surface.power.capacity} kJ</dd><dt>Breathing mix stored</dt><dd>${state.resources.air.toFixed(1)} units</dd><dt>Medicine in storage</dt><dd>${Math.floor(state.resources.medicine)} units</dd><dt>Injured crew</dt><dd>${state.crew.filter(c => c.health > 0 && c.medical.injury > 0).length}</dd><dt>Work orders</dt><dd>${state.jobs.length} pending</dd><dt>Tibbles detected</dt><dd>${state.creatures.filter(c => c.species === 'tibble').length}</dd></dl>${state.mission ? '<button data-action="recall">Recall expedition</button>' : '<p>Select Relay K-07 to launch your first salvage expedition.</p>'}${recruitmentDetails(state)}${tradeDetails(state)}${fireOverview(state.sites.surface)}${waterSupplyDetails(state)}${preflightDetails(state)}${freightDetails(state,'surface',siteFreightDrafts('surface'))}<button data-action="inspect-site" data-ui-action="site.inspect" data-site="wreck">Inspect Relay K-07</button>${maintenanceOverview(state)}${state.resources.cells > 0 ? '<button data-action="cell">Discharge a power cell</button>' : ''}${state.anomaly && !state.anomaly.resolved ? `<hr><div class="eyebrow">UNREGISTERED SIGNAL</div><h2>${esc(state.anomaly.title)}</h2><p>${esc(state.anomaly.description)}</p><button data-action="decode">Decode · 1 component</button><button data-action="isolate">Isolate channel</button>` : ''}`;
   return siteSurvey(state,siteId)+expeditionDetails(state, siteId, manifestDraft(siteId)) + freightDetails(state,siteId,siteFreightDrafts(siteId)) + residentDetails(state,siteId) + returnManifestDetails(state,siteId,returnDraft()) + (siteId!=='surface'&&settlementSite(state.sites[siteId]) ? outpostGuide() : '');
 }
+function itemRelocationDetails(job) {
+  if(job.kind!=='relocateItem')return '';
+  const status=itemRelocationStatus(state,job);
+  return `<div class="eyebrow">ITEM MOVE</div><p>${esc(status.item)} · ${esc(status.stage)}<br>Destination ${status.target.x} / ${status.target.y} · floor ${status.target.z}${status.carrier?`<br>Carried by ${esc(state.crew.find(c=>c.id===status.carrier)?.name||status.carrier)}`:''}${status.blockedReason?`<br>${esc(status.blockedReason)}`:''}<br>Pickup held on arrival.</p>`;
+}
+function cancelItemRelocationPick() {
+  const pick=itemRelocationPicker.current(state,siteId); itemRelocationPicker.stop();
+  if(pick){deckView.select(pick.origin.z);selected={...pick.origin,site:siteId};renderer.selection=selected;openDrawer('right','inspect');}
+  refresh();
+  if(pick){
+    restoreItemMoveFocus($('inspector'),pick.item,true);
+    // The drawer's visibility transition can defer focusability until layout.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(state===pick.state&&siteId===pick.site&&!itemRelocationPicker.current(state,siteId)&&selected?.x===pick.origin.x&&selected?.y===pick.origin.y&&selected?.z===pick.origin.z&&$('right-drawer').classList.contains('open'))restoreItemMoveFocus($('inspector'),pick.item,true);
+    }));
+  }
+}
+const itemMoveCancel=document.createElement('button'); itemMoveCancel.type='button'; itemMoveCancel.textContent='Cancel move'; itemMoveCancel.hidden=true; itemMoveCancel.dataset.itemMoveCancel='';
+document.querySelector('.orders').append(itemMoveCancel); itemMoveCancel.onclick=cancelItemRelocationPick;
 function refresh() {
+  const painting = crewAreaView.paint(state, siteId, deckView.z);
+  renderer.areaOverlay = crewAreaView.overlay(state, siteId, deckView.z);
+  $('world').dataset.crewArea = renderer.areaOverlay?.id || '';
+  $('world').dataset.areaMode = painting ? painting.add ? 'add' : 'erase' : '';
+  const itemPick=itemRelocationPicker.current(state,siteId); itemMoveCancel.hidden=!itemPick;
+  if(itemPick)$('map-tip').textContent=`Move ${itemPick.item}: choose a tile · Floor ${deckView.z} · Page Up / Down: floor · Pickup held on arrival · Esc to cancel`;
+  else if (painting) $('map-tip').textContent = `${painting.add ? 'Add' : 'Erase'} hexes · ${renderer.areaOverlay.name} · Floor ${deckView.z} · Drag to pan · Esc to finish`;
+  else if (mode === 'inspect') $('map-tip').textContent = 'Select a tile · Page Up / Down: floor · Drag to pan · Scroll to zoom';
+  const areaEditor = $('crew-area-editor'), sameAreaOwner = areaEditorOwner === state && areaEditorSite === siteId;
+  if (!sameAreaOwner || !inspectorPress && !document.activeElement.closest?.('[data-area-create-form], [data-area-rename-form], [data-area-select], [data-area-traffic]')) {
+    const open = sameAreaOwner && !!areaEditor.querySelector('[data-crew-areas]')?.open;
+    const focus = sameAreaOwner && areaEditor.contains(document.activeElement) ? document.activeElement.dataset.areaFocus : null;
+    areaEditor.innerHTML = crewAreaEditor(state, siteId, deckView.z, crewAreaView.current(state, siteId), painting, selected);
+    areaEditor.querySelector('[data-crew-areas]').open = open;
+    areaEditorOwner = state; areaEditorSite = siteId; restoreCrewAreaFocus(areaEditor, focus);
+  }
   const followed=selected?.crew&&state.crew.find(c=>c.id===selected.crew);
   if(followed?.site===siteId&&followed.z!==deckView.z){const selection=selected;deckView.select(followed.z);selected=selection;renderer.selection=selection;}
   $('floor-menu').hidden=siteId==='universe';
@@ -520,20 +929,46 @@ function refresh() {
   $('health-summary').innerHTML = meter(statusSite.air, `${siteDefinition(state,statusSite.id).name} AIR · ALL FLOORS`) + meter(p.capacity ? p.battery / p.capacity * 100 : 0, 'BATTERY · ALL FLOORS');
   const suitReleaseFocused = suitReleaseView.remember($('inspector'), document.activeElement);
   const nextInspectorKey = JSON.stringify([siteId, deckView.z, mode, building, selected]);
-  if (!inspectorPress && (nextInspectorKey !== inspectorKey || !document.activeElement.closest?.('[data-depot-limit-form], [data-recipe-form], [data-production-form], [data-climate-form], [data-reactor-form], [data-gas-form], [data-freight-form], [data-airlock-form]'))) {
+  if (!inspectorPress && (nextInspectorKey !== inspectorKey || !document.activeElement.closest?.('[data-item-reclamation-form], [data-depot-hold-form], [data-depot-item-filter-form], [data-depot-food-filter-form], [data-depot-limit-form], [data-recipe-form], [data-production-form], [data-climate-form], [data-reactor-form], [data-gas-form], [data-crew-area-form], [data-production-conditions-form], [data-production-links-mode], [data-policy-form], [data-freight-form], [data-supply-form], [data-airlock-form]'))) {
     const airlockFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.airlockFocus:null;
     const fuseFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.fuseFocus:null;
     const atlasFocus=nextInspectorKey===inspectorKey&&document.activeElement.dataset?.action==='atlas-sector'?document.activeElement.dataset.entity:null;
     const recruitmentFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.recruitmentFocus:null;
+    const tradeFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.tradeFocus:null;
+    const supplyFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.supplyFocus:null;
+    const policyFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.policyFocus:null;
+    const productionLinksFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.productionLinksFocus:null;
+    const productionConditionsFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.productionConditionsFocus:null;
+    const depotItemFilterFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.depotFilterFocus:null;
+    const depotFoodFilterFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.depotFoodFilterFocus:null;
+    const depotHoldFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.depotHoldFocus:null;
+    const itemReclamationFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.reclaimFocus:null;
+    const itemHoldFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.itemHoldFocus:null;
+    const itemMoveFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.itemMoveFocus:null;
+    const areaFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.areaFocus:null;
+    const onwardFocus=nextInspectorKey===inspectorKey?document.activeElement.dataset?.onwardFocus:null;
     const assigningBunk = nextInspectorKey === inspectorKey && $('inspector').querySelector('[data-bunk-assignment]')?.open;
-    const openItems=nextInspectorKey===inspectorKey?[...$('inspector').querySelectorAll('[data-item-list], [data-gas-composition], [data-plumbing-endpoints], [data-breaker-diagnostics], [data-fuse-diagnostics], [data-expedition-roster], .animal-breeding, .animal-transport')].map(d=>d.open):[];
+    const openItems=nextInspectorKey===inspectorKey?[...$('inspector').querySelectorAll('[data-gas-composition], [data-plumbing-endpoints], [data-breaker-diagnostics], [data-fuse-diagnostics], [data-expedition-roster], .animal-breeding, .animal-transport')].map(d=>d.open):[];
     const openPanels = nextInspectorKey === inspectorKey ? new Map([...$('inspector').querySelectorAll('[data-panel-key]:not([data-suit-release-panel])')].map(d=>[d.dataset.panelKey,d.open])) : new Map();
-    $('inspector').innerHTML = inspector(); inspectorView=deckView.capture();
+    $('inspector').innerHTML = inspector(); inspectorView=deckView.capture(); inspectorOwner=state;
     for (const details of $('inspector').querySelectorAll('[data-panel-key]:not([data-suit-release-panel])')) details.open = openPanels.get(details.dataset.panelKey) || false;
-    [...$('inspector').querySelectorAll('[data-item-list], [data-gas-composition], [data-plumbing-endpoints], [data-breaker-diagnostics], [data-fuse-diagnostics], [data-expedition-roster], .animal-breeding, .animal-transport')].forEach((d,i)=>d.open=!!openItems[i]);
+    [...$('inspector').querySelectorAll('[data-gas-composition], [data-plumbing-endpoints], [data-breaker-diagnostics], [data-fuse-diagnostics], [data-expedition-roster], .animal-breeding, .animal-transport')].forEach((d,i)=>d.open=!!openItems[i]);
     suitReleaseView.restore($('inspector'), nextInspectorKey !== inspectorKey || suitReleaseFocused);
     if(airlockFocus)[...$('inspector').querySelectorAll('[data-airlock-focus]')].find(el=>el.dataset.airlockFocus===airlockFocus)?.focus({preventScroll:true});
     restoreRecruitmentFocus($('inspector'), recruitmentFocus);
+    restoreTradeFocus($('inspector'), tradeFocus);
+    restoreSupplyRunFocus($('inspector'), supplyFocus);
+    restoreSupplyPolicyFocus($('inspector'), policyFocus);
+    restoreProductionLinksFocus($('inspector'), productionLinksFocus);
+    restoreProductionConditionsFocus($('inspector'), productionConditionsFocus);
+    restoreDepotItemFilterFocus($('inspector'), depotItemFilterFocus);
+    restoreDepotFoodFilterFocus($('inspector'), depotFoodFilterFocus);
+    restoreDepotHoldFocus($('inspector'), depotHoldFocus);
+    restoreItemReclamationFocus($('inspector'), itemReclamationFocus);
+    restoreItemHoldFocus($('inspector'), itemHoldFocus);
+    restoreItemMoveFocus($('inspector'), itemMoveFocus);
+    restoreCrewAreaFocus($('inspector'), areaFocus);
+    restoreOnwardFocus($('inspector'), onwardFocus);
     restoreFuseFocus($('inspector'), fuseFocus);
     if(atlasFocus)[...$('inspector').querySelectorAll('[data-action=atlas-sector]')].find(el=>el.dataset.entity===atlasFocus)?.focus({preventScroll:true});
     if (assigningBunk) { const details = $('inspector').querySelector('[data-bunk-assignment]'); if (details) details.open = true; }
@@ -542,16 +977,17 @@ function refresh() {
     if (nextInspectorKey !== inspectorKey) $('right-drawer').scrollTop = 0;
     inspectorKey = nextInspectorKey;
   }
-  const actionIds={ 'sector-launch':'expedition.surveyed', 'satellite-launch':'satellite.launch', order:'job.order','fuse-toggle':'power.fuse','fuse-direction':'power.fuse','fuse-rating':'power.fuse', 'recruit-contact':'population.contact','recruit-accept':'population.respond','recruit-decline':'population.respond', 'freight-load':'freight.load','freight-unload':'freight.unload','freight-unload-all':'freight.unload','return-crew-apply':'expedition.return_crew','resident-toggle':'outpost.residents', 'breaker-toggle':'power.breaker','breaker-direction':'power.breaker','breaker-mode':'power.breaker','breaker-rating':'power.breaker','breaker-reset':'power.breaker.reset', 'plumbing-valve':'plumbing.valve',repairWaterPipe:'job.order',removeWaterPipe:'job.order', 'gas-extractor-toggle':'gas.extractor','gas-extractor-mode':'gas.extractor','gas-valve':'gas.valve','gas-toggle':'gas.device','gas-direction':'gas.device',repairPipe:'job.order',removePipe:'job.order', 'tank-fill':'water.tank','tank-drain':'water.tank', 'reactor-toggle':'reactor.configure','reactor-reset':'reactor.reset','radiator-toggle':'radiator.configure', 'fire-response':'fire.response','fire-suppress':'job.order', 'animal-transport':'husbandry.transport', 'animal-breed':'husbandry.breed', 'pasture-gate':'pasture.gate', 'animal-assign':'husbandry.assign','animal-release':'husbandry.assign','animal-policy':'husbandry.policy','animal-treat':'husbandry.treat','animal-dispatch':'husbandry.dispatch','animal-butcher':'husbandry.butcher','animal-discard':'husbandry.discard', 'possession-policy':'crew.possessions.collect','possession-release':'crew.possessions.release', 'bunk-owner':'housing.assign','room-role':'room.designate','climate-toggle':'climate.configure','depot-filter':'depot.accept','depot-priority':'depot.priority','production-priority':'production.priority',launch:'expedition.launch',recall:'expedition.recall',cell:'power.discharge_cell','bank-cell':'power.discharge_cell','cancel-departure':'expedition.cancel_departure','resume-expedition':'expedition.resume','cargo-policy':'expedition.cargo','auto-service':'maintenance.auto','power-priority':'power.priority','cable-toggle':'power.cable',decode:'signal.resolve',isolate:'signal.resolve',cancel:'job.cancel','life-policy':'crew.routine',labor:'crew.labor',priority:'job.priority',door:'door.mode',machine:'production.enable',gather:'job.order',plant:'job.order',waterPlant:'job.order',extract:'job.order',service:'job.order','repair-structure':'job.order',repairCable:'job.order',removeCable:'job.order',refit:'job.order','unload-shuttle':'job.order' };
+  const actionIds={ 'sector-launch':'expedition.surveyed', 'satellite-launch':'satellite.launch', order:'job.order','fuse-toggle':'power.fuse','fuse-direction':'power.fuse','fuse-rating':'power.fuse', 'trade-contact':'trade.contact','trade-order':'trade.order', 'recruit-contact':'population.contact','recruit-accept':'population.respond','recruit-decline':'population.respond', 'crew-shelter-call':'crew.shelter','crew-shelter-cancel':'crew.shelter','production-conditions-apply':'production.conditions','production-links-apply':'production.links','policy-configure':'supply.policy.configure','policy-enable':'supply.policy.enable','policy-remove':'supply.policy.remove','supply-start':'supply.start','supply-cancel':'supply.cancel','freight-load':'freight.load','freight-unload':'freight.unload','freight-unload-all':'freight.unload','return-crew-apply':'expedition.return_crew','resident-toggle':'outpost.residents', 'breaker-toggle':'power.breaker','breaker-direction':'power.breaker','breaker-mode':'power.breaker','breaker-rating':'power.breaker','breaker-reset':'power.breaker.reset', 'plumbing-valve':'plumbing.valve',repairWaterPipe:'job.order',removeWaterPipe:'job.order', 'gas-extractor-toggle':'gas.extractor','gas-extractor-mode':'gas.extractor','gas-valve':'gas.valve','gas-toggle':'gas.device','gas-direction':'gas.device',repairPipe:'job.order',removePipe:'job.order', 'tank-fill':'water.tank','tank-drain':'water.tank', 'reactor-toggle':'reactor.configure','reactor-reset':'reactor.reset','radiator-toggle':'radiator.configure', 'fire-response':'fire.response','fire-suppress':'job.order', 'animal-transport':'husbandry.transport', 'animal-breed':'husbandry.breed', 'pasture-gate':'pasture.gate', 'animal-assign':'husbandry.assign','animal-release':'husbandry.assign','animal-policy':'husbandry.policy','animal-treat':'husbandry.treat','animal-dispatch':'husbandry.dispatch','animal-butcher':'husbandry.butcher','animal-discard':'husbandry.discard', 'possession-policy':'crew.possessions.collect','possession-release':'crew.possessions.release', 'bunk-owner':'housing.assign','room-role':'room.designate','climate-toggle':'climate.configure','depot-filter':'depot.accept','depot-priority':'depot.priority','production-priority':'production.priority',launch:'expedition.launch',recall:'expedition.recall',cell:'power.discharge_cell','bank-cell':'power.discharge_cell','cancel-departure':'expedition.cancel_departure','resume-expedition':'expedition.resume','cargo-policy':'expedition.cargo','auto-service':'maintenance.auto','power-priority':'power.priority','cable-toggle':'power.cable',decode:'signal.resolve',isolate:'signal.resolve',cancel:'job.cancel','life-policy':'crew.routine',labor:'crew.labor',priority:'job.priority',door:'door.mode',machine:'production.enable',gather:'job.order',plant:'job.order',waterPlant:'job.order',extract:'job.order',service:'job.order','repair-structure':'job.order',repairCable:'job.order',removeCable:'job.order',refit:'job.order','unload-shuttle':'job.order' };
   for(const button of $('inspector').querySelectorAll('[data-action]'))if(actionIds[button.dataset.action])button.dataset.simulationAction=actionIds[button.dataset.action];
   if(selected&&!selected.crew&&state.sites[siteId]&&Number.isInteger(selected.x)&&Number.isInteger(selected.y)){const t=at(state.sites[siteId],selected.x,selected.y,selected.z),id=({waterPump:'plumbing.pump',waterIntake:'plumbing.intake',waterOutlet:'plumbing.outlet'})[t?.building];for(const button of $('inspector').querySelectorAll('[data-action="plumbing-toggle"], [data-action="plumbing-direction"], [data-action="plumbing-mode"]'))button.dataset.simulationAction=id;}
-  for(const form of $('inspector').querySelectorAll('form:not([data-freight-form]):not([data-airlock-form]):not([data-suit-release-form])'))form.dataset.simulationAction=form.hasAttribute('data-depot-limit-form')?'depot.limit':form.hasAttribute('data-gas-extractor-form')?'gas.extractor':form.hasAttribute('data-gas-form')?'gas.device':form.hasAttribute('data-reactor-form')?'reactor.configure':form.hasAttribute('data-recipe-form')?'production.recipe':form.hasAttribute('data-production-form')?'production.order':'climate.configure';
+  for(const form of $('inspector').querySelectorAll('form:not([data-simulation-action]):not([data-freight-form]):not([data-airlock-form]):not([data-suit-release-form]):not([data-supply-form]):not([data-policy-form]):not([data-production-conditions-form])'))form.dataset.simulationAction=form.hasAttribute('data-depot-limit-form')?'depot.limit':form.hasAttribute('data-gas-extractor-form')?'gas.extractor':form.hasAttribute('data-gas-form')?'gas.device':form.hasAttribute('data-reactor-form')?'reactor.configure':form.hasAttribute('data-recipe-form')?'production.recipe':form.hasAttribute('data-production-form')?'production.order':'climate.configure';
   $('crew-list').innerHTML = state.crew.map(c => `<button data-entity="${c.id}" class="crew-row ${selected?.crew === c.id ? 'active' : ''}" data-crew="${c.id}"><img class="crew-portrait" src="${crewSprite(c.color, ANATOMIES[Number(c.id.split('-')[1]) % ANATOMIES.length]).toDataURL()}" alt=""><span class="crew-text"><strong>${esc(c.name)}</strong><small>${esc(siteDefinition(state,c.site)?.name || 'In transit')}${c.site==='transit'?'':` · Floor ${c.z??0}`}${outpostSiteIds(state).some(id=>residentIds(state,id).includes(c.id)) ? ' · Resident' : ''} · ${esc(c.activity)}</small></span><span class="crew-health">${Math.round(c.health)}%</span></button>`).join('');
   const tasks = [['build', 'Build your first structure'], ['extract', 'Extract frontier materials'], ['salvage', 'Bring satellite components home'], ['advanced', 'Build an advanced solar array'], ['solar', 'Return with solar energy cells']];
   $('objectives').innerHTML = tasks.map(([id, text]) => `<div class="objective ${state.objectives[id] ? 'done' : ''}"><span class="check">${state.objectives[id] ? '✓' : ''}</span>${text}</div>`).join('');
   $('objective-count').textContent = `${tasks.filter(([id]) => state.objectives[id]).length} / 5`;
   $('clock').textContent = `CYCLE ${String(Math.floor(state.tick / 300) + 1).padStart(2, '0')} / ${clock(state.tick % 300)}`;
-  $('event-log').innerHTML = state.log.slice(0, 4).map(e => `<div class="event ${['info', 'good', 'discovery', 'danger'].includes(e.type) ? e.type : ''}"><time>${clock(e.tick)}</time>${esc(e.message)}</div>`).join('');
+  $('recent-events').innerHTML = state.log.slice(0, 4).map(e => `<div class="event ${['info', 'good', 'discovery', 'danger'].includes(e.type) ? e.type : ''}"><time>${clock(e.tick)}</time>${esc(e.message)}</div>`).join('');
+  chronicleView.render(state);
 }
 let previousTime = performance.now(), accumulator = 0, lastUI = 0, lastSave = state.tick;
 function frame(now) {

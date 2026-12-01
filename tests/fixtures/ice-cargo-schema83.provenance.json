@@ -1,0 +1,16 @@
+{
+  "schema": 83,
+  "sourceFingerprint": "65762d3233d4b69f5eae9573a63f82a6e764c6dcc2c9b416bbae9adeb80a2677",
+  "seed": 74219,
+  "tick": 15,
+  "operations": [
+    "createGame(74219)",
+    "executeAction(s, 'job.order', { site: 'surface', x: 17, y: 14, z: 0, kind: 'mine' })",
+    "step(s) until that job completes",
+    "serialize(s)"
+  ],
+  "description": "Generated and round-tripped using the pre-change schema83 source. The completed mining job left untagged ice at its work tile.",
+  "jsonSha256": "2c46523c235343195ed200eaef3096d565a17738833ca7a1d14839669e9dfd01",
+  "gzipSha256": "ddbf282548122509860f7c8b75c795d949e131497936f38193424c0d9479e725",
+  "bytes": 59136
+}

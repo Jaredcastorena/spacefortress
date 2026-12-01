@@ -1,9 +1,12 @@
 import {roomPressure} from './room-pressure.js';
 import { SUIT_PER_POINT, roomAt, refreshAtmosphere } from './atmosphere.js';
 import {parcelHeat,importRoomHeat,GAS_REFERENCE_KELVIN} from './gas-thermal.js';
+import { addSuitOxygen, drawSuitOxygen, suitReleaseHeat } from './suit-thermal.js';
+import { packagedAirHeat } from './packaged-water.js';
 import { suitReleaseStatus } from './suit-release-status.js';
 import { tileAt, positionOf, sameCell } from './spatial.js';
-import { take } from './inventory.js';
+import { extract } from './inventory.js';
+import { depotWithdrawalAllowed } from './depot-holds.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
 
 // Packaged breathing mix uses the same finite conversion for local recovery
@@ -16,8 +19,16 @@ export function suitRefillPlan(c, { target = 100, maxPoints = 100, air = Infinit
     to: consumed === required ? from + points : Math.min(target, from + oxygen / SUIT_PER_POINT) };
 }
 
+export function applySuitMix(c, refill, airHeat) {
+  // Both dry species have the same heat capacity. Only oxygen enters the suit.
+  const oxygenHeat = airHeat === parcelHeat(refill.air, GAS_REFERENCE_KELVIN)
+    ? parcelHeat(refill.oxygen, GAS_REFERENCE_KELVIN) : airHeat * .21;
+  addSuitOxygen(c, refill.oxygen, oxygenHeat, refill.to);
+  return { airHeat, oxygenHeat, ventedInertHeat: airHeat - oxygenHeat };
+}
+
 function supply(tile) {
-  if (tile?.building === 'stockpile' && tile.stock?.air > 0) return { inventory: tile.stock, slot: 'stock' };
+  if (tile?.building === 'stockpile' && tile.stock?.air > 0 && depotWithdrawalAllowed(tile, 'stock', 'air')) return { inventory: tile.stock, slot: 'stock' };
   if (tile?.building === 'dock' && tile.hp > 0 && tile.imports?.air > 0) return { inventory: tile.imports, slot: 'imports' };
   return null;
 }
@@ -29,15 +40,13 @@ export function refillSuitFromSupply(s, site, c, tile) {
   const source = supply(tile);
   if (!source || !sameCell(positionOf(c),positionOf(tile))) return false;
   const refill = suitRefillPlan(c, { target: 90, maxPoints: 2, air: source.inventory.air });
-  const remaining = source.inventory.air - refill.air;
-  if (!(refill.air > 0) || !take(source.inventory, { air: refill.air })) return false;
-  // Generic extraction trims tiny remainders; gas accounting retains every
-  // positive remainder because this transfer has no waste owner.
-  if (remaining > 0) source.inventory.air = remaining;
-  c.oxygen = refill.to;
+  if (!(refill.air > 0)) return false;
+  const parcel = extract(source.inventory, { air: refill.air });
+  if (!parcel) return false;
+  const heat = applySuitMix(c, refill, packagedAirHeat(parcel));
   site.atmosphere.vented.inert += refill.ventedInert;
   emitEvent(s, 'crew.suit.refilled', { entity: c.id, actor: c.id, site: `site:${site.id}`,
-    target: tileEntityId(site.id, tile.x, tile.y, positionOf(tile).z), slot: source.slot, ...refill });
+    target: tileEntityId(site.id, tile.x, tile.y, positionOf(tile).z), slot: source.slot, ...refill, ...heat });
   return true;
 }
 
@@ -55,12 +64,12 @@ export function releaseSuitOxygen(s, crewId, points) {
   if (!(c.oxygen >= points)) return reject('insufficient_suit_oxygen', 'Not enough suit oxygen for the requested release.');
   const site = s.sites[c.site], room = roomAt(site,c.x,c.y,c.z), oxygen = points * SUIT_PER_POINT;
   const candidate = { ...room.gas, oxygen: room.gas.oxygen + oxygen };
-  const heat=parcelHeat(oxygen,GAS_REFERENCE_KELVIN);
+  const heat = suitReleaseHeat(c, points);
   if (roomPressure({...room,gas:candidate,heat:room.heat+heat})>100) {
     return reject('room_full', 'This room cannot hold the requested oxygen release.');
   }
   const suitBefore = c.oxygen;
-  c.oxygen -= points;
+  drawSuitOxygen(c, oxygen, c.oxygen - points);
   room.gas.oxygen = candidate.oxygen;importRoomHeat(site,room,heat,{boundary:true});
   site.atmosphere.injected.oxygen += oxygen;
   refreshAtmosphere(site);

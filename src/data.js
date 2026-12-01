@@ -1,7 +1,7 @@
 import { FUSE_BUILD_COST, FUSE_BUILD_WORK } from './power-protection.js';
 import { LIVESTOCK } from './livestock-data.js';
 import { TOOL_RECIPES } from './tool-data.js';
-export const VERSION = 82;
+export const VERSION = 102;
 export const MAX_SAVE_BYTES = 16_000_000;
 export const RESOURCES = ['alloy', 'ore', 'components', 'food', 'water', 'fuel', 'cells', 'air', 'medicine', 'waste', 'fertilizer', 'keepsakes', 'ice', 'tools'];
 export const BUILDINGS = {
@@ -33,7 +33,7 @@ export const BUILDINGS = {
   pastureGate: { name: 'Pasture gate', cost: { alloy: 2 }, work: 4, description: 'A latched gate admits crew and their attached animals while keeping loose livestock inside. Hold open for unescorted animal passage. No power or atmosphere seal; a broken gate cannot contain animals.' },
   husbandryPost: { name: 'Husbandry post', cost: { alloy: 4 }, work: 8, description: 'Assign one livestock animal. Handlers deliver its diet and build trust, then collect curd or glaze eggs from a tame, well-fed adult. Bristlebacks graze lichen; glazefoots eat gathered or cultivated fungal caps. Request medicine treatment here for injured tame animals. Products and manure need hauling.' },
   galley: { name: 'Galley', cost: { alloy: 6, components: 1 }, work: 10, demand: 2, description: 'Choose a recipe combining two raw food portions with water. Production skill unlocks recipes and determines meal quality; combinations add comfort. Keeps ingredient age. Requires safe air and 5–35 °C.' },
-  iceProcessor: { name: 'Ice processor', cost: { alloy: 6, components: 1 }, work: 10, demand: 3, noise: 1, description: 'An operator melts and filters two mined ice into two water with 20 work. Requires a habitat floor, delivered ice and 3 kW of wired power. Water can be hauled into storage or collected through a water intake; consuming machines still need their other ingredients and operator.' },
+  iceProcessor: { name: 'Ice processor', cost: { alloy: 6, components: 1 }, work: 10, demand: 3, noise: 1, description: 'Melts two mined ice into two water. An operator must finish 20 work and supply enough heat to melt the batch. Colder ice takes longer. Requires a habitat floor, delivered ice and 3 kW of wired power. Water can be hauled into storage or collected through a water intake; consuming machines still need their other ingredients and operator.' },
   artisan: { name: 'Craft workstation', cost: { alloy: 6, components: 1 }, work: 10, demand: 2, noise: 1, description: 'An operator crafts a personal keepsake from two alloy and one component. Style follows the maker’s preference; Production skill determines quality. Needs safe air, 5–40 °C and wired power.' },
   sculpture: { name: 'Alloy sculpture', cost: { alloy: 4 }, work: 10, comfortArt: true, description: 'A hand-built orbital knot on a plinth. Adds art to its compartment; condition matters. Crew who enjoy art benefit most. Repeated sculptures do not stack.' },
   holo: { name: 'Holo display', cost: { alloy: 3, components: 1 }, work: 10, demand: 1, comfortArt: true, description: 'Projects shifting star patterns for room comfort. Requires a component, delivered construction materials and 1 kW of wired power. Damaged displays lose quality; outages switch the art off.' },

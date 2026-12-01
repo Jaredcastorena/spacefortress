@@ -3,11 +3,11 @@ import { routeTime } from './expedition.js';
 
 // Readiness is a current observation, not a reservation or a promise that the
 // crew will still be ready after supplies are hauled and boarding is complete.
-export function expeditionCrewStatus(c, { boarding = false } = {}) {
+export function expeditionCrewStatus(c, { boarding = false, site = 'surface' } = {}) {
   let blocked = null, reason = 'Ready';
   if (!c) { blocked = 'unknown_crew'; reason = 'Unknown crew member.'; }
   else if (c.health <= 0) { blocked = 'deceased'; reason = 'Deceased.'; }
-  else if (c.site !== 'surface') { blocked = 'away'; reason = 'Not at the surface colony.'; }
+  else if (c.site !== site) { blocked = 'away'; reason = site === 'surface' ? 'Not at the surface colony.' : 'Not at the departure site.'; }
   else if (c.life.policy === 'rest') { blocked = 'off_duty'; reason = 'Off duty under the rest routine.'; }
   else if (c.rescue) { blocked = 'rescue'; reason = 'A rescue is still in progress.'; }
   else if (c.medical.injury) { blocked = 'injured'; reason = 'Needs injury treatment.'; }

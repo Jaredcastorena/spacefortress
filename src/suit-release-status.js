@@ -1,6 +1,6 @@
 import {roomPressure} from './room-pressure.js';
-import { SUIT_PER_POINT, gasAmount, roomAt } from './atmosphere.js';
-import {parcelHeat,GAS_REFERENCE_KELVIN} from './gas-thermal.js';
+import { roomAt } from './atmosphere.js';
+import { SUIT_PER_POINT, suitReleaseHeat } from './suit-thermal.js';
 import { tileEntityId } from './spatial.js';
 import { immobile } from './mobility.js';
 
@@ -28,7 +28,7 @@ export function suitReleaseStatus(s, crewId) {
   if (!(c.oxygen >= 1)) return blocked('insufficient_suit_oxygen', 'Less than one point of suit oxygen remains.');
   for (let points = 100; points >= 1; points--) {
     const oxygen=points*SUIT_PER_POINT,candidate={...room.gas,oxygen:room.gas.oxygen+oxygen};
-    if (c.oxygen >= points && roomPressure({...room,gas:candidate,heat:room.heat+parcelHeat(oxygen,GAS_REFERENCE_KELVIN)})<=100) {
+    if (c.oxygen >= points && roomPressure({...room,gas:candidate,heat:room.heat+suitReleaseHeat(c, points)})<=100) {
       return { ...status, available: true, maxPoints: points };
     }
   }

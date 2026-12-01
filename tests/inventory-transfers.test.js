@@ -8,6 +8,7 @@ import { setLifePolicy } from '../src/crew-life.js';
 import { craftKeepsake } from '../src/possessions.js';
 import { initializeElectrical, refreshPower } from '../src/power.js';
 import { startRecording, exportRecording, observe } from '../src/telemetry.js';
+import { physicalInventoryText } from '../src/industry-panels.js';
 import { executeAction } from '../src/controls.js';
 
 // Synthetic fixtures isolate inventory movement; they are not colony acceptance.
@@ -51,15 +52,17 @@ function reconstruct(records) {
 test('native air pickup and delivery retain named quantities across reload and recording parity', () => {
   const { s, site, c, depot } = fixture(), processor = at(site, 13, 9);
   processor.building = 'atmosphere'; initializeStorage(processor); initializeElectrical(processor); processor.machine.enabled = false;
-  processor.machine.output.air = 2; pickup(c, processor, { air: 2 }); refreshPower(s, site); syncResources(s);
+  processor.machine.output = { air: 2, _airHeat: 66 }; pickup(c, processor, { air: 2 }); refreshPower(s, site); syncResources(s);
   const unrecorded = deserialize(serialize(s)), initialStock = depot.stock.air || 0;
   startRecording(s, { maxRecords: 4000 }); tick(s); tick(unrecorded);
   assert.equal(c.carry.air, 2);
+  assert.equal(c.carry._airHeat, 66);
   const resumed = deserialize(serialize(s));
   for (let i = 0; c.carry && i < 40; i++) { tick(s); tick(unrecorded); tick(resumed); }
   assert.equal(c.carry, null); assert.equal(depot.stock.air, initialStock + 2);
   assert.equal(serialize(s), serialize(unrecorded)); assert.equal(serialize(s), serialize(resumed));
   const moves = transfers(s);
+  assert.deepEqual(moves.map(e => e.airHeat), [66, 66]);
   assert.deepEqual(moves.map(e => [e.actor, e.from, e.to, e.resources]), [
     [c.id, { entity: 'tile:surface:13:9', slot: 'machine.output' }, { entity: c.id, slot: 'carry' }, { air: 2 }],
     [c.id, { entity: c.id, slot: 'carry' }, { entity: 'tile:surface:8:10', slot: 'stock' }, { air: 2 }]
@@ -72,12 +75,19 @@ test('native air pickup and delivery retain named quantities across reload and r
 test('partial machine delivery records only water and fertilizer actually accepted', () => {
   const { s, site, c } = fixture(), farm = at(site, 7, 9);
   setMachineEnabled(s, site.id, 7, 9, true); setProductionOrder(s, site.id, 7, 9, 'batches', 1);
-  c.x = 7; c.y = 9; c.carry = { water: 3, fertilizer: .75 }; c.delivery = { kind: 'input', target: { x: 7, y: 9, z: 0 } };
+  c.x = 7; c.y = 9; c.carry = { water: 3, _waterHeat: 900, fertilizer: .75 }; c.delivery = { kind: 'input', target: { x: 7, y: 9, z: 0 } };
   startRecording(s); haul(s, c, site, pathTo);
-  assert.deepEqual(c.carry, { water: 1, fertilizer: .25 });
-  assert.deepEqual(farm.machine.input, { water: 2, fertilizer: .5 });
+  assert.deepEqual(c.carry, { water: 1, _waterHeat: 300, fertilizer: .25 });
+  assert.deepEqual(farm.machine.input, { water: 2, _waterHeat: 600, fertilizer: .5 });
   assert.deepEqual(transfers(s), [{ id: 'inventory.transferred', entity: c.id, actor: c.id,
-    from: { entity: c.id, slot: 'carry' }, to: { entity: 'tile:surface:7:9', slot: 'machine.input' }, resources: { water: 2, fertilizer: .5 } }]);
+    from: { entity: c.id, slot: 'carry' }, to: { entity: 'tile:surface:7:9', slot: 'machine.input' }, resources: { water: 2, fertilizer: .5 }, waterHeat: 600 }]);
+  const records = rows(s), view = observe(s);
+  assert.deepEqual(reconstruct(records), view);
+  assert.deepEqual(view.entities['tile:surface:7:9'].packagedWater['machine.input'],
+    {total: 2, liquid: 2, ice: 0, kelvin: 300, phase: 'liquid', heat: 600});
+  assert.equal(view.entities[c.id].packagedWater.carry.heat, 300);
+  assert.ok(records.some(record => record.changes?.some(change => change.system === 'packaged_water')));
+  assert.match(physicalInventoryText(farm.machine.input), /packaged water: 26.9 °C \(liquid\)/);
 });
 
 test('sanitary pickup identifies its real output inventory', () => {

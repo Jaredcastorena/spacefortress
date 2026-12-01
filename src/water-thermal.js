@@ -64,8 +64,7 @@ export function putWater(owner, amount, heat, options) {
   owner[energy] += heat;
 }
 
-export function loadWater(site, owner, amount, options) {
-  const heat = parcelHeat(amount);
+export function loadWater(site, owner, amount, options, heat = parcelHeat(amount)) {
   putWater(owner, amount, heat, options);
   site.thermal.waterLoaded += heat;
   return heat;

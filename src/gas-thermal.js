@@ -17,7 +17,12 @@ export const roomHeatCapacity = room => roomStructureCapacity(room) + (room.gasT
 export const roomKelvin = room => room.heat === undefined ? GAS_REFERENCE_KELVIN : (room.heat - (room.gasThermal === true ? gasLatentHeat(room.gas) : 0)) / roomHeatCapacity(room);
 export const nodeKelvin = node => gasQuantity(node.gas) > 0 ? (node.heat === undefined ? GAS_REFERENCE_KELVIN : (node.heat - gasLatentHeat(node.gas)) / gasHeatCapacity(node.gas)) : null;
 // Numeric parcels are explicitly dry gas; owned mixtures pass their composition.
-export const parcelHeat = (amount, kelvin) => typeof amount === 'number' ? GAS_HEAT_CAPACITY * amount * kelvin : gasEnergy(amount, kelvin);
+export function parcelHeat(amount, kelvin) {
+  if (typeof amount !== 'number') return gasEnergy(amount, kelvin);
+  const capacity = GAS_HEAT_CAPACITY * amount;
+  // A subnormal capacity can round to zero before the temperature is applied.
+  return Math.abs(capacity) < 2 ** -1022 ? amount * (GAS_HEAT_CAPACITY * kelvin) : capacity * kelvin;
+}
 
 export function pressureAfterGas(room, delta, heat) {
   const amount = typeof delta === 'number' ? delta : gasQuantity(delta);

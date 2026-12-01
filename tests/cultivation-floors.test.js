@@ -1,4 +1,4 @@
-import {withTemperaturePressureReadings,withLegacyDensityReadings,withThermalRoundoff} from './helpers/pressure-migration.js';
+import {withTemperaturePressureReadings,withThermalRoundoff} from './helpers/pressure-migration.js';
 import {projectPreRegion} from './helpers/legacy-projection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -77,9 +77,9 @@ test('native gathering from a mature upstairs bed leaves typed food at that bed'
 });
 
 test('new planter and upper plant work cannot be relabeled as legacy schema61',()=>{
- const f=built();let old=withLegacyDensityReadings(projectPreRegion(f.s));old.version=61;assert.throws(()=>deserialize(JSON.stringify(old)),/Legacy planter/);
+ const f=built(),old=JSON.parse(raw);tileAt(old.sites.surface,target).building='planter';assert.throws(()=>deserialize(JSON.stringify(old)),/Legacy planter/);
  const unsupported=structuredClone(f.s);tileAt(unsupported.sites.surface,target).terrain='void';assert.throws(()=>validateFlora(unsupported),/Invalid planter foundation/);assert.throws(()=>deserialize(serialize(unsupported)));
- const j=job(f.s,'plant');valid(f.s);old=withLegacyDensityReadings(projectPreRegion(f.s));old.version=61;tileAt(old.sites.surface,target).building=null;assert.throws(()=>deserialize(JSON.stringify(old)),/Legacy planter/);
+ const j=job(f.s,'plant');valid(f.s);tileAt(old.sites.surface,target).building=null;old.jobs.push(structuredClone(j));assert.throws(()=>deserialize(JSON.stringify(old)),/Legacy planter/);
  const wrong=JSON.parse(serialize(f.s));wrong.jobs.find(k=>k.id===j.id).z=0;assert.throws(()=>deserialize(JSON.stringify(wrong)),/Invalid cultivation/);
 });
 

@@ -138,7 +138,7 @@ test('water inspection and observation expose cold, hot and empty temperatures w
  const setHeat=(owner,key,heat)=>{site.thermal.waterInitial+=heat-owner[key];owner[key]=heat;};
  setHeat(t.waterPipe,'heat',parcelHeat(t.waterPipe.water,323.15));setHeat(wet,'liquidHeat',waterHeatAt(wet.liquid,173.15));
  const empty=at(site,20,20);empty.waterPipe=newWaterPipe();const before=serialize(s),view=observe(s);
- assert.equal(view.schemaVersion,16);assert.match(plumbingDetails(s,site,t),/data-plumbing-temperature>50.0\s*°C/);assert.match(liquidDetails(wet),/data-water-temperature>-100.0\s*°C/);assert.match(plumbingDetails(s,site,empty),/data-plumbing-temperature>Empty/);
+ assert.equal(view.schemaVersion,21);assert.match(plumbingDetails(s,site,t),/data-plumbing-temperature>50.0\s*°C/);assert.match(liquidDetails(wet),/data-water-temperature>-100.0\s*°C/);assert.match(plumbingDetails(s,site,empty),/data-plumbing-temperature>Empty/);
  const floor=view.entities[tileEntityId(site.id,wet.x,wet.y,wet.z)],pipe=view.entities[tileEntityId(site.id,t.x,t.y,t.z)],dry=view.entities[tileEntityId(site.id,empty.x,empty.y,empty.z)];
  close(floor.derived.water.temperature,-100);assert.equal(floor.derived.water.heat,wet.liquidHeat);close(pipe.derived.plumbing.temperature,50);assert.equal(pipe.derived.plumbing.heat,t.waterPipe.heat);assert.equal(dry.derived.plumbing.temperature,null);
  assert.ok(serialize(s)===before,'inspection leaves saved state unchanged');validateThermal(s);
@@ -150,7 +150,7 @@ test('water recording labels heat changes and preserves player-agent physical pa
  assert.equal(executeAction(s,'plumbing.valve',args,'player').ok,true);assert.equal(createAgentInterface(()=>copy).act('plumbing.valve',args).ok,true);
  updateThermal(s);updateThermal(copy);capture(s,'tick');assert.ok(serialize(s)===serialize(copy),'recording preserves player-agent parity');
  const rows=exportRecording(s).trim().split('\n').map(JSON.parse),changes=rows.flatMap(row=>row.changes||[]);
- assert.equal(rows[0].schemaVersion,16);assert.equal(rows[0].observation.entities[tileEntityId(site.id,t.x,t.y,t.z)].waterPipe.heat,parcelHeat(1));
+ assert.equal(rows[0].schemaVersion,21);assert.equal(rows[0].observation.entities[tileEntityId(site.id,t.x,t.y,t.z)].waterPipe.heat,parcelHeat(1));
  assert.ok(changes.some(change=>change.path[0]==='liquidHeat'&&change.system==='temperature'));
  assert.ok(changes.some(change=>change.path[0]==='waterPipe'&&change.path[1]==='heat'&&change.system==='plumbing'));
  assert.equal(s.rng,copy.rng);validateThermal(s);

@@ -25,7 +25,13 @@ Comet volatile deposits now yield **12 raw ice and 3 fuel** once, replacing thei
 | Storage | Existing two-batch input buffer and 12-unit output buffer |
 | Orders | Continuous, fixed batch count or shared water stock target |
 
-The processor abstracts melting and filtration into one machine. No starting processor or extracted ice is granted. The recipe needs delivered ice, power, an operator and output space. It does not require a breathable room or impose its own room-temperature range; workers still follow normal suit, recovery and safety rules.
+In the development build, a seam or a volatile deposit yields solid ice at its extraction tile's temperature, capped at 0 °C. A colder comet therefore yields colder freight. Mined ice keeps its heat through hauling, storage and flight. Stacks mix by mass and energy. The inspector shows how cold a pile is and how much energy the processor still needs.
+
+Two conditions finish the batch. An operator must deliver 20 labor, and the batch must reach the energy of two liquid water units at 0 °C. Each staffed, powered tick puts up to 1.95 kJ of the machine's 3 kJ electrical allocation into the batch. The existing equipment heat reaches the compartment. Two units of solid ice starting at 0 °C need 160 kJ to melt, so heating takes at least 83 operating ticks. Ice below 0 °C must warm first. The output water retains its final energy.
+
+The batch holds onto work and heat through pauses and save/load. Dismantling returns the partly processed feedstock with the heat it actually received. A different processor only needs to supply the remaining heat, along with its own filtration work. Sealed feedstock remains insulated between uses.
+
+No starting processor or extracted ice is granted. The recipe needs delivered ice, power, an operator and output space. It does not require a breathable room or impose its own room-temperature range; workers still follow normal suit, recovery and safety rules.
 
 Existing consumption recipes remain unchanged: hydroponics and medical/atmosphere production use water, and nutrient recycling uses a fractional amount. Depot hauling provides their original input path. The plumbing extension adds a finite alternative: an intake collects unclaimed finished water, and an outlet fills the consumer's unreserved desired input capacity. It preserves haulers' pickup/delivery claims and still requires an operator and other ingredients. Stock targets keep counting available and promised output through the normal production system; sealed pipe reserves do not silently become available depot stock.
 

@@ -1,12 +1,24 @@
 # Implementation status and next depth pass
 
-Updated November 12, 2026.
+Updated December 1, 2026.
 
 ## Current source and verification
 
-Published v0.1.13 includes larger procedural worlds, paid satellite surveys, persistent supplied sector visits, durable browser saves and finite gas heat. Version 0.1.14 (save82 and observation16) adds finite water heat, freezing/thawing, [water vapor](water-vapor.md) and [paid gas compression](gas-compression.md). Pumps, vents and extractors retain useful work in receiving gas and account for the entire paid allocation as work or motor heat. Twenty-three primitive, nineteen compression integration/migration and five safety cases pass. Focused follow-ups resolved all 50 failures from the initial compatibility run. The preceding vapor checkpoint completed its focused checks and targeted compatibility repairs. See [current verification](verification-status.md) and the [roadmap](../ROADMAP.md) for exact scope.
+Version **0.1.15** combines checkpoints83–102 and uses colony save102, region3 and observation/recording36. Existing validated hex saves migrate without regenerating their worlds. The separate elements laboratory remains schema3.
 
-[Ice expansion](water-phases.md) can burst a crowded pipe and release liquid on its own deck. Packaged-cargo thermal histories, remote-to-remote travel, sustained ordinary habitation and broader universe/history remain unfinished. Compression uses a normalized game approximation. The earlier checkpoint descriptions below retain historical implementation and verification scopes.
+The release carries finite heat through packaged water, mined ice and breathing supplies. It adds finite merchant trade and colony exports, supplied travel between remote docks, a bounded persistent chronicle, supply-and-return orders and standing stock targets. Workshop supply routes and start conditions govern future work while preserving carried inputs and paid batches. Crew work areas, shelter calls and traffic preferences guide physical movement.
+
+Depots sort actual items and food portions and can hold supplies against future withdrawal. [Individual pickup holds](item-holds.md) protect selected tools and keepsakes; [move and hold](item-relocation.md) delivers an exact item to a chosen same-site cell. [Tool reclamation](tool-reclamation.md) returns fixed raw materials from staffed production, and [exact-tool selection](item-reclamation.md) requests one chosen identity for one batch without claiming exclusive public ownership.
+
+[Verification status](verification-status.md) records focused checks, bounded native journeys and their limits. The [release workflow](../.github/workflows/tests.yml) runs the complete suite before deploying main; the [release record](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.15) identifies the final tested build. A standing order has completed one native trip, but its two-trip acceptance remains open after an unfunded second departure. Sustained ordinary habitation, bulk resource relocation/dumping, broader recycling, broader route planning and generated universe history remain unfinished. Publication does not close these [roadmap](../ROADMAP.md) gates.
+
+## Checkpoint history
+
+The descriptions below retain their historical implementation and verification scope. The current release summary above supersedes older publication labels and limits for features now implemented.
+
+## Local merchant trade
+
+The home pad can host a visiting merchant with finite components and power cells. Crew deliver alloy through ordinary reservations and hauling before completing each exchange. Completed deliveries remain in faction history and improve later prices. [Trading](trade.md)
 
 ## Local after v0.1.12: procedural maps and satellite survey
 
@@ -213,7 +225,7 @@ The game is plain JavaScript/Canvas served by `tools/serve.py` on loopback. No p
 | Power | Physical two-terminal manual/wet-fault/overload breakers and disposable fuses with paid replacement and routed finite throughput, real bypass/backfeed diagnostics and one final energy commit after pure previews; fuel-supplied reactors, adjustable output, core/room heat, external radiators and manual overheat recovery; connected circuits, cable jobs and switches, per-bank charge/rates, priorities, condition-dependent generation and bank rates, energy conservation | Resistive heat/losses, component-specific service and automatic load controls |
 | Reliability | Damaged-equipment/overheating fires, adjacent spread, condition loss, crew escape and supplied suppression; actual-operation wear, engineer service with deliveries, optional automatic jobs, forecast debris, damage history and repairable cable/hull failures | Tools/parts, protective construction, repair quality, richer faults, imperfect forecasts, broader hazard models |
 | Structures | One playable local floor per site; anchored compartment purposes, split/merge conflicts, requirements, recovery/crop/storage effects | Real local z-levels, support, multi-floor rooms, ladders/stairs, visibility, and route continuity |
-| Space travel | Explicit initial two-person manifests and conditional single-pilot established-wreck service; physical finite freight/salvage, return/residence controls, local habitat building and care, supplied readiness, shared actions and events | Full ordinary staffed-outpost acceptance is pending; detailed propulsion, richer hazards/rescue, remote-to-remote transport and broader settlements remain unfinished |
+| Space travel | Explicit initial two-person manifests and conditional single-pilot established-wreck service; physical finite freight/salvage, return/residence controls, local habitat building and care, supplied readiness, shared actions and events | Full ordinary staffed-outpost acceptance is pending; detailed propulsion, richer hazards/rescue and broader settlements remain unfinished |
 | Wildlife | Inherited temperature limits and coupled product/feed pace, frozen brood genomes and parentage; physical handler transport, incoming post reservations and interruption recovery; paired breeding, carried broods and offspring growth; physical fences, crew gates, animal routes and containment readings; native grazing, husbandry posts, feeding/handling, trust and nutrition; bristleback curd, glazefoot eggs, thermal/fire injuries and supplied veterinary recovery; a bounded pest infestation | Ordinary pasture/taming/breeding acceptance, long-term balance, additional traits, disease, advanced veterinary care, meat/fibre, broader food webs and species-specific anatomy |
 | World | Seeded home region with four starter sites plus finite generated outcrop/derelict destinations, stable planet/route IDs and saved depletion/construction | Multiple generated planets, broader discoveries, history, factions, diplomacy and economy |
 | Anomalies | One authored radio encounter | A small library with discoverable rules, consequences, containment, and links to ordinary colony systems |

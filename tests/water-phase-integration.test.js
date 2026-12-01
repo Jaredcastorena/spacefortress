@@ -120,7 +120,7 @@ test('migrated mixed ice and new colonies continue identically through save relo
 test('observation16 and inspectors expose phase amounts and temperatures without mutating canonical owners',()=>{
  const s=deserialize(oldBytes()),site=s.sites.surface,t=site.tiles.find(t=>t.waterPipe),floor=emptyFloor(site);seed(site,floor,2,waterHeatAt(2,173.15),{floor:true});
  const before=serialize(s),view=observe(s),pipe=view.entities[tileEntityId(site.id,t.x,t.y,t.z)],wet=view.entities[tileEntityId(site.id,floor.x,floor.y,floor.z)],p=waterPhase(t.waterPipe);
- assert.equal(view.schemaVersion,16);assert.equal(pipe.derived.plumbing.phase,'mixed');close(pipe.derived.plumbing.liquid,p.liquid);close(pipe.derived.plumbing.ice,p.ice);close(pipe.derived.plumbing.temperature,0);
+ assert.equal(view.schemaVersion,21);assert.equal(pipe.derived.plumbing.phase,'mixed');close(pipe.derived.plumbing.liquid,p.liquid);close(pipe.derived.plumbing.ice,p.ice);close(pipe.derived.plumbing.temperature,0);
  assert.equal(wet.derived.water.phase,'solid');assert.equal(wet.derived.water.ice,2);assert.equal(wet.derived.water.liquid,0);close(wet.derived.water.temperature,-100);
  assert.match(plumbingDetails(s,site,t),/Ice/i);assert.match(plumbingDetails(s,site,t),/Liquid/i);assert.match(plumbingDetails(s,site,t),/data-plumbing-temperature>0.0\s*°C/);
  assert.match(liquidDetails(floor),/Ice/i);assert.match(liquidDetails(floor),/data-water-temperature>-100.0\s*°C/);assert.ok(serialize(s)===before,'inspection creates no stored ice or phase fields');validateThermal(s);
@@ -130,5 +130,5 @@ test('mixed-phase valve actions and recording preserve identical player-agent ga
  const s=deserialize(oldBytes()),copy=deserialize(serialize(s)),site=s.sites.surface,t=site.tiles.find(t=>t.waterPipe),args={site:site.id,x:t.x,y:t.y,z:t.z,open:false},before=serialize(s);
  assert.equal(startRecording(s).active,true);assert.ok(serialize(s)===before);assert.equal(executeAction(s,'plumbing.valve',args,'player').ok,true);assert.equal(createAgentInterface(()=>copy).act('plumbing.valve',args).ok,true);
  step(s,2);step(copy,2);assert.ok(serialize(s)===serialize(copy),'recording and player/agent source never change mass, heat, RNG or saves');
- const rows=exportRecording(s).trim().split('\n').map(JSON.parse);assert.equal(rows[0].schemaVersion,16);assert.ok(rows.some(row=>row.event?.id==='water.thawed'&&row.event.entity===tileEntityId(site.id,t.x,t.y,t.z)));validateThermal(s);
+ const rows=exportRecording(s).trim().split('\n').map(JSON.parse);assert.equal(rows[0].schemaVersion,21);assert.ok(rows.some(row=>row.event?.id==='water.thawed'&&row.event.entity===tileEntityId(site.id,t.x,t.y,t.z)));validateThermal(s);
 });

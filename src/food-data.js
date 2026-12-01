@@ -1,6 +1,7 @@
 // Physical ingredients remain portions of the food resource. These IDs describe
 // the portions and recipes without adding resources or importing simulation data.
 export const DEFAULT_CROP = 'fungalcap';
+export const FOOD_LIFETIME = 3600;
 export const DEFAULT_MEAL = 'basic_ration';
 export const QUALITY_LEVELS = [0, 3, 6, 9];
 export const mealQualityForLevel = level => Math.min(4, 1 + Math.floor(Math.max(0, level) / 3));

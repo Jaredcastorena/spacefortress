@@ -6,6 +6,7 @@ import { immobile } from './mobility.js';
 import { workRate, gainExperience } from './crew.js';
 import { moveAnimal } from './pastures.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
+import { crewTrafficMap } from './crew-traffic.js';
 export const TRANSPORT_WORK=6,TRANSPORT_STEP=3;
 export const transportJob=j=>j.kind==='animalLead';
 export const transportFor=(s,a)=>s.jobs.find(j=>transportJob(j)&&j.animal===a.id);
@@ -52,7 +53,7 @@ export function heldForTransport(s,a){
 export function actTransport(s,c,j,release){
  const a=transportAnimal(s,j),site=s.sites[j.site],t=target(s,j);
  if(!a||c.site!==j.site||t?.building!=='husbandryPost'||!t.hp){j.blockedReason='Animal or destination unavailable';release(s,c);return false;}
- const route=pathTo(site,{...c,...positionOf(c)},[positionOf(j.phase==='collect'?a:j)]);
+ const route=pathTo(site,{...c,...positionOf(c)},[positionOf(j.phase==='collect'?a:j)],undefined,undefined,crewTrafficMap(s,site.id));
  if(route===null||pathTo(site,{...a,...positionOf(a)},[positionOf(j)])===null){release(s,c);j.blockedReason=c.activity='Animal transport route blocked';return false;}
  j.blockedReason=null;
  if(j.phase==='collect'){

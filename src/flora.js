@@ -5,7 +5,8 @@ import { FLORA, CULTIVATION } from './flora-data.js';
 import { distance } from './geometry.js';
 import { temperatureAt } from './thermal.js';
 import { typedFood, foodOfKind, validFoodLots } from './food-lots.js';
-import { spill } from './inventory.js';
+import { extract, spill } from './inventory.js';
+import { packagedWaterHeat, validPackagedWater } from './packaged-water.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
 import { unloadWater, liquidWater } from './water-thermal.js';
 
@@ -198,11 +199,13 @@ export function completePlanting(s,c,j){
 }
 export function completeWatering(s,c,j){
   if(!cultivationJobValid(s,j))return {ok:false,code:'invalid_target',message:'The designated bed no longer exists.'};
-  if(!exactKeys(j.materials,['water'])||j.materials.water!==CULTIVATION.waterDose)return {ok:false,code:'missing_materials',message:'Deliver the water dose before watering.'};
+  const dose=j.materials;
+  if(!record(dose)||dose.water!==CULTIVATION.waterDose||Object.keys(dose).some(key=>key!=='water'&&key!=='_waterHeat')||!validPackagedWater(dose))return {ok:false,code:'missing_materials',message:'Deliver the water dose before watering.'};
   const {site,tile}=cultivationTarget(s,j),species=j.plantSpecies,patch=tile.flora[species],ledger=site.cultivation[species];
   const transferred=Math.max(0,Math.min(CULTIVATION.waterDose,CULTIVATION.moistureCapacity-patch.moisture)),returned=CULTIVATION.waterDose-transferred;
-  patch.moisture+=transferred;ledger.delivered+=CULTIVATION.waterDose;ledger.returned+=returned;spill(tile,{water:returned});
-  emitEvent(s,'flora.watered',{entity:patchId(site,tile,species),target:tileEntityId(site.id,tile.x,tile.y,positionOf(tile).z),species,generation:patch.generation,actor:c.id,job:j.id,paidWater:CULTIVATION.waterDose,amount:transferred,waterReturned:returned,moisture:patch.moisture,from:{entity:j.id,slot:'materials'},to:{entity:patchId(site,tile,species),slot:'moisture'},returnTo:{entity:tileEntityId(site.id,tile.x,tile.y,positionOf(tile).z),slot:'drop'}});
+  const refund=extract({...dose},{water:returned});
+  patch.moisture+=transferred;ledger.delivered+=CULTIVATION.waterDose;ledger.returned+=returned;spill(tile,refund);
+  emitEvent(s,'flora.watered',{entity:patchId(site,tile,species),target:tileEntityId(site.id,tile.x,tile.y,positionOf(tile).z),species,generation:patch.generation,actor:c.id,job:j.id,paidWater:CULTIVATION.waterDose,amount:transferred,waterReturned:returned,heatConsumed:packagedWaterHeat(dose)-packagedWaterHeat(refund),heatReturned:packagedWaterHeat(refund),moisture:patch.moisture,from:{entity:j.id,slot:'materials'},to:{entity:patchId(site,tile,species),slot:'moisture'},returnTo:{entity:tileEntityId(site.id,tile.x,tile.y,positionOf(tile).z),slot:'drop'}});
   return {ok:true,transferred,returned};
 }
 export function absorbCultivationWater(s,site,tile,maximum){

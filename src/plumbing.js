@@ -4,6 +4,7 @@ import { tileAt, positionOf } from './spatial.js';
 import { DIRECTIONS, neighbors, forwardNeighbors, step, opposite } from './geometry.js';
 import { RECIPES, BUILDINGS } from './data.js';
 import { add, extract } from './inventory.js';
+import { packagedWater, packagedWaterHeat } from './packaged-water.js';
 import { incomingInventory, outgoingInventory } from './inventory-reservations.js';
 import { inputBatchesWanted } from './production.js';
 import { LIQUID, liquidOpen } from './liquids.js';
@@ -194,13 +195,13 @@ export function operatePlumbing(s) {
         emitEvent(s,'plumbing.recovered',{from:owner(site,input,'liquid'),to:owner(site,output,nodeSlot(output)),amount:n,heat,reason:'intake',device:id(site,t)});
       } else {
         const moved=extract(plan.sourceInventory.inventory,{water:n});if(!moved)continue;
-        const heat=loadWater(site,destination,n);site.plumbing.loaded+=n;
+        const heat=loadWater(site,destination,n,undefined,packagedWaterHeat(moved));site.plumbing.loaded+=n;
         recordWaterPhase(s,site,output,nodeSlot(output),beforeIce,'intake');
         emitEvent(s,'plumbing.loaded',{from:owner(site,input,plan.inputSlot),to:owner(site,output,nodeSlot(output)),amount:n,heat,reason:'intake',device:id(site,t)});
       }
     } else if(t.waterDevice.mode==='floor')releaseFloor(s,site,input,output,n,'outlet',t);
     else {
-      const heat=unloadWater(site,waterNode(input),n);add(plan.targetInventory,{water:n});site.plumbing.delivered+=n;
+      const heat=unloadWater(site,waterNode(input),n);add(plan.targetInventory,packagedWater(n,heat));site.plumbing.delivered+=n;
       emitEvent(s,'plumbing.delivered',{from:owner(site,input,nodeSlot(input)),to:owner(site,output,'machine.input'),amount:n,heat,reason:'supply',device:id(site,t)});
     }
   }
@@ -210,7 +211,7 @@ export function removePlumbing(s,site,t,accessibleDropTile,overlay=false) {
   const node=overlay?t.waterPipe:t.waterStore,n=node?.water||0;
   if(n>0) {
     if(!accessibleDropTile||tileAt(site,positionOf(accessibleDropTile))!==accessibleDropTile||positionOf(accessibleDropTile).z!==positionOf(t).z)throw new Error('Water dismantling needs an accessible recovery tile.');
-    accessibleDropTile.drop=add(accessibleDropTile.drop||{},{water:n});
+    accessibleDropTile.drop=add(accessibleDropTile.drop||{},packagedWater(n,node.heat));
     const heat=unloadCondensedWater(site,node,n);site.plumbing.delivered+=n;
     emitEvent(s,'plumbing.delivered',{from:owner(site,t,overlay?'waterPipe':'waterStore'),to:owner(site,accessibleDropTile,'drop'),amount:n,heat,reason:'dismantled'});
   }

@@ -9,6 +9,9 @@ import { DEFAULT_CROP, DEFAULT_MEAL } from './food-data.js';
 import { DEFAULT_TOOL_RECIPE } from './tool-data.js';
 import { RESOURCES, RECIPES } from './data.js';
 import { shipmentPosition } from './shipment-locations.js';
+import { PACKAGED_RESOURCES } from './packaged-water.js';
+import { depotWithdrawalAllowed } from './depot-holds.js';
+import { withdrawableItemInventory, planItemWithdrawal } from './item-holds.js';
 export const CARRY_CAPACITY = 6;
 export const OUTPUT_CAPACITY = 12;
 
@@ -19,7 +22,17 @@ export function addCounts(inventory, items) {
   for (const [r, n] of resourceEntries(items)) if (n > 0) inventory[r] = (inventory[r] || 0) + n;
   return inventory;
 }
+function setStockField(inventory, key, value) {
+  if (value === undefined) delete inventory[key];
+  else inventory[key] = value;
+}
 export function add(inventory, items) {
+  const packages = [];
+  for (const kind of PACKAGED_RESOURCES) {
+    if (Object.hasOwn(items, kind.resource) || Object.hasOwn(items, kind.heatField)) {
+      packages.push([kind, kind.merge(inventory, items)]);
+    }
+  }
   let discrete = null;
   if (ITEM_RESOURCES.some(resource => items[resource] !== undefined) || items._items !== undefined) {
     if (!validItemLots(items, true) || !validItemLots(inventory, true)) throw new Error('Physical items need matching identities.');
@@ -29,10 +42,21 @@ export function add(inventory, items) {
     if (discrete.length && !validItemLots(merged, true)) throw new Error('Physical items need unique identities and whole counts.');
   }
   const lots = items.food ? [...foodLots(inventory), ...foodLots(items)] : null;
-  addCounts(inventory, items); if (discrete?.length) inventory._items = discrete; if (lots) storeLots(inventory, lots); return inventory;
+  addCounts(inventory, items);
+  for (const [kind, merged] of packages) setStockField(inventory, kind.heatField, merged[kind.heatField]);
+  if (discrete?.length) inventory._items = discrete;
+  if (lots) storeLots(inventory, lots);
+  return inventory;
 }
 export function extract(inventory, items, selector = false) {
   if (!contains(inventory, items) || planFoodSelection(inventory, items.food || 0, selector) === null) return null;
+  const packages = [];
+  for (const kind of PACKAGED_RESOURCES) {
+    if (!Object.hasOwn(items, kind.resource)) continue;
+    const portions = kind.split(inventory, items[kind.resource]);
+    if (!portions) return null;
+    if (items[kind.resource] > 0) packages.push([kind, ...portions]);
+  }
   // Plan every discrete family before changing any physical inventory or food lots.
   const counts = ITEM_RESOURCES.map(resource => items[resource] === undefined ? 0 : items[resource]), moved = [];
   if (counts.some(count => !Number.isSafeInteger(count) || count < 0)) return null;
@@ -56,7 +80,17 @@ export function extract(inventory, items, selector = false) {
   }
   const result = moved.length ? { _items: moved } : {};
   if (items.food) storeLots(result, takeFoodLots(inventory, items.food, selector));
-  for (const [r, n] of resourceEntries(items)) { if (!n) continue; result[r] = n; inventory[r] -= n; if (inventory[r] < 1e-10) delete inventory[r]; }
+  for (const [kind, movedPacket, remaining] of packages) {
+    Object.assign(result, movedPacket);
+    setStockField(inventory, kind.resource, remaining[kind.resource]);
+    setStockField(inventory, kind.heatField, remaining[kind.heatField]);
+  }
+  for (const [r, n] of resourceEntries(items)) {
+    if (!n || Object.hasOwn(result, r)) continue; // Thermal parcels already moved with their heat.
+    result[r] = n;
+    inventory[r] -= n;
+    if (inventory[r] < 1e-10) delete inventory[r];
+  }
   return result;
 }
 export const take = (inventory, items, selector = false) => extract(inventory, items, selector) !== null;
@@ -81,13 +115,31 @@ export function syncResources(s) {
 }
 // Only unreserved depot stock is spendable. Other owners keep their own inventory.
 export function reserve(s, cost, eligible = () => true, siteId = 'surface') {
-  const depots = stores(s,siteId).filter(eligible), total = {};
-  depots.forEach(t => addCounts(total, t.stock));
-  if (!contains(total, cost)) return null;
-  const sources = [];
-  for (const [r, amount] of Object.entries(cost)) {
+  const depots = stores(s,siteId).filter(eligible), planned = new Map(), sources = [];
+  for (const [r, amount] of resourceEntries(cost)) {
+    if (!Number.isFinite(amount) || amount < 0) return null;
     let left = amount;
-    for (const t of depots) { const n = Math.min(left, t.stock[r] || 0); if (n) { const items = extract(t.stock, { [r]: n }); sources.push({ ...shipmentPosition(t), items }); } left -= n; }
+    for (const t of depots) {
+      if (!left) break;
+      if (!depotWithdrawalAllowed(t, 'stock', r)) continue;
+      const available = planned.get(t) ?? t.stock;
+      const n = Math.min(left, withdrawableItemInventory(available)[r] || 0);
+      if (!n) continue;
+      const next = planned.get(t) ?? { ...available };
+      const request = planItemWithdrawal(next, { [r]: n });
+      const items = request && extract(next, request);
+      if (!items) return null;
+      planned.set(t, next);
+      sources.push({ ...shipmentPosition(t), items });
+      left -= n;
+    }
+    // Summed stock can cover an order exactly even when successive subtraction
+    // leaves a rounding remainder (for example 0.05 - 0.03 - 0.02).
+    if (left > 0 && depots.reduce((sum, tile) => sum + (depotWithdrawalAllowed(tile, 'stock', r) ? withdrawableItemInventory(tile.stock)[r] || 0 : 0), 0) < amount) return null;
+  }
+  for (const [tile, stock] of planned) {
+    for (const key of Object.keys(tile.stock)) if (!Object.hasOwn(stock, key)) delete tile.stock[key];
+    Object.assign(tile.stock, stock);
   }
   syncResources(s); return sources;
 }

@@ -1,3 +1,4 @@
+import { isItemRelocation, itemRelocationGoals, relocationOutputInventory } from './item-relocation.js';
 import { fitAmount } from './item-lots.js';
 import { crewPathToPosition } from './navigation.js';
 import { tileAt, sameCell, horizontalNeighbors } from './spatial.js';
@@ -6,11 +7,12 @@ import { advanceCrewRoutePositions as advanceCrewRoute } from './crew-traversal.
 import { RESOURCES } from './data.js';
 import { planFoodSelection } from './food-lots.js';
 import { CARRY_CAPACITY, add, addCounts, extract, resourceEntries, contains, quantity, spill, syncResources } from './inventory.js';
-import { availableInventory } from './inventory-reservations.js';
+import { availableInventory, availableItemInventory } from './inventory-reservations.js';
+import { planItemWithdrawal } from './item-holds.js';
 import { shuttleLocation } from './outposts.js';
-import { emitEvent, emitItemMovement } from './telemetry.js';
+import { emitEvent, emitItemMovement, emitInventoryMovement } from './telemetry.js';
 
-const workCells = j => horizontalNeighbors(shipmentPosition(j));
+const workCells = (j, site) => isItemRelocation(j) ? itemRelocationGoals(site, j) : horizontalNeighbors(shipmentPosition(j));
 export const materialsReady = j => contains(j.materials, j.cost) && (!j.foodKinds || !!planFoodSelection(j.materials, j.cost.food || 0, { rawOnly: true, foodKinds: j.foodKinds }));
 const sourceInventory = (t, kind) => kind === 'stock' ? t.building === 'stockpile' ? t.stock : null : kind === 'imports' ? t.building === 'dock' ? t.imports : null : kind === 'drop' ? t.drop : null;
 // Work authority follows living people at the site, independently of which map
@@ -41,13 +43,20 @@ export function constructionResources(s, siteId = 'surface', selector = false) {
   if (kinds) total.food = Object.entries(kinds).reduce((sum, [kind, n]) => sum + Math.min(n, selector.foodKinds[kind]), 0);
   return total;
 }
+// This is the same source-route filter used by native construction/freight
+// reservations. It observes routes without reserving goods or moving workers.
+export function reachableConstructionSupplyLocations(s, siteId, x, y, z = 0) {
+  const site = s.sites[siteId];
+  if (!site || !Number.isInteger(x) || !Number.isInteger(y) || !tileAt(site, { x, y, z })) return [];
+  const goals = workCells({ x, y, z });
+  return constructionSupplyLocations(s, siteId).filter(({ t }) => crewPathToPosition(s, site, shipmentPosition(t), [shipmentPosition(t)]) !== null && crewPathToPosition(s, site, shipmentPosition(t), goals) !== null);
+}
 export function reserveConstruction(s, siteId, x, y, cost, pathTo, selector = false, z = 0) {
   if (!quantity(cost)) return [];
   const site = s.sites[siteId];
   if (!site || !Number.isInteger(x) || !Number.isInteger(y) || !tileAt(site,{x,y,z})) return null;
   if (selector?.foodKinds && Math.abs(Object.values(selector.foodKinds).reduce((sum, n) => sum + n, 0) - (cost.food || 0)) > 1e-9) return null;
-  const goals = workCells({ x, y, z });
-  const sources = constructionSupplyLocations(s, siteId).filter(({ t }) => crewPathToPosition(s, site, shipmentPosition(t), [shipmentPosition(t)]) !== null && crewPathToPosition(s, site, shipmentPosition(t), goals) !== null);
+  const sources = reachableConstructionSupplyLocations(s, siteId, x, y, z);
   const remaining = { ...cost }, remainingKinds = selector?.foodKinds && { ...selector.foodKinds }, planned = [];
   // Preflight every source before extracting anything, including exact diets.
   for (const { t, kind } of sources) {
@@ -63,10 +72,17 @@ export function reserveConstruction(s, siteId, x, y, cost, pathTo, selector = fa
       } else n = Math.min(amount, availableInventory(s, siteId, { x: t.x, y: t.y, z: t.z === undefined ? 0 : t.z }, kind, r, null, r === 'food' ? selector : false));
       if (n > 0) { items[r] = n; remaining[r] -= n; }
     }
-    if (quantity(items)) planned.push({ t, kind, items, selector: remainingKinds ? { rawOnly: true, foodKinds: selectedKinds } : selector });
+    if (quantity(items)) {
+      const selected = planItemWithdrawal(availableItemInventory(s, siteId, shipmentPosition(t), kind, sourceInventory(t, kind)), items);
+      if (!selected) return null;
+      planned.push({ t, kind, items: selected, selector: remainingKinds ? { rawOnly: true, foodKinds: selectedKinds } : selector });
+    }
   }
   if (resourceEntries(remaining).some(([, n]) => n > 0)) return null;
-  if (planned.some(({ t, kind, items, selector: selected }) => !contains(sourceInventory(t, kind), items) || items.food && !planFoodSelection(sourceInventory(t, kind), items.food, selected))) return null;
+  if (planned.some(({ t, kind, items, selector: selected }) => {
+    const inventory = sourceInventory(t, kind), request = planItemWithdrawal(inventory, items);
+    return !request || !extract({ ...inventory }, request, selected);
+  })) return null;
   const reserved = [];
   for (const { t, kind, items, selector: sourceSelector } of planned) {
     const shipment = extract(sourceInventory(t, kind), items, sourceSelector);
@@ -77,11 +93,11 @@ export function reserveConstruction(s, siteId, x, y, cost, pathTo, selector = fa
 }
 export function materialSource(j, c, site, pathTo) {
   if (!site || site.id !== j.site || c.site !== j.site) return null;
-  return j.sources.find(source => quantity(source.items) && pathTo(site,c,[shipmentPosition(source)]) !== null && pathTo(site,shipmentPosition(source),workCells(j)) !== null);
+  return j.sources.find(source => quantity(source.items) && pathTo(site,c,[shipmentPosition(source)]) !== null && pathTo(site,isItemRelocation(j)?{...c,...shipmentPosition(source)}:shipmentPosition(source),workCells(j, site)) !== null);
 }
 export function materialRoute(j, c, site, pathTo) {
   if (!site || site.id !== j.site || c.site !== j.site) return null;
-  if (materialsReady(j)) return pathTo(site,c,workCells(j));
+  if (materialsReady(j)) return pathTo(site,c,workCells(j, site));
   const source=materialSource(j,c,site,pathTo);
   return source ? pathTo(site,c,[shipmentPosition(source)]) : null;
 }
@@ -93,36 +109,40 @@ export function materialObstruction(j) {
 export function fetchMaterials(s, c, j, site, pathTo) {
   const source = materialSource(j, c, site, (current, from, goals) => crewPathToPosition(s, current, from, goals));
   if (!source) { j.blockedReason = materialObstruction(j); c.activity = j.blockedReason; j.worker = null; c.job = null; return; }
-  j.blockedReason = null; c.activity = j.kind === 'feed' ? 'Collecting a patient ration' : j.kind === 'treat' ? 'Collecting medicine' : j.kind === 'loadShuttle' ? 'Collecting shuttle supplies' : ['loadCargo', 'unloadCargo'].includes(j.kind) ? 'Collecting freight shipment' : 'Collecting construction supplies';
+  j.blockedReason = null; c.activity = isItemRelocation(j) ? 'Collecting selected item' : j.kind === 'trade' ? 'Collecting merchant payment' : j.kind === 'feed' ? 'Collecting a patient ration' : j.kind === 'treat' ? 'Collecting medicine' : j.kind === 'loadShuttle' ? 'Collecting shuttle supplies' : ['loadCargo', 'unloadCargo'].includes(j.kind) ? 'Collecting freight shipment' : 'Collecting construction supplies';
   const path = crewPathToPosition(s, site, c, [shipmentPosition(source)]);
   if (path.length) { advanceCrewRoute(s, c, site, [path.at(-1)]); return; }
   const items = {}; let room = CARRY_CAPACITY;
   for (const [r, n] of resourceEntries(source.items)) { const amount = fitAmount(r,n,room); if (amount) items[r] = amount; room -= amount; }
   const sourceIndex = j.sources.indexOf(source);
   c.carry = extract(source.items, items); c.delivery = { kind: 'job', target: shipmentPosition(j), job: j.id };
-  if (['loadCargo', 'unloadCargo'].includes(j.kind) && quantity(c.carry)) {
+  if (j.kind === 'trade') emitInventoryMovement(s, c.carry, c.id,
+    {entity: j.id, slot: `sources.${sourceIndex}`}, {entity: c.id, slot: 'carry'});
+  if ((isItemRelocation(j) || ['loadCargo', 'unloadCargo'].includes(j.kind)) && quantity(c.carry)) {
     const from = { entity: j.id, slot: `sources.${sourceIndex}` }, to = { entity: c.id, slot: 'carry' };
     emitItemMovement(s, c.carry, c.id, from, to);
-    emitEvent(s, 'freight.picked_up', { entity: j.id, job: j.id, actor: c.id, site: `site:${site.id}`,
-      cargo: c.carry, from, to, reason: 'source_collected' });
+    emitEvent(s, isItemRelocation(j) ? 'item.relocation.picked_up' : 'freight.picked_up', { entity: j.id, job: j.id, actor: c.id, site: `site:${site.id}`,
+      ...(isItemRelocation(j) ? { item: j.relocationItem, target: { site: j.site, ...shipmentPosition(j) } } : {}), cargo: c.carry, from, to, reason: 'source_collected' });
   }
 }
 export function deliverMaterials(s, c, site, pathTo) {
   const j = s.jobs.find(j => j.id === c.delivery?.job && j.site === c.site);
   if (!j) { c.delivery = null; return false; }
   if (!site || site.id !== c.site) return false;
-  const path = crewPathToPosition(s, site, c, workCells(j));
-  const purpose = ['treat', 'animalTreat', 'feed'].includes(j.kind) ? 'Medical' : ['loadShuttle', 'loadCargo', 'unloadCargo'].includes(j.kind) ? 'Shuttle' : 'Construction';
+  const path = crewPathToPosition(s, site, c, workCells(j, site));
+  const purpose = isItemRelocation(j) ? 'Item relocation' : j.kind === 'trade' ? 'Trade' : ['treat', 'animalTreat', 'feed'].includes(j.kind) ? 'Medical' : ['loadShuttle', 'loadCargo', 'unloadCargo'].includes(j.kind) ? 'Shuttle' : 'Construction';
   c.activity = path === null ? `${purpose} delivery route blocked; holding supplies` : `Delivering ${purpose.toLowerCase()} supplies`;
   if (path === null) { j.blockedReason = `${purpose} delivery route blocked`; return true; }
   if (path.length) { advanceCrewRoute(s, c, site, [path.at(-1)]); return true; }
   const cargo = c.carry;
   add(j.materials, cargo); c.carry = null; c.delivery = null; j.blockedReason = null;
-  if (['loadCargo', 'unloadCargo'].includes(j.kind) && quantity(cargo)) {
+  if (j.kind === 'trade') emitInventoryMovement(s, cargo, c.id,
+    {entity: c.id, slot: 'carry'}, {entity: j.id, slot: 'materials'});
+  if ((isItemRelocation(j) || ['loadCargo', 'unloadCargo'].includes(j.kind)) && quantity(cargo)) {
     const from = { entity: c.id, slot: 'carry' }, to = { entity: j.id, slot: 'materials' };
     emitItemMovement(s, cargo, c.id, from, to);
-    emitEvent(s, 'freight.delivered', { entity: j.id, job: j.id, actor: c.id, site: `site:${site.id}`,
-      cargo, from, to, reason: 'materials_staged' });
+    emitEvent(s, isItemRelocation(j) ? 'item.relocation.staged' : 'freight.delivered', { entity: j.id, job: j.id, actor: c.id, site: `site:${site.id}`,
+      ...(isItemRelocation(j) ? { item: j.relocationItem, target: { site: j.site, ...shipmentPosition(j) } } : {}), cargo, from, to, reason: 'materials_staged' });
   }
   return true;
 }
@@ -130,11 +150,11 @@ export function cancelMaterials(s, j) {
   const site = s.sites[j.site];
   const open = t => t && !['void', 'rock'].includes(t.terrain) && t.building !== 'wall';
   const target = tileAt(site, shipmentPosition(j));
-  const staging = open(target) ? target : workCells(j).map(p => tileAt(site, p)).find(open) || target;
+  const staging = open(target) ? target : horizontalNeighbors(shipmentPosition(j)).map(p => tileAt(site, p)).find(open) || target;
   for (const source of j.sources) {
     const items = source.items; source.items = {};
     const tile = tileAt(site, source);
-    const inventory = source.kind === 'freight' ? shuttleLocation(s) === j.site ? s.shuttle.freight : null : tile && sourceInventory(tile, source.kind);
+    const inventory = source.kind === 'freight' ? shuttleLocation(s) === j.site ? s.shuttle.freight : null : source.kind === 'output' && isItemRelocation(j) ? relocationOutputInventory(tile, items) : tile && sourceInventory(tile, source.kind);
     if (inventory) add(inventory, items);
     else spill(open(tile) ? tile : staging, items);
   }

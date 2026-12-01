@@ -19,8 +19,10 @@ export function validItemLots(inventory,physical=false) {
   if (!ITEM_RESOURCES.every((resource, index) => items.filter(item => itemResource(item) === resource).length === counts[index])) return false;
   return items.every(item => {
     if (!item || !/^item-[1-9]\d*$/.test(item.id) || !validCrewId(item.maker) || !Number.isInteger(item.quality) || item.quality < 1 || item.quality > 4 || !Number.isSafeInteger(item.created) || item.created < 0) return false;
+    const hold = Object.getOwnPropertyDescriptor(item, 'withdrawalHold');
+    if (hold && (!hold.enumerable || !Object.hasOwn(hold, 'value') || hold.value !== true) || !hold && 'withdrawalHold' in item) return false;
     if (itemResource(item) === 'keepsakes') return Object.hasOwn(ITEM_STYLES, item.style);
-    return Object.keys(item).length === TOOL_KEYS.length && TOOL_KEYS.every(key => Object.hasOwn(item, key)) && Object.hasOwn(TOOL_MATERIALS,item.material) && Number.isFinite(item.condition) && item.condition >= 0 && item.condition <= 100;
+    return Object.keys(item).length === TOOL_KEYS.length + (hold ? 1 : 0) && TOOL_KEYS.every(key => Object.hasOwn(item, key)) && Object.hasOwn(TOOL_MATERIALS,item.material) && Number.isFinite(item.condition) && item.condition >= 0 && item.condition <= 100;
   });
 }
 export function takeItemLots(inventory,amount,requested=null,resource='keepsakes') {

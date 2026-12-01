@@ -1,0 +1,15 @@
+{
+  "schema": 85,
+  "sourceFingerprint": "c8b3204de04b0f89e8fad6c4dd41b6e1e3d18b895bc24b262db7efa070a72c9d",
+  "seed": 74219,
+  "tick": 2,
+  "operations": [
+    "createGame(74219)",
+    "step(s, 2)",
+    "serialize(s)"
+  ],
+  "description": "Generated and round-tripped with unmodified schema85 source, with no direct state edits. The colony has no merchant registry.",
+  "jsonSha256": "24d6358a2f0cf1998894b4af9b4e423bfc0d197ffdf3ecd4dd614e05d3cb20ce",
+  "gzipSha256": "c5fd92ab10618c0dfd720092568c32662708d17508126394c02b4ec96d5c5ac5",
+  "bytes": 58663
+}

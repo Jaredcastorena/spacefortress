@@ -7,6 +7,8 @@ export const TOOL_KINDS=Object.freeze({
 });
 export const isTool=item=>!!item&&Object.hasOwn(TOOL_KINDS,item.kind);
 export const toolSupports=(item,kind)=>isTool(item)&&TOOL_KINDS[item.kind].jobs.includes(kind);
+// Physical input eligibility is shared by offers, arrivals, commitment and saves.
+export const toolRecipeAcceptsItem=(recipe,item)=>isTool(item)&&!!(recipe?.repair ? item.condition<100 : recipe?.reclaim && item.material===recipe.material);
 const recipe=(id,name,input,duration,minSkill,extra)=>({id,name,input,output:{tools:1},duration,minSkill,air:40,temperature:[5,40],...extra});
 export const DEFAULT_TOOL_RECIPE='alloy_pick';
 export const TOOL_RECIPES=Object.freeze({
@@ -15,4 +17,6 @@ export const TOOL_RECIPES=Object.freeze({
  alloy_kit:recipe('alloy_kit','Alloy engineering kit',{alloy:2,components:1},24,0,{material:'alloy',toolKind:'engineering_tool'}),
  composite_kit:recipe('composite_kit','Composite engineering kit',{alloy:2,components:2},32,3,{material:'composite',toolKind:'engineering_tool'}),
  repair_pick:recipe('repair_pick','Repair a worn tool',{tools:1,alloy:1},12,0,{repair:true}),
+ reclaim_alloy_tool:recipe('reclaim_alloy_tool','Reclaim an alloy tool',{tools:1},16,0,{reclaim:true,material:'alloy',output:{alloy:1}}),
+ reclaim_composite_tool:recipe('reclaim_composite_tool','Reclaim a composite tool',{tools:1},24,3,{reclaim:true,material:'composite',output:{alloy:1,components:1}}),
 });

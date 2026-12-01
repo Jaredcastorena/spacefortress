@@ -1,0 +1,17 @@
+# Individual item pickup holds
+
+The local development build can hold one particular tool or keepsake from future colony pickups. Open an existing crafted-item list and choose **Hold pickup** beside that identity. **Release pickup** allows ordinary searches to use it again. Other items in the same store remain available.
+
+A hold follows the actual item through its existing ownership. It does not create a copy, move anything or change resource totals. Haulers, workshop supplies, construction reservations, equipment collection, keepsake collection and expedition salvage check actual public-source identities. A copied request cannot bypass the policy by omitting its flag. Generic requests can choose a later available item; an exact request cannot silently substitute another identity.
+
+Public sources include depot stock, loose piles, dock imports and completed machine output. Depot resource holds, delivery filters, supply links and normal access rules still apply. Setting an individual hold releases matching uncollected pickup promises, including mixed shipments. Protected traversal and rescue retain their service state and recheck before pickup. Releasing a hold permits normal searches; it does not teleport an item or assign a worker.
+
+Already owned supplies continue. A carrier can finish delivery, equipped tools can still be used and worn, and paid jobs or delivered workshop inputs keep their contents. **A tool already delivered for reclamation can still be consumed after you hold its pickup.** Choose the policy while the tool is still in public storage to prevent that supply. Repair preserves the same item and flag. If a flagged item is later released, refunded or spilled into public stock, the hold blocks its next pickup.
+
+Incoming deliveries and physical capacity counts include held items normally. Physical resource totals and produced-stock forecasts retain them; available public supplies and production start conditions exclude their held identities. The policy is not protection from environmental damage or an override of existing consumption already paid for.
+
+Save schema 100 adds optional `withdrawalHold: true` to actual tool and keepsake metadata. Clearing the policy removes the field. Earlier schemas cannot introduce it through migration. Original-save validation checks ownership, supported metadata and descriptors; existing inventory validators still enforce exact whole counts and unique identities. Genuine schema99 continuation is covered by the migration checks.
+
+Players and local agents use the same `item.hold` action with `{item, enabled}` and a stable item ID. Observation schema 34 includes the stored flag and optional `derived.pickupHold`, distinguishing a held public source from an item already owned by cargo or work. `item.hold.changed` records the item and owner; `item.hold.pickup_cancelled` records the released promise. Item policy deltas use `item_withdrawal_holds`. These observations are state records, not causal explanations or training rewards.
+
+This implements individual pickup holds for the two existing discrete item families. The later [Move and hold](item-relocation.md) order adds deliberate placement of these same identities. The later [exact-tool reclamation](item-reclamation.md) order selects one identity for a native workshop batch. Universal fungible-resource identities and broader recycling remain open. Included in v0.1.15. [Verification scopes](verification-status.md) distinguish focused boundaries, paused UI checks and the paid colony lifecycle.

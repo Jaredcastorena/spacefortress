@@ -2,6 +2,59 @@ import { walkingNeighbors } from './vertical.js';
 import { airlockCellFromKey } from './airlock-locations.js';
 import { airlockDoorPermit, airlockRouteInfo, airlockId } from './airlock-access.js';
 import { tileAt as tileAtPosition, cellKey, horizontalNeighbors } from './spatial.js';
+import { crewTrafficMap } from './crew-traffic.js';
+
+// Stable ties preserve neighbor/segment insertion order without sorting every
+// frontier expansion. Used only by configured positive-weight searches.
+class StableMinQueue {
+  constructor() { this.entries = []; this.nextOrder = 0; }
+  get length() { return this.entries.length; }
+  before(a, b) { return a.value.cost < b.value.cost || a.value.cost === b.value.cost && a.order < b.order; }
+  push(value) {
+    const entry = { value, order: this.nextOrder++ }, a = this.entries; a.push(entry);
+    let i = a.length - 1;
+    while (i > 0) { const parent = (i - 1) >> 1; if (!this.before(entry, a[parent])) break; a[i] = a[parent]; i = parent; }
+    a[i] = entry;
+  }
+  pop() {
+    const a = this.entries, first = a[0], last = a.pop();
+    if (a.length) {
+      let i = 0;
+      while (i * 2 + 1 < a.length) {
+        let child = i * 2 + 1;
+        if (child + 1 < a.length && this.before(a[child + 1], a[child])) child++;
+        if (!this.before(a[child], last)) break;
+        a[i] = a[child]; i = child;
+      }
+      a[i] = last;
+    }
+    return first.value;
+  }
+}
+const entryCost = (entryCosts, p) => entryCosts.get(cellKey(p)) ?? 1;
+const routeTrafficCost = (path, entryCosts) => path.reduce((cost, p) => cost + entryCost(entryCosts, p), 0);
+
+function weightedPath(site, from, target, canEnter, neighborsFor, entryCosts) {
+  const start = { x: from.x, y: from.y, z: from.z }, startKey = cellKey(start);
+  const best = new Map([[startKey, 0]]), previous = new Map([[startKey, { parent: null, position: start }]]);
+  const queue = new StableMinQueue(); queue.push({ at: start, cost: 0 });
+  while (queue.length) {
+    const current = queue.pop(), k = cellKey(current.at);
+    if (current.cost !== best.get(k)) continue;
+    if (target.has(k)) {
+      const result = [];
+      for (let entry = previous.get(k); entry.parent !== null; entry = previous.get(entry.parent)) result.push(entry.position);
+      return result.reverse();
+    }
+    for (const next of neighborsFor(site, current.at)) {
+      if (!tileAtPosition(site, next) || !canEnter(site, next)) continue;
+      const nk = cellKey(next), cost = current.cost + entryCost(entryCosts, next);
+      if (cost >= (best.get(nk) ?? Infinity)) continue;
+      best.set(nk, cost); previous.set(nk, { parent: k, position: next }); queue.push({ at: next, cost });
+    }
+  }
+  return null;
+}
 
 // Horizontal paths use explicit cells internally. Legacy coordinate pairs
 // always mean deck zero; no implicit edge connects matching x/y across decks.
@@ -23,10 +76,11 @@ export const animalPassable=(site,x,y,species='bristleback')=>animalPassablePosi
 /** Read-only horizontal BFS. A blocked but existing origin may be evacuated.
  * Destinations/steps must exist and pass the supplied access rule. The returned
  * local positions are detached; this function never moves actors or opens doors. */
-export function pathToPosition(site, from, goals, canEnter=passablePosition, neighborsFor=walkingNeighbors) {
+export function pathToPosition(site, from, goals, canEnter=passablePosition, neighborsFor=walkingNeighbors, entryCosts=null) {
   if (!tileAtPosition(site,from) || !Array.isArray(goals)) return null;
   const target = new Set(goals.filter(p=>tileAtPosition(site,p)&&canEnter(site,p)).map(cellKey));
   if (!target.size) return null;
+  if (entryCosts?.size) return weightedPath(site, from, target, canEnter, neighborsFor, entryCosts);
   const start={x:from.x,y:from.y,z:from.z}, startKey=cellKey(start);
   const queue=[start], previous=new Map([[startKey,{parent:null,position:start}]]);
   for(let i=0;i<queue.length;i++) {
@@ -68,11 +122,12 @@ const cell = p => ({ x: p.x, y: p.y, z: p.z });
  * Manual release permits ordinary access through its one released side. */
 export function planCrewRoutePositions(s, site, crew, goals) {
   if (!tileAtPosition(site, crew) || !Array.isArray(goals)) return null;
+  const entryCosts = crewTrafficMap(s, site.id), weighted = entryCosts.size > 0;
   const controllers = site.tiles.filter(t => t.building === 'airlockController' &&
     t.airlock?.binding);
   if (!controllers.length) {
-    const path = pathToPosition(site, crew, goals);
-    return path === null ? null : { path, cost: path.length, segments: path.length ? [{ kind: 'walk', path }] : [] };
+    const path = pathToPosition(site, crew, goals, undefined, undefined, entryCosts);
+    return path === null ? null : { path, cost: path.length, segments: path.length ? [{ kind: 'walk', path }] : [], ...(weighted ? { trafficCost: routeTrafficCost(path, entryCosts) } : {}) };
   }
   const doors = new Set(), edges = new Map();
   const addEdge = (from, segment) => {
@@ -103,14 +158,14 @@ export function planCrewRoutePositions(s, site, crew, goals) {
       const entry = sidePositions(route[direction === 'outward' ? 'inner' : 'outer']);
       const exit = sidePositions(route[direction === 'outward' ? 'outer' : 'inner']);
       if ([...Object.values(entry), ...Object.values(exit)].some(p => !p)) return null;
-      const crossing = pathToPosition(site, entry.inside, [exit.inside], inside);
+      const crossing = pathToPosition(site, entry.inside, [exit.inside], inside, undefined, entryCosts);
       if (crossing === null || !passablePosition(site, entry.outside) || !passablePosition(site, exit.outside)) continue;
       const descriptor = { kind: 'airlock', controller: airlockId(site,t), binding: a.binding, direction, destination: cell(exit.outside) };
       addEdge(entry.outside, { ...descriptor, path: [entry.door, entry.inside, ...crossing, exit.door, exit.outside].map(cell) });
       const start = cellKey(crew), entryKey = cellKey(entry.door), exitKey = cellKey(exit.door);
       if (chamber.has(start) || start === entryKey || start === exitKey) {
         const origin = start === entryKey ? entry.inside : start === exitKey ? exit.inside : crew;
-        const remaining = pathToPosition(site, origin, [exit.inside], inside);
+        const remaining = pathToPosition(site, origin, [exit.inside], inside, undefined, entryCosts);
         if (remaining !== null) addEdge(crew, { ...descriptor, path: start === exitKey ? [cell(exit.outside)] : [...(start === entryKey ? [cell(entry.inside)] : []), ...remaining, cell(exit.door), cell(exit.outside)] });
       }
     }
@@ -119,10 +174,10 @@ export function planCrewRoutePositions(s, site, crew, goals) {
   const targets = new Set(goals.filter(ordinary).map(cellKey));
   if (!targets.size) return null;
   const start = cellKey(crew), best = new Map([[start, 0]]), previous = new Map();
-  const queue = [{ at: cell(crew), cost: 0 }];
+  const queue = weighted ? new StableMinQueue() : []; queue.push({ at: cell(crew), cost: 0 });
   while (queue.length) {
-    queue.sort((a, b) => a.cost - b.cost);
-    const current = queue.shift(), k = cellKey(current.at);
+    if (!weighted) queue.sort((a, b) => a.cost - b.cost);
+    const current = weighted ? queue.pop() : queue.shift(), k = cellKey(current.at);
     if (current.cost !== best.get(k)) continue;
     if (targets.has(k)) {
       const segments = []; let cursor = k;
@@ -132,13 +187,14 @@ export function planCrewRoutePositions(s, site, crew, goals) {
         if (segment.kind === 'walk' && merged.at(-1)?.kind === 'walk') merged.at(-1).path.push(...segment.path);
         else merged.push(segment);
       }
-      return { segments: merged, cost: current.cost, path: merged.flatMap(segment => segment.path) };
+      return { segments: merged, cost: weighted ? merged.reduce((n, segment) => n + segment.path.length + (segment.kind === 'airlock' ? 20 : 0), 0) : current.cost,
+        path: merged.flatMap(segment => segment.path), ...(weighted ? { trafficCost: current.cost } : {}) };
     }
     const options = walkingNeighbors(site,current.at).filter(ordinary).map(p => ({ kind: 'walk', path: [p] }));
     options.push(...(edges.get(k) || []));
     for (const segment of options) {
       const end = cellKey(segment.path.at(-1));
-      const cost = current.cost + segment.path.length + (segment.kind === 'airlock' ? 20 : 0);
+      const cost = current.cost + (weighted ? routeTrafficCost(segment.path, entryCosts) : segment.path.length) + (segment.kind === 'airlock' ? 20 : 0);
       if (cost >= (best.get(end) ?? Infinity)) continue;
       best.set(end, cost); previous.set(end, { from: k, segment }); queue.push({ at: segment.path.at(-1), cost });
     }

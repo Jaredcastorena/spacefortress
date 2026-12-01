@@ -1,0 +1,26 @@
+{
+  "version": 100,
+  "seed": 74219,
+  "tick": 95,
+  "sourceFingerprint": "ce310f9a86138a8c72832a1592405e32e7ba6247a6fab0409da4f9d83341d546",
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Original-stock paid native item-hold lifecycle, first stopped endpoint after two manufactured tools and one reclamation; first physical tool remains held in workshop output",
+  "originActionSHA256": "578a69b60c7acf6b4a2c9c212c76ce4ec44350b3ca7a6551e5357b2d2f8aebcd",
+  "originEndpointSHA256": "d0c7c48a7ce83f564a427c5c8005e7244608bc51b5a5b00728025bc73730e5cf",
+  "jsonSHA256": "d0c7c48a7ce83f564a427c5c8005e7244608bc51b5a5b00728025bc73730e5cf",
+  "gzipSHA256": "3ab3cefa14745ff61922b0eb1ccbde7ae856478d60fe0dd96fd601088ce66e92",
+  "held": {
+    "item": "item-1",
+    "site": "surface",
+    "x": 11,
+    "y": 10,
+    "z": 0,
+    "slot": "machine.output"
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 97,
+    "jsonSHA256": "e68f428332a8cfb5b838d76f75a310aa3448856450341776215ecec72f7f0115"
+  },
+  "regionSchema": 2
+}

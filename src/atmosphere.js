@@ -9,10 +9,13 @@ import { horizontalStep, tileAt, cellKey, positionOf } from './spatial.js';
 import { roomAtPosition, roomCellKey } from './room-locations.js';
 import { FIRE } from './fire.js';
 import { remapThermal } from './thermal.js';
+import { extract } from './inventory.js';
+import { packagedAirHeat, packagedAirStatus } from './packaged-water.js';
+import { emitEvent, roomEntityId, tileEntityId } from './telemetry.js';
 import { immobile, impaired } from './mobility.js';
 import { airlockDoorPermit, airlockControlOwner } from './airlock-access.js';
-// Game-scale gas units, not a chemistry or engineering model.
-export const SUIT_PER_POINT = .1;
+import { SUIT_PER_POINT, drawSuitOxygen, addSuitOxygen } from './suit-thermal.js';
+export { SUIT_PER_POINT } from './suit-thermal.js';
 const key = (x, y) => `${x},${y}`;
 const adjacent = neighbors;
 const at = (site,x,y,z=0) => tileAt(site,{x,y,z});
@@ -175,7 +178,7 @@ function flow(site, links) {
     addGas(b === null ? site.atmosphere.vented : site.rooms[b].gas, snapshot[a], portion);
   }
 }
-function lifeSupport(site) {
+function lifeSupport(s, site) {
   for (const t of site.tiles) {
     if (t.building !== 'scrubber' || !t.machine) continue;
     const m = t.machine, r = roomAt(site, t.x, t.y, positionOf(t).z);
@@ -188,21 +191,29 @@ function lifeSupport(site) {
     const recycled = Math.min(r.gas.co2, .15 * t.hp / 100);
     r.gas.co2 -= recycled; r.gas.oxygen += recycled;
     const deficientOxygen = roomOxygenPressure(r) < .195;
-    const rate=2*t.hp/100,requested=deficientOxygen?rate:roomFillAmount(r,100,GAS_REFERENCE_KELVIN,rate);
-    const supplied=Math.min(requested,m.input.air||0);
-    if (supplied > 0) {
-      m.input.air -= supplied; if (m.input.air < 1e-12) delete m.input.air;
-      const fresh = mix(supplied); addGas(r.gas, fresh); addGas(site.atmosphere.injected, fresh);importRoomHeat(site,r,parcelHeat(supplied,GAS_REFERENCE_KELVIN),{boundary:true});
+    const stock = packagedAirStatus(m.input), rate = 2 * t.hp / 100;
+    const requested = deficientOxygen ? rate : roomFillAmount(r, 100, stock?.kelvin ?? GAS_REFERENCE_KELVIN, rate);
+    const supplied = Math.min(requested, stock?.total ?? 0);
+    const packet = supplied > 0 ? extract(m.input, { air: supplied }) : null;
+    if (packet) {
+      const fresh = mix(packet.air), heat = packagedAirHeat(packet);
+      addGas(r.gas, fresh);
+      addGas(site.atmosphere.injected, fresh);
+      importRoomHeat(site, r, heat, { boundary: true });
       const nominal=gasAtRoomPressure(r,100),excess=nominal===null?0:Math.max(0,gasAmount(r.gas)-nominal);
       if (excess) { exportRoomHeat(site,r,excess,{boundary:true}); const vent = { ...r.gas }, fraction = excess / gasAmount(r.gas); addGas(r.gas, vent, -fraction); addGas(site.atmosphere.vented, vent, fraction);const smoke=(r.smoke||0)*fraction;r.smoke-=smoke;if(site.fireSafety)site.fireSafety.smokeVented+=smoke; }
+      emitEvent(s, 'atmosphere.supplied', {
+        entity: tileEntityId(site.id, t.x, t.y, positionOf(t).z), from: 'machine.input', to: roomEntityId(site.id, r),
+        amount: packet.air, gas: fresh, heat, tick: s.tick,
+      });
     }
-    m.status = requested > 1e-8 ? supplied ? 'Supplying breathing mix' : 'Breathing mix empty; recycling only' : 'Recycling exhaled gas';
+    m.status = requested > 1e-8 ? packet ? 'Supplying breathing mix' : 'Breathing mix empty; recycling only' : 'Recycling exhaled gas';
   }
 }
 export function updateAtmosphere(s) {
   for (const site of Object.values(s.sites)) {
     site.atmosphere.tick = s.tick;
-    flow(site, connections(site)); lifeSupport(site); refreshAtmosphere(site);
+    flow(site, connections(site)); lifeSupport(s,site); refreshAtmosphere(site);
   }
 }
 // Plan transfers against the existing safety predicate. If boundary arithmetic
@@ -244,7 +255,7 @@ function shareOxygen(entries, field, budget, request) {
 export function breatheBatch(site, crew) {
   const entries = crew.filter(c => c.site === site.id && c.site !== 'transit' && (c.health === undefined || c.health > 0))
     .map(c => ({ c, room: roomAt(site, c.x, c.y, positionOf(c).z), demand: c.site === 'solar' ? .018 : c.job ? .01 : .0075,
-      result: { roomOxygen: 0, suitOxygen: 0, refillOxygen: 0, unmetOxygen: 0 } }))
+      result: { roomOxygen: 0, suitOxygen: 0, suitOxygenHeat: 0, refillOxygen: 0, refillOxygenHeat: 0, unmetOxygen: 0 } }))
     .sort((a, b) => a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0);
   const groups = new Map();
   for (const entry of entries) if (breathable(entry.room)) {
@@ -261,9 +272,11 @@ export function breatheBatch(site, crew) {
   }
   for (const { c, demand, result } of entries) {
     const remaining = demand - result.roomOxygen;
-    result.suitOxygen = Math.min(c.oxygen * SUIT_PER_POINT, remaining);
+    const reserve = c.oxygen * SUIT_PER_POINT;
+    result.suitOxygen = Math.min(reserve, remaining);
     result.unmetOxygen = remaining - result.suitOxygen;
-    c.oxygen = Math.max(0, c.oxygen - result.suitOxygen / SUIT_PER_POINT);
+    const pointsAfter = result.suitOxygen === reserve ? 0 : Math.max(0, c.oxygen - result.suitOxygen / SUIT_PER_POINT);
+    result.suitOxygenHeat = drawSuitOxygen(c, result.suitOxygen, pointsAfter);
     site.atmosphere.vented.co2 += result.suitOxygen;
     site.atmosphere.breathed += result.roomOxygen + result.suitOxygen;
   }
@@ -271,7 +284,11 @@ export function breatheBatch(site, crew) {
     const request = entry => Math.min(2, 100 - entry.c.oxygen) * SUIT_PER_POINT;
     const requested = occupants.reduce((sum, entry) => sum + request(entry), 0);
     const refilled = shareOxygen(occupants, 'refillOxygen', safeOxygenBudget(r, requested, false), request);
-    for (const { c, result } of occupants) c.oxygen = Math.min(100, c.oxygen + result.refillOxygen / SUIT_PER_POINT);
+    const kelvin = roomKelvin(r);
+    for (const { c, result } of occupants) {
+      result.refillOxygenHeat = parcelHeat(result.refillOxygen, kelvin);
+      addSuitOxygen(c, result.refillOxygen, result.refillOxygenHeat, Math.min(100, c.oxygen + result.refillOxygen / SUIT_PER_POINT));
+    }
     exportRoomHeat(site,r,{...emptyGas(),oxygen:refilled},{boundary:true});r.gas.oxygen -= refilled; site.atmosphere.refilled += refilled;
     refreshRoom(r);
   }

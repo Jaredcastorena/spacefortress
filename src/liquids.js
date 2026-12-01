@@ -1,7 +1,8 @@
 import { stairLinks, stairOpen, STAIR } from './vertical.js';
 import { tileAt, positionOf } from './spatial.js';
 import { neighbors as hexNeighbors, forwardNeighbors } from './geometry.js';
-import { take, add, quantity, OUTPUT_CAPACITY } from './inventory.js';
+import { extract, add, quantity, OUTPUT_CAPACITY } from './inventory.js';
+import { packagedWater, packagedWaterHeat } from './packaged-water.js';
 import { roomAt, refreshAtmosphere } from './atmosphere.js';
 import { refreshPower } from './power.js';
 import { damage } from './maintenance.js';
@@ -30,7 +31,9 @@ export function initializeLiquids(s){
 export function releaseWater(s,site,t,amount,cause){
  const n=Math.min(amount,t.machine?.input.water||0,LIQUID.capacity-t.liquid);if(n<=1e-9)return 0;
  const beforeIce=waterPhase(t,{floor:true}).ice;
- take(t.machine.input,{water:n});const heat=loadWater(site,t,n,{floor:true});site.liquids.released+=n;
+ const packet=extract(t.machine.input,{water:n});
+ if(!packet)return 0;
+ const heat=loadWater(site,t,n,{floor:true},packagedWaterHeat(packet));site.liquids.released+=n;
  recordWaterPhase(s,site,t,'liquid',beforeIce,cause);
  emitEvent(s,'water.released',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),amount:n,heat,cause,from:'machine.input',to:'floor'});return n;
 }
@@ -76,7 +79,8 @@ export function pumpLiquids(s){
   if(!status)for(const from of [t,...neighbors(site,t)]){
    if(!liquidOpen(site,from,s.tick))continue;
    const n=Math.min(remaining,liquidWater(from,{floor:true}));if(n<=1e-9)continue;
-   const heat=unloadWater(site,from,n,{floor:true});remaining-=n;moved+=n;add(m.output,{water:n});site.liquids.recovered+=n;
+   const heat=unloadWater(site,from,n,{floor:true});remaining-=n;moved+=n;
+   add(m.output,packagedWater(n,heat));site.liquids.recovered+=n;
    emitEvent(s,'water.pumped',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),from:tileEntityId(site.id,from.x,from.y,positionOf(from).z),amount:n,heat,to:'machine.output'});
   }
   m.status=status||(moved?'Recovering floor water':'Floor dry');

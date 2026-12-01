@@ -1,12 +1,54 @@
 # SPACEFORTRESS file map
 
+[Exact-tool reclamation](item-reclamation.md): [selection and shared predicate](../src/item-reclamation.js), [strict saves](../src/item-reclamation-persistence.js), [hidden workshop controls](../src/item-reclamation-panels.js), native [production](../src/production.js) and [hauling](../src/industry.js). Pending selection is demand; existing inventories and batches retain ownership.
+
+[Exact item relocation](item-relocation.md): [reservation, destination and custody](../src/item-relocation.js), [strict save validation](../src/item-relocation-persistence.js), existing [crew hauling](../src/construction.js) and [shared controls](../src/controls.js). The [map picker](../src/app.js) enters from existing public item lists; arrival uses the existing item pickup hold.
+
+[Individual pickup holds](item-holds.md): [pure item selectors](../src/item-holds.js) and [policy actions](../src/item-hold-actions.js) share actual identities across public withdrawals. [Item metadata](../src/item-lots.js) carries the optional flag; [original-save validation](../src/item-hold-persistence.js) checks its schema and owners. Existing [item lists](../src/possession-panels.js) and [tool views](../src/tool-panels.js) expose shared controls.
+
+
+[Tool reclamation](tool-reclamation.md): [recipe definitions](../src/tool-data.js) share exact material eligibility with [hauling](../src/industry.js), [staffed production](../src/production.js) and the [finisher](../src/tools.js). [Original-save validation](../src/tool-reclamation-persistence.js) guards new recipe references and retained raw outputs; the [existing inspector](../src/industry-panels.js) explains destructive selection and fixed yields.
+
+
+[Depot supply holds](depot-holds.md): [depot-holds.js](../src/depot-holds.js) owns source policy and detached counts; [storage.js](../src/storage.js) applies holds and releases promises. [Reservation queries](../src/inventory-reservations.js), [direct payments](../src/inventory.js), [hauling](../src/industry.js), [crew consumption](../src/simulation.js), [suit supply](../src/suit-supply.js), [tools](../src/tools.js) and [possessions](../src/possessions.js) enforce it. [Persistence](../src/depot-hold-persistence.js) validates original owners; the [editor](../src/depot-hold-panels.js) uses shared controls.
+
+[Depot food sorting](depot-food-filters.md): [food-filter-rules.js](../src/food-filter-rules.js) owns plain rules; [depot-food-filters.js](../src/depot-food-filters.js) resolves live selectors; [food-lots.js](../src/food-lots.js) and [inventory-reservations.js](../src/inventory-reservations.js) share portion selection. [Persistence](../src/depot-food-filter-persistence.js) validates original saves; [editor](../src/depot-food-filter-panels.js) uses shared controls.
+
+[Depot item sorting](depot-item-filters.md): [depot-item-filters.js](../src/depot-item-filters.js) owns pure property rules and summaries; [storage.js](../src/storage.js) owns commands/admission/claim release, and [industry.js](../src/industry.js) selects and rechecks actual identities. [depot-filter-persistence.js](../src/depot-filter-persistence.js) validates original state; [depot-item-filter-panels.js](../src/depot-item-filter-panels.js) supplies the collapsed editor.
+
 [Start with CASTOR](../CASTOR.md) · [Version ledger](AGENT_VERSIONS.md)
 
 Navigation review of the tracked checkout at e330c6f. Text was fully decoded for structural extraction, with selected direct excerpts; compressed fixtures were decoded as JSON and PNG headers inspected. Roles are navigation aids, not proof of correctness. No test suite or browser was run. Private administration is not part of this public map. Read only the section and files needed for your task.
 
+## Standing supplies
+
+[Crew areas](crew-areas.md): [crew-areas.js](../src/crew-areas.js) owns designations, assignments, work eligibility and typed transitions. [crew-shelter.js](../src/crew-shelter.js) uses native routing and cargo set-down; [crew-areas-persistence.js](../src/crew-areas-persistence.js) validates original state. [crew-area-panels.js](../src/crew-area-panels.js) supplies the hidden editors; app/render connect map painting and floor overlays. The simulation owns care/travel precedence and job admission, while industry/expedition guard new pickup destinations. [crew-traffic.js](../src/crew-traffic.js) builds pure per-site preference indexes; navigation uses weighted route selection, and crew traversal/animal transport retain native movement and ownership.
+
+[production-conditions.js](../src/production-conditions.js) derives actual available stock, validates configuration and releases unmet uncollected pickups. [production.js](../src/production.js) applies conditions to shared input demand and new batch commitment; [production-conditions-persistence.js](../src/production-conditions-persistence.js) validates optional state before migration, and [production-conditions-panels.js](../src/production-conditions-panels.js) owns the collapsed editor. [Conditional work-order rules](production-conditions.md).
+
+See also [workshop supply routes](production-links.md): [production-links.js](../src/production-links.js) owns configuration, pickup eligibility and detached diagnostics; [industry.js](../src/industry.js) filters offers and rechecks actual pickup. [production-links-persistence.js](../src/production-links-persistence.js) validates before migration, and [production-links-panels.js](../src/production-links-panels.js) owns the collapsed editor.
+
+[supply-stock.js](../src/supply-stock.js) derives finite stock, committed arrivals, reachable home supplies and protected service costs. Its source-route predicate and departure target come from the native [construction](../src/construction.js) and [preflight](../src/preflight.js) helpers. [supply-policies.js](../src/supply-policies.js) schedules due orders through existing supply runs; [supply-policy-persistence.js](../src/supply-policy-persistence.js) validates the optional registry. [supply-policy-panels.js](../src/supply-policy-panels.js) keeps settings, previews and outcomes in the freight drawer. [Rules](standing-supplies.md).
+
+## Supply runs
+
+[supply-runs.js](../src/supply-runs.js) coordinates one native freight/delivery/return order and derives its status. [supply-persistence.js](../src/supply-persistence.js) validates optional root state before migrations; [supply-run-panels.js](../src/supply-run-panels.js) keeps the editor and progress inside the freight drawer. The simulation supplies existing transport methods, telemetry forwards actual completion events, and controls give player overrides priority. [Rules](supply-runs.md).
+
+## Colony exports
+
+[trade-data.js](../src/trade-data.js) defines immutable merchant catalogs, offers and price helpers shared by controls, trade and chronicle validation. [trade.js](../src/trade.js) owns finite exchange work, receipts and persistence. [trade-panels.js](../src/trade-panels.js) presents purchases and exports inside Trading. Food aging/replacement uses the existing [spoilage.js](../src/spoilage.js); actual payment uses [inventory.js](../src/inventory.js). [Rules](trade.md).
+
+## World chronicle
+
+[chronicle.js](../src/chronicle.js) normalizes selected semantic milestones, retains typed entries and durable facts, provides detached queries and validates saves. [chronicle-panels.js](../src/chronicle-panels.js) renders filtered history in the Log drawer. [telemetry.js](../src/telemetry.js) dispatches milestones to durable history independently of optional recordings; [simulation.js](../src/simulation.js) identifies crew death recognition. [Rules](world-chronicle.md); focused checks cover retention, corruption, migration, recordings, native trade/travel and browser filtering.
+
+## Direct remote travel
+
+[onward-travel.js](../src/onward-travel.js) owns route estimates, pure readiness and atomic finite funding. [onward-persistence.js](../src/onward-persistence.js) validates optional pending/active route state. [onward-panels.js](../src/onward-panels.js) renders the collapsed destinations panel; [simulation.js](../src/simulation.js) owns boarding, departure, recall and arrival. [Rules](direct-travel.md); focused tests cover core, saves, UI, observations and bounded native journeys.
+
 ## Water heat and phases
 
-[water-thermal.js](../src/water-thermal.js) owns parcel energy and thermal boundaries; [thermal.js](../src/thermal.js) handles compartment/exterior exchange and the combined ledger. [liquids.js](../src/liquids.js), [plumbing.js](../src/plumbing.js) and [flora.js](../src/flora.js) retain energy custody. [Heat rules](water-heat.md), [phase rules](water-phases.md), [phase events](../src/water-phase-events.js), [phase checks](../tests/water-phase.test.js), [primitive checks](../tests/water-thermal.test.js), [transfer checks](../tests/water-heat-transfers.test.js), [integration checks](../tests/water-heat-integration.test.js).
+[packaged-water.js](../src/packaged-water.js) describes sealed water, mined ice and dry breathing mix, including heat-conserving inventory transfers. [suit-thermal.js](../src/suit-thermal.js) tracks energy in each crew member’s oxygen reserve. [water-thermal.js](../src/water-thermal.js) owns parcel energy and thermal boundaries; [thermal.js](../src/thermal.js) handles compartment/exterior exchange and the combined ledger. [liquids.js](../src/liquids.js), [plumbing.js](../src/plumbing.js) and [flora.js](../src/flora.js) retain energy custody. [Heat rules](water-heat.md), [phase rules](water-phases.md), [phase events](../src/water-phase-events.js), [phase checks](../tests/water-phase.test.js), [primitive checks](../tests/water-thermal.test.js), [transfer checks](../tests/water-heat-transfers.test.js), [integration checks](../tests/water-heat-integration.test.js).
 
 [water-vapor.js](../src/water-vapor.js) owns finite phase equilibrium, vacuum evaporation and retained gas-node condensate. [gas-species.js](../src/gas-species.js) defines the shared four-species mixture. [Vapor rules](water-vapor.md), [phase checks](../tests/water-vapor-phase.test.js), [integration checks](../tests/water-vapor-integration.test.js) and [migration checks](../tests/water-vapor-migration.test.js) describe the save81/observation15 scope.
 
@@ -76,6 +118,8 @@ Navigation review of the tracked checkout at e330c6f. Text was fully decoded for
 | [src/controls.js](../src/controls.js) | Shared player/agent action registry, argument validation, dispatcher and browser agent API factory |
 | [src/crew-life-panels.js](../src/crew-life-panels.js) | HTML panel renderers and UI formatting for crew-life |
 | [src/crew-identity.js](../src/crew-identity.js) | Bounded canonical crew IDs and maker arrival timestamps. |
+| [src/trade.js](../src/trade.js) | Visiting merchant lifecycle, finite cargo, physical exchange completion, persistent faction history and strict validation. |
+| [src/trade-panels.js](../src/trade-panels.js) | Collapsed merchant offers and delivery status with keyboard focus retention. |
 | [src/population.js](../src/population.js) | Lazy recruitment, deterministic candidates, bounded landing, detached newcomer initialization and strict history validation. |
 | [src/population-panels.js](../src/population-panels.js) | Collapsed recruitment details and focus restoration. |
 | [src/crew-life.js](../src/crew-life.js) | Domain helpers for crew life |

@@ -1,6 +1,10 @@
 import { RECIPES, RESOURCES } from './data.js';
 import { sameCell, tileAt } from './spatial.js';
-import { foodLots, foodOfKind, rawFood, preparedFood, planFoodSelection, takeFoodLots } from './food-lots.js';
+import { foodLots, foodOfKind, rawFood, preparedFood, planFoodSelection, takeFoodLots, foodLotSelected } from './food-lots.js';
+import { depotFoodHaulSelector } from './depot-food-filters.js';
+import { depotWithdrawalAllowed } from './depot-holds.js';
+import { discreteResource, itemResource } from './item-lots.js';
+import { withdrawableItemInventory, planItemWithdrawal } from './item-holds.js';
 
 // Claims reserve inventory or destination space; they do not own extra material.
 // Keep these helpers pure so hauling and plumbing see the same current claims.
@@ -51,31 +55,80 @@ export function hasOutgoingInventory(s, siteId, sourcePosition, sourceKind, excl
   return s.crew.some(crew => crew !== exclude && pickupAt(crew, siteId, sourcePosition, sourceKind));
 }
 
+const filteredSelection = selector => selector?.foodFilter !== undefined || selector?.rejectFoodFilter !== undefined;
+function foodClaimSelector(site, source, crew) {
+  const intent = crew.intent, destination = intent.destination;
+  return depotFoodHaulSelector(site, source, intent.source, tileAt(site, inventoryPosition(site.id, destination?.target)), destination?.kind, intent.foodKinds);
+}
+export function hasSelectiveFoodClaim(s, siteId, sourcePosition, sourceKind, exclude = null) {
+  const site = s.sites?.[siteId], source = tileAt(site, inventoryPosition(siteId, sourcePosition));
+  return !!source && s.crew.some(crew => crew !== exclude && pickupAt(crew, siteId, sourcePosition, sourceKind) && amount(crew.intent.items, 'food') > 0 && filteredSelection(foodClaimSelector(site, source, crew)));
+}
+// No permanent identity is assigned to fungible food. This comparison covers
+// current age, raw kind, and every meal metadata field, independent of key order.
+const canonical = value => value && typeof value === 'object' ? Array.isArray(value) ? value.map(canonical) : Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
+const foodIdentity = lot => JSON.stringify(canonical({ age: lot.age, kind: lot.kind || 'ration', meal: lot.meal || null }));
+function exactFoodAvailability(inventory, available, selector) {
+  const buckets = new Map(), blockedKinds = new Set(), kinds = selector?.foodKinds, needed = kinds && { ...kinds };
+  for (const lot of foodLots(available)) { const key = foodIdentity(lot); buckets.set(key, (buckets.get(key) || 0) + lot.amount); }
+  let safe = 0;
+  for (const lot of foodLots(inventory)) {
+    const kind = lot.kind || 'ration';
+    if (!foodLotSelected(lot, selector) || kinds && (blockedKinds.has(kind) || !(needed[kind] > 0))) continue;
+    const key = foodIdentity(lot), unpromised = Math.min(lot.amount, buckets.get(key) || 0);
+    const picked = kinds ? Math.min(unpromised, needed[kind]) : unpromised;
+    safe += picked; buckets.set(key, (buckets.get(key) || 0) - picked);
+    if (kinds) needed[kind] -= picked;
+    if (unpromised + 1e-9 < lot.amount) { if (kinds) blockedKinds.add(kind); else break; }
+  }
+  return safe;
+}
+
 // Return only unpromised material still physically in this site-local slot.
 // Job sources/materials and held cargo have already left the slot, so they must
 // not be subtracted again. Imports and salvage drops remain distinct owners.
+export function availableItemInventory(s, siteId, sourcePosition, sourceKind, inventory, exclude = null) {
+  const available = sourceKind === 'input' ? { ...inventory } : withdrawableItemInventory(inventory);
+  if (!available) return {};
+  for (const crew of s.crew) {
+    if (crew === exclude || !aliveAt(crew, siteId) || crew.carry) continue;
+    const intent = crew.intent, personal = intent?.type === 'equipTool' ? { ...intent, id: intent.item } : intent?.keepsake;
+    const request = pickupAt(crew, siteId, sourcePosition, sourceKind) ? intent.items
+      : personal?.source === sourceKind && sameInventoryLocation(siteId, personal.target, sourcePosition)
+        ? { [intent.type === 'equipTool' ? 'tools' : 'keepsakes']: 1, _items: [{ id: personal.id }] } : null;
+    if (!request) continue;
+    const selection = planItemWithdrawal(available, request);
+    if (!selection?._items?.length) continue;
+    const ids = new Set(selection._items.map(item => item.id));
+    available._items = (available._items || []).filter(item => !ids.has(item.id));
+    for (const item of selection._items) available[itemResource(item)]--;
+  }
+  return available;
+}
 export function availableInventory(s, siteId, sourcePosition, sourceKind, resource, exclude = null, selector = false) {
   const site = s.sites?.[siteId];
   const position = inventoryPosition(siteId, sourcePosition);
   const tile = tileAt(site, position);
-  if (!tile) return 0;
+  if (!tile || !depotWithdrawalAllowed(tile, sourceKind, resource)) return 0;
   const inventory = sourceKind === 'stock' ? tile.building === 'stockpile' ? tile.stock : null
     : sourceKind === 'drop' ? tile.drop
     : sourceKind === 'imports' ? tile.building === 'dock' ? tile.imports : null
     : sourceKind === 'output' && tile.building === 'sanitary' ? tile.sanitary?.output
     : RECIPES[tile.building] && ['input', 'output'].includes(sourceKind) ? tile.machine?.[sourceKind] : null;
+  if (discreteResource(resource)) return amount(availableItemInventory(s, siteId, sourcePosition, sourceKind, inventory, exclude), resource);
   if (resource !== 'food') return Math.max(0, amount(inventory, resource) - outgoingInventory(s, siteId, sourcePosition, sourceKind, resource, exclude));
   // Project actual oldest-first pickups on a private food copy. A generic claim
   // can reserve a typed portion too; subtracting numeric food from each kind
   // would incorrectly hide ingredients that the pickup will leave behind.
   const available = { food: inventory?.food || 0, _food: foodLots(inventory) };
+  let exact = filteredSelection(selector);
   for (const crew of s.crew) if (crew !== exclude && pickupAt(crew, siteId, sourcePosition, sourceKind) && amount(crew.intent.items, 'food')) {
-    const destination = crew.intent.destination, target = destination?.target;
-    const galley = destination?.kind === 'input' && tileAt(site, inventoryPosition(siteId, target))?.building === 'galley';
-    const selection = crew.intent.foodKinds ? { rawOnly: true, foodKinds: crew.intent.foodKinds } : galley;
+    const selection = foodClaimSelector(site, tile, crew);
+    exact ||= filteredSelection(selection);
     const n = amount(crew.intent.items, 'food');
     if (planFoodSelection(available, n, selection)) { takeFoodLots(available, n, selection); available.food -= n; }
   }
+  if (exact) return exactFoodAvailability(inventory, available, selector);
   if (!selector?.foodKinds) {
     const rawOnly = selector === true || !!selector?.rawOnly;
     // A generic oldest-first extraction must stop before a promised kind. It

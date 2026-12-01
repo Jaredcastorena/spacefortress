@@ -1,5 +1,7 @@
 # Expedition freight, salvage and return travel
 
+The development build also offers a [supply run](supply-runs.md) that coordinates one delivery and return through these same physical rules. [Standing orders](standing-supplies.md) coordinate repeated assessments toward stock targets; their two-completed-trip native gate remains open.
+
 **v0.1.2 development preview — save schema 38.** The supplied two-person salvage journey, physical freight and bounded resident/return controls are verified within their recorded scope; see [the orbital colony loop](orbital-colony-loop.md) and [verification status](verification-status.md). The complete fresh-colony endurance, delayed-resupply, care and final-pickup journey remains unfinished. Detailed propulsion and world generation are also incomplete.
 
 ## Supply the shuttle before launch

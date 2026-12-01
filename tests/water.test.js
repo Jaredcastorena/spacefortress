@@ -13,6 +13,9 @@ import { startRecording, exportRecording, observe } from '../src/telemetry.js';
 import { executeAction } from '../src/controls.js';
 import { depart } from './helpers/depart.js';
 import { vaporWaterExports } from './helpers/vapor-accounting.js';
+import { packagedAir, packagedIce, packagedIceHeat } from '../src/packaged-water.js';
+import { GAS_REFERENCE_KELVIN, parcelHeat } from '../src/gas-thermal.js';
+import { MELTING_KELVIN } from '../src/water-thermal.js';
 
 const check = s => deserialize(serialize(s));
 const resourceBalance=s=>{const totals=totalResources(s);totals.water+=vaporWaterExports(s);return totals;};
@@ -64,13 +67,13 @@ test('real extraction and hauling feed a processor before recovered water reache
 test('a processor waits for a full delivered batch and an adjacent operator',()=>{
   const {s,m,tile}=colony({hauling:false});m.input.ice=1;step(s,5);assert.match(m.status,/ice/);assert.equal(m.input.ice,1);assert.equal(m.progress,0);
   m.input.ice=2;for(const c of s.crew)setLabor(s,c.id,'production',false);step(s,5);assert.equal(m.progress,0);
-  const c=s.crew[6];setLabor(s,c.id,'production',true);until(s,()=>m.progress>0);assert.equal(distance([c.x,c.y],[tile.x,tile.y]),1);assert.deepEqual(m.batch,{ice:2});
+  const c=s.crew[6];setLabor(s,c.id,'production',true);until(s,()=>m.progress>0);assert.equal(distance([c.x,c.y],[tile.x,tile.y]),1);assert.equal(m.batch.ice,2);assert.ok(packagedIceHeat(m.batch)>packagedIceHeat({ice:2}));
   until(s,()=>m.completed===1);assert.equal(m.output.water,2);assert.equal(totalResources(s).ice,0);check(s);
 });
 
 test('power loss preserves frozen ingredients and progress while thirsty crops wait',()=>{
   const {s,site,depot,m}=colony();depot.stock.water=0;depot.stock.ice=2;syncResources(s);const baselineWater=resourceBalance(s).water;const farm=at(site,7,9);setMachineEnabled(s,'surface',7,9,true);setProductionOrder(s,'surface',7,9,'batches',1);setProductionOrder(s,'surface',12,10,'batches',1);
-  until(s,()=>m.progress>2);const progress=m.progress;setCableEnabled(s,'surface',12,10,false);step(s,15);assert.equal(m.progress,progress);assert.deepEqual(m.batch,{ice:2});assert.equal(farm.machine.completed,0);assert.match(farm.machine.status,/water/);
+  until(s,()=>m.progress>2);const progress=m.progress,batch=structuredClone(m.batch);setCableEnabled(s,'surface',12,10,false);step(s,15);assert.equal(m.progress,progress);assert.deepEqual(m.batch,batch);assert.equal(farm.machine.completed,0);assert.match(farm.machine.status,/water/);
   setCableEnabled(s,'surface',12,10,true);until(s,()=>farm.machine.completed===1);assert.equal(m.completed,1);assert.equal(totalResources(s).ice,0);closeWater(resourceBalance(s).water,baselineWater+1);
 });
 
@@ -78,7 +81,12 @@ test('ice output also supplies medicine, nutrient recycling and atmosphere produ
   for(const [building,input,output] of [['medlab',{food:1},{medicine:2}],['recycler',{waste:1},{fertilizer:.25}],['atmosphere',{}, {air:10}]]) {
     const {s,site,depot,m}=colony();depot.stock.water=0;depot.stock.ice=2;Object.assign(depot.stock,input);syncResources(s);
     const consumer=at(site,13,8);install(s,consumer,building);setProductionOrder(s,'surface',13,8,'batches',1);setProductionOrder(s,'surface',12,10,'batches',1);
-    until(s,()=>consumer.machine.completed===1);assert.equal(m.completed,1);assert.equal(totalResources(s).ice,0);assert.deepEqual(consumer.machine.output,output);assert.ok(totalResources(s).water>0);check(s);
+    until(s,()=>consumer.machine.completed===1);assert.equal(m.completed,1);assert.equal(totalResources(s).ice,0);
+    const expected = building === 'atmosphere'
+      ? packagedAir(output.air, parcelHeat(output.air, GAS_REFERENCE_KELVIN) + site.thermal.packagingOut - site.thermal.packagingIn)
+      : output;
+    assert.deepEqual(consumer.machine.output, expected);
+    assert.ok(totalResources(s).water>0);check(s);
   }
 });
 
@@ -88,7 +96,8 @@ test('depot rejection blocks mined ice until accepted without teleporting it to 
 });
 
 test('blocked water storage fills output, halts new batches and resumes after acceptance',()=>{
-  const {s,depot,m}=colony();delete depot.stock.water;depot.stock.ice=16;syncResources(s);setDepotAccepted(s,'surface',8,10,'water',false);
+  // Nearly thawed feedstock keeps this six-batch storage check bounded.
+  const {s,depot,m}=colony();delete depot.stock.water;Object.assign(depot.stock,packagedIce(16,16*(MELTING_KELVIN-2)));syncResources(s);setDepotAccepted(s,'surface',8,10,'water',false);
   until(s,()=>m.completed===6);step(s,8);assert.equal(m.output.water,12);assert.match(m.status,/Output full/);assert.equal(totalResources(s).ice,4);
   setDepotAccepted(s,'surface',8,10,'water',true);until(s,()=>m.completed===7);check(s);
 });
@@ -101,7 +110,9 @@ test('stock targets count promised water and pause/resume never duplicates a sta
 
 test('dismantling a processor releases unfinished ice and completed water once',()=>{
   const {s,tile,m}=colony({hauling:false});m.input={ice:4};m.output={water:2};until(s,()=>m.progress>2);setMachineEnabled(s,'surface',12,10,false);
+  const iceHeat=packagedIceHeat(m.input)+packagedIceHeat(m.batch);
   const before=resourceBalance(s),j=order(s,'surface',12,10,'remove').job;assert.ok(j);until(s,()=>!s.jobs.includes(j));assert.equal(tile.machine,undefined);assert.equal(totalResources(s).ice,before.ice);closeWater(resourceBalance(s).water,before.water);assert.equal(tile.drop.ice,4);check(s);
+  closeWater(packagedIceHeat(tile.drop),iceHeat);
 });
 
 test('comet ice is extracted, hauled into the hold, flown home and unloaded without becoming water',()=>{
@@ -141,6 +152,11 @@ test('agent extraction records action identity, output, reserve changes and depl
     until(s,()=>!s.jobs.some(j=>j.kind==='mine'),220,()=>{if(s.tick-windowStart>=4&&s.jobs.some(j=>j.kind==='mine'))captureWindow();});captureWindow();
   }
   const observation=observe(s);assert.equal(observation.entities['tile:surface:17:14'].deposit.remaining,0);assert.equal(observation.entities['site:surface'].waterSupply.unminedIce,initialIce-12);
+  for (const {event} of recorded.filter(r=>r.event?.id==='resource.extracted')) {
+    assert.ok(Number.isFinite(event.iceHeat) && event.iceHeat > 0);
+    assert.ok(event.iceKelvin > 0 && event.iceKelvin <= 273.15);
+    assert.deepEqual(Object.keys(event.output), ['ice']);
+  }
   assert.equal(recorded.filter(r=>r.event?.id==='resource.extracted').length,2);assert.equal(recorded.filter(r=>r.event?.id==='deposit.depleted').length,1);assert.ok(geology);assert.ok(agentOrder);check(s);
 });
 

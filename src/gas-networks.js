@@ -10,9 +10,10 @@ import { tileAt, positionOf } from './spatial.js';
 import { DIRECTIONS, neighbors, forwardNeighbors, step, opposite } from './geometry.js';
 import { GASES, emptyGas, gasAmount, mix, roomAt, refreshAtmosphere, GAS_PER_TILE } from './atmosphere.js';
 import { roomPressure } from './room-pressure.js';
-import { GAS_REFERENCE_KELVIN, gasLatentHeat, nodeKelvin, parcelHeat, roomStructureCapacity, exportRoomHeat, importRoomHeat } from './gas-thermal.js';
+import { GAS_REFERENCE_KELVIN, gasLatentHeat, nodeKelvin, roomStructureCapacity, exportRoomHeat, importRoomHeat } from './gas-thermal.js';
 import { KELVIN_ZERO } from './thermal-units.js';
-import { take } from './inventory.js';
+import { extract } from './inventory.js';
+import { packagedAirHeat } from './packaged-water.js';
 import { refreshPower } from './power.js';
 import { emitEvent, tileEntityId, roomEntityId } from './telemetry.js';
 import { airlockControlOwner, airlockTankMakeupAllowance } from './airlock-access.js';
@@ -223,8 +224,14 @@ export function updateGasNetworks(s){
   const grants=new Map(drives.map(t=>[t,claimPowerWork(s,site,t)]));
   for(const t of nodes)if(t.building==='gasTank'){
    const n=t.machine.enabled&&t.hp>0&&!t.fire?Math.min(GAS_NETWORK.load,t.machine.input.air||0,free(t),airlockTankMakeupAllowance(site,t)):0;
-   if(n>1e-9){take(t.machine.input,{air:n});const gas=mix(n),heat=parcelHeat(n,GAS_REFERENCE_KELVIN);plus(t.gasStore.gas,gas);t.gasStore.heat+=heat;site.thermal.gasLoaded+=heat;plus(site.gasNetwork.loaded,gas);emitGas(s,site,'gas.loaded',{entity:id(site,t),from:'machine.input',to:'gasStore',amount:n,gas,smoke:0,heat});}
-   t.machine.status=!t.machine.enabled?'Refill paused':t.hp<=0?'Needs repair':t.fire?'Fire at tank':free(t)<=1e-9?'Gas tank full':n?'Loading delivered breathing mix':Object.hasOwn(t,'airlockOwner')&&airlockTankMakeupAllowance(site,t)<=1e-9?'Airlock recovery capacity reserved':'Awaiting breathing mix';
+   const packet=n>1e-9?extract(t.machine.input,{air:n}):null;
+   if(packet){
+    const gas=mix(packet.air),heat=packagedAirHeat(packet);
+    plus(t.gasStore.gas,gas);t.gasStore.heat+=heat;
+    plus(site.gasNetwork.loaded,gas);site.thermal.gasLoaded+=heat;
+    emitGas(s,site,'gas.loaded',{entity:id(site,t),from:'machine.input',to:'gasStore',amount:packet.air,gas,smoke:0,heat});
+   }
+   t.machine.status=!t.machine.enabled?'Refill paused':t.hp<=0?'Needs repair':t.fire?'Fire at tank':free(t)<=1e-9?'Gas tank full':packet?'Loading delivered breathing mix':Object.hasOwn(t,'airlockOwner')&&airlockTankMakeupAllowance(site,t)<=1e-9?'Airlock recovery capacity reserved':'Awaiting breathing mix';
   }
   const ordered=s.tick%2?nodes:[...nodes].reverse();
   // Flow and diffusion remain per edge; each of the six-sided graph's edges is visited once.
@@ -256,7 +263,8 @@ export function updateGasNetworks(s){
     settleGasWork(s,site,t,allocated,plan?.work||0,workDetails(room?roomId(site,room):null,id(site,t),plan,blocked));
    }
   }
-  closePowerWork(s,site);
+  // The staffed processor claims its share when crew act later in this tick.
+  closePowerWork(s,site,'iceProcessor');
   refreshAtmosphere(site);
  }
 }

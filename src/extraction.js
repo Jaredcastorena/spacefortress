@@ -1,3 +1,7 @@
+import { temperatureAt } from './thermal.js';
+import { KELVIN_ZERO } from './thermal-units.js';
+import { ICE_HEAT_CAPACITY, MELTING_KELVIN, WATER_LATENT_HEAT } from './water-thermal.js';
+import { packagedIce } from './packaged-water.js';
 import { settlementSite } from './region.js';
 // Finite terrain reserves are separate from extracted, haulable inventory.
 // This module only changes the source; callers own work, piles and events.
@@ -7,7 +11,7 @@ export const IMPACT_ORE_CAPACITY = 12;
 export const IMPACT_ORE_AMOUNT = 3;
 export const iceAvailable = tile => !!tile&&!tile.building&&tile.deposit?.resource==='ice'&&tile.deposit.remaining>0;
 export const reserveBlocksBuilding=(tile,building)=>tile?.deposit?.remaining>0&&!['cable','gasPipe','waterPipe'].includes(building);
-export function extractionStatus(tile) {
+function planExtraction(tile) {
   if(!tile||tile.terrain==='void')return null;
   const reserve=tile.deposit;
   if(reserve?.remaining>0&&(reserve.resource==='ore'||iceAvailable(tile))){
@@ -19,8 +23,21 @@ export function extractionStatus(tile) {
   if(!tile.building&&['rock','ore'].includes(tile.terrain))return {source:'terrain',kind:tile.terrain,work:7,output:{ore:tile.terrain==='ore'?5:2}};
   return null;
 }
-export function extractTile(tile) {
-  const result=extractionStatus(tile);if(!result)return null;
+export function extractionStatus(tile, site) {
+  const result = planExtraction(tile);
+  if (site && result?.output.ice) {
+    // An exposed seam yields solid ice even when the surrounding tile is warm.
+    const ambient = temperatureAt(site, tile.x, tile.y, tile.z ?? 0) + KELVIN_ZERO;
+    result.iceKelvin = Math.max(0, Math.min(MELTING_KELVIN, ambient));
+    const specificHeat = result.iceKelvin === MELTING_KELVIN
+      ? MELTING_KELVIN - WATER_LATENT_HEAT : result.iceKelvin * ICE_HEAT_CAPACITY;
+    result.iceHeat = result.output.ice * specificHeat;
+  }
+  return result;
+}
+export function extractTile(tile, site) {
+  const result=extractionStatus(tile, site);if(!result)return null;
+  if (result.iceHeat !== undefined) Object.assign(result.output, packagedIce(result.output.ice, result.iceHeat));
   if(result.source==='deposit'){tile.deposit.remaining-=result.output[result.kind];result.remaining=tile.deposit.remaining;}
   else if(result.source==='building')tile.building=null;
   else tile.terrain='ground';

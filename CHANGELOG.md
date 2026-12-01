@@ -1,6 +1,65 @@
 # Changelog
 
-SPACEFORTRESS is an early playable colony simulator. Release entries describe completed changes within their stated scope.
+SPACEFORTRESS is an early playable colony simulator. Release entries describe completed changes within their stated scope; historical notes retain the verification limits of their original checkpoints.
+
+## v0.1.15 — 2026-12-01
+
+Combines checkpoints 83–102 since v0.1.14: physical cargo heat, merchant trade and exports, direct travel and a persistent chronicle, remote supply orders, production and crew policies, depot sorting and holds, and exact item movement and reclamation.
+
+### Physical items and storage
+
+- Move one chosen physical tool or keepsake from public stock to a selected same-site cell, including installed upper floors. Native crew hauling preserves its identity and ownership; arrival enables its pickup hold. Cancellation preserves the actual source, staged or carried goods. Save101/observation35 add strict relocation jobs, shared `item.relocate` controls and typed lifecycle events. Genuine schema100 continuation and a bounded ordinary paid-colony lifecycle are covered. [Move and hold](docs/item-relocation.md), [verification](docs/verification-status.md).
+
+- Select one exact alloy or composite tool for a single workshop reclamation batch. The pending order requests that identity without exclusively reserving public stock, so it waits if another consumer takes the item. Native hauling, source policies and start conditions apply. Cancelling pending demand preserves owned input or cargo; once committed, the batch retains the actual tool and recipe through future-order changes and consumes it once. Save102/observation36 add strict optional selection, shared `item.reclaim` and `production.reclaim_cancel` controls, owner/stage observations and named transitions. Genuine schema101 continuation and a bounded ordinary paid-colony lifecycle are covered. [Exact-tool reclamation](docs/item-reclamation.md), [verification](docs/verification-status.md).
+
+- Save100/observation34 add an optional pickup hold to each physical tool or keepsake. Public-source selectors and pickup rechecks use actual identities across hauling, construction, salvage and personal collection. Already carried, equipped, paid and delivered supplies continue; released or spilled items retain their flag. Existing collapsed lists expose the shared `item.hold` action and typed observations. [Rules](docs/item-holds.md), [verification](docs/verification-status.md).
+
+- Save99/observation33 add two workshop recipes that permanently consume one supplied tool of the selected material. Alloy tools return one alloy; composite tools return one alloy and one component. Actual item selection, source holds, supply routes, committed ownership and finite output delivery share existing production rules. Batch and continuous orders are supported; stock targets are rejected. A typed `tool.reclaimed` event records the original identity and recovery. Genuine schema98 continuation is covered. [Rules](docs/tool-reclamation.md), [verification](docs/verification-status.md).
+
+- Save98/observation32 add optional resource holds per depot. Shared availability, direct expenses, hauling, personal meals, suit refill and equipment pickup enforce the same source rule. Applying a hold releases uncollected promises while preserving supplies already owned by paid jobs, carriers and machines; deliveries and refunds remain legal. The collapsed inspector shares controls with local agents. Genuine schema97 food and item rules migrate with exact continuation. [Rules](docs/depot-holds.md), [verification](docs/verification-status.md).
+
+- Save97/observation31 add optional raw/prepared, ingredient/recipe, meal-quality and freshness delivery rules. Hauling and reservation queries select the same actual aging portions; personal meals cannot consume portions promised by a selective claim. Existing food remains usable, while rejected portions can move to an accepting depot and carried meals retain native rerouting. The collapsed inspector shares its Apply/Clear actions with local agents. Strict original-save validation and genuine schema96 continuation are covered. [Rules](docs/depot-food-filters.md), [verification](docs/verification-status.md).
+
+- Sort depot deliveries by tool kind, material, quality and wear, or keepsake style and quality. Haulers select actual matching identities, recheck changed claims and preserve carried goods through native rerouting. Existing stock and reserved work remain usable. Save96/observation30 add strict optional rules and typed diagnostics. [Depot item sorting](docs/depot-item-filters.md)
+
+### Production and crew
+
+- Mark preferred or avoided crew routes in existing areas. Weighted choices retain physical walking, finite cargo, airlock permissions and return-time estimates; autonomous animals keep their native routing. Save95/observation29 preserve optional traffic fields and expose typed actions and per-cell diagnostics. [Traffic preferences](docs/crew-areas.md#traffic-preferences)
+
+- Designate named hex work areas and shelter cells in the Crew drawer. Assign routine work destinations without fencing off supply routes or survival needs. Shelter calls walk crew to currently safe cells, preserve priority care/travel and set ordinary cargo down with its real ownership. Save94/observation28 retain optional assignments, strict references and typed transitions. [Crew areas](docs/crew-areas.md)
+
+- Add resource thresholds to staffed work orders in a collapsed Start conditions panel. Every rule must pass before new input demand or batch commitment; carried deliveries and paid batches continue. Counts follow physical supplies across storage, hauling and waiting inputs. Save93/observation27 retain strict optional rules and structured admission records. [Conditions](docs/production-conditions.md)
+
+- Choose workshop input depots or dock stores and output depots in a collapsed Supply routes panel. Empty selections hold new pickups; changing links releases affected uncollected claims while carried deliveries continue. Save92/observation26 preserve explicit floor addresses, missing stores and structured events. [Supply routes](docs/production-links.md)
+
+### Trade, travel and remote supplies
+
+- Configure standing supply targets, selected crews, home reserves and assessment intervals for known remote sites. Orders share the shuttle, preserve current trips when paused or removed, and disable themselves after interrupted trips. Automatic dispatch waits for reachable departure supplies. Save91/observation25 add policy state and stock previews; the native two-completed-trip acceptance remains open. [Standing supplies](docs/standing-supplies.md)
+
+- Order a finite supply delivery to an existing remote dock and have the selected crew return home through normal loading, paid preparation, travel and unloading. Progress survives saves; interruptions preserve physical cargo and manual control. Save90 and observation24 add strict order state and typed transitions. [Supply runs](docs/supply-runs.md)
+
+- Export provisions, ore and ice through ordinary payment hauling and exchange work. New merchants bring a finite alloy payout reserve; food keeps aging until delivery, and receipts preserve its composition or exported ice heat. Save89/observation23 retain older visitors without adding cargo. [Trading](docs/trade.md)
+
+- Keep a persistent world chronicle in the Log drawer. Filter linked discoveries, arrivals, first settlements, recruitment, recognized deaths and trade. Save88/observation22 retain 256 recent entries plus durable totals, first visits and death identities, independently of optional training recording. Older colonies acquire no invented past. [World chronicle](docs/world-chronicle.md)
+
+- Travel directly between known remote sites with selected passengers, physical boarding and finite onboard supplies. Keep a home-return reserve, preserve freight and settlements, cancel pending boarding or recall mid-flight. Save87 and observation21 add route state, destination readiness and typed travel records. [Direct travel](docs/direct-travel.md)
+
+- Contact a Tether Exchange merchant, reserve alloy payment, and have crew complete an exchange at the home pad. Visitors carry finite components and power cells. Successful deliveries improve future prices and persist in faction history. A collapsed Trading panel shows offers, pending work and the visit window. [Trading](docs/trade.md)
+
+### Cargo heat
+
+- Breathing mix carries its temperature from the atmosphere processor through storage, freight and life support. Suit oxygen keeps the heat it received during refill. Releasing it into a room uses that temperature when predicting pressure. Inspect cargo or open a crew member’s Emergency oxygen panel to see its temperature. [Gas heat](docs/gas-heat.md#packaged-breathing-mix-and-suit-oxygen)
+
+- Mined ice now starts at the local extraction temperature and retains its heat in storage and freight. The ice processor uses paid electricity to warm and melt its batch before delivering liquid water at 0 °C. Interrupted batches keep their heat. Save84 and observation/recording18 include ice temperatures, phase and processing energy. [Ice and water supply](docs/water-supply.md)
+
+- Packaged water retains its energy through bilge recovery, plumbing deliveries, hauling, storage, freight and unpacking. Cold or mixed-phase packets keep their share of the ice when split. Physical inventory inspectors show the water temperature and phase.
+- Colony save schema 83 preserves valid older colonies with ordinary packaged stock at 20 °C. Observation/recording 17 exposes energy by physical inventory and records the energy carried by water shipments. [Water heat](docs/water-heat.md)
+
+### Compatibility and verification
+
+The release uses colony save schema **102**, region **3** and observation/recording **36**; the independent elements laboratory remains schema **3**. Migrations preserve existing valid hex worlds, physical supplies and item identities. Gameplay actions remain shared between the player interface and local agents, with structured observations and named events; optional recordings stay local and do not alter simulation state.
+
+Focused checks, genuine older-save continuations, paused interface reviews and bounded supplied journeys cover their stated increments. Standing supplies have one verified automatic trip; two completed automatic trips, full stock-target fulfillment and sustained habitation remain open. These results do not establish full-game completion. Release CI and deployment results are recorded separately in the [release record](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.15); see [verification scopes](docs/verification-status.md) for preserved limits.
 
 ## v0.1.14 — 2026-11-17
 
@@ -12,6 +71,9 @@ SPACEFORTRESS is an early playable colony simulator. Release entries describe co
 
 - Add finite water heat to floor liquid, pipes and reservoirs, conservative parcel transfers and bounded room/exterior exchange. Water inspectors show temperature; recorded transfers include carried heat.
 - Colony save79 migrates previously untracked water to an explicit baseline while preserving existing physical state and room temperatures. Observation/recording13 adds water thermal diagnostics. Freezing and vapor follow in save80/81; packaged water temperatures remain unfinished.
+
+<details>
+<summary>v0.1.13 — 2026-10-31</summary>
 
 ## v0.1.13 — 2026-10-31
 
@@ -37,6 +99,11 @@ This release combines the updates since v0.1.12. The colony format is schema78, 
 
 Verification covers focused mechanics, migrations, finite custody, saved continuation, browser storage and bounded supplied journeys. It does not establish the complete fresh-colony satellite-acquisition chain or sustained habitation. At that release, direct remote travel, inter-site animal transport, broader discovery/history, water temperature and phases, compression work and packaged-cargo thermal histories remained unfinished; v0.1.14 supersedes those water and compression limits. No new runtime dependency is required.
 
+</details>
+
+<details>
+<summary>v0.1.12 — 2026-10-29</summary>
+
 ## v0.1.12 — 2026-10-29
 
 - Generate three planets and eight physical sites in new colonies. Group frontier landings and derelicts under stable planet identities, with finite resources, distinct hazards and canonical home-origin routes.
@@ -49,6 +116,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Distinguish tool family and material in production stock forecasts; committed repairs count the actual preserved item instead of the selected future recipe.
 - Add schema67 with genuine schema66 migration and rejection of premature engineering-item or recipe ownership in older saves. No new resources or dependencies.
 
+</details>
+
+<details>
+<summary>v0.1.11 — 2026-10-29</summary>
+
 ## v0.1.11 — 2026-10-29
 
 - Add shared alloy/composite definitions for existing tools and paid habitat floor, hull wall and pressure door construction. Preserve independent floor and structure materials through construction, repair and dismantling.
@@ -56,6 +128,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Add a collapsed material selector, updated costs, composite map colors, layer inspection and material-aware repair supplies. Player and agent commands share optional material selection and typed installation/removal events.
 - Add save schema66 with strict material ownership and paid-job validation. Migrate prior valid hex saves without granting resources; implicit alloy preserves existing parts and tool behavior.
 - Cover native paid construction, delivery, cancellation, repairs, removal, upper-floor work, heat conservation and genuine schema65 migration. General equipment materials and floor collapse remain unfinished.
+
+</details>
+
+<details>
+<summary>v0.1.10 — 2026-10-29</summary>
 
 ## v0.1.10 — 2026-10-29
 
@@ -69,6 +146,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Resolve wreck-debris shelter and docked-shuttle protection by full position; an upper room can shelter crew above empty space, while a terminal below cannot grant upstairs immunity.
 - Add actual-floor targets to crew/animal fire exposure events and correct wreck-debris event targets. These hazard fixes retain observation9; the region additions advance saves to schema65.
 
+</details>
+
+<details>
+<summary>v0.1.9 — 2026-10-29</summary>
+
 ## v0.1.9 — 2026-10-29
 
 - Add a supplied tool workshop with alloy/composite mining tools and repair recipes. Material and quality affect mining speed; condition wears only during actual work, and broken tools retain baseline hand mining.
@@ -81,6 +163,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Spread mature fires through open or damaged stair hatches to nearby combustible fittings. Preserve oxygen/wetness checks, horizontal priority, one ignition per interval and next-tick burning. Intact closed hatches and solid ceilings contain flames.
 - Label cross-floor ignitions with `cause: stair_spread`, the parent fire and connection ID. Explain hatch containment in the existing stair and fire inspectors; save schema63 and observation9 remain unchanged.
 
+</details>
+
+<details>
+<summary>v0.1.8 — 2026-10-29</summary>
+
 ## v0.1.8 — 2026-10-29
 
 - Add recoverable impact ore: three units per strike, a twelve-unit reserve cap, explicit loose overflow and loss in empty space. Preserve ice reserves and the structure beneath recovered debris.
@@ -91,6 +178,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Let beds absorb finite floor water and return retained moisture when destroyed or dismantled. Sunberries respect overhead terrain/structures through the shared solar exposure model.
 - Make plant controls and crop rendering follow the selected floor. Save schema62 preserves genuine schema61 gathering; older schemas reject newly supported planters and upper plant jobs.
 
+</details>
+
+<details>
+<summary>v0.1.7 — 2026-10-28</summary>
+
 ## v0.1.7 — 2026-10-28
 
 - Enable paid upper-floor airlock controllers and floor-aware configuration, requests, pause/resume, cancellation, release and unbinding. Preserve ground defaults and stable ground IDs.
@@ -99,6 +191,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Enable manual and automatic upper-floor fire suppression with two delivered water, and automatic repair/service with one delivered alloy. Preserve stair routing, engineering duties, cancellation custody and exact-floor events.
 - Identify the actual floor in fire inspection and damage/service messages.
 - Save schema61 migrates validated hex schemas40–60. Genuine schema59 airlock and schema60 fire fixtures preserve physical state; older schemas cannot claim the new job types.
+
+</details>
+
+<details>
+<summary>v0.1.6 — 2026-10-28</summary>
 
 ## v0.1.6 — 2026-10-28
 
@@ -109,6 +206,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Allow animals and handler escorts to use stairs and upper-floor pastures. Preserve floor ownership through supplied care, collection, medicine, slaughter, carcass processing and disposal.
 - Admit births on clear constructed floors and prevent stair dismantling from stranding upstairs animals.
 - Add floor arguments and labels to animal assignment, escort and butchery controls. Save schema58 migrates genuine schema57 without changing existing physical state.
+
+</details>
+
+<details>
+<summary>v0.1.5 — 2026-10-27</summary>
 
 ## v0.1.5 — 2026-10-27
 
@@ -184,6 +286,11 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 - Production stock targets include goods physically unloaded at a dock, including crop kinds and matching prepared recipes. Machines stop requesting input when delivered stock meets the target and resume after it is used.
 - Save schema 46 and dependencies are unchanged. The earlier trap-correction JavaScript gate passed all 116 test files; six focused trap checks passed. The actual tick-1942 colony save reopens exactly. See [verification status](docs/verification-status.md) for scope, historical tooling checks and unfinished ordinary journeys.
 
+</details>
+
+<details>
+<summary>v0.1.4 — 2026-10-09</summary>
+
 ## v0.1.4 — 2026-10-09
 
 Air diagnostics and paused-import patch release; save schema 46 and gas behavior are unchanged. See [release readiness](docs/release-readiness.md) for local evidence and the [v0.1.4 release record](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.4) for the final source commit, CI/Pages and hosted verification.
@@ -195,6 +302,11 @@ Air diagnostics and paused-import patch release; save schema 46 and gas behavior
 - The shared diagnostic core passed 25 focused checks. One full local Node run passed 1,282 checks with zero failures and one intentional skip. A later presentation-only change made the breathing warning span the inspector width; all seven affected panel checks passed. Browser review confirmed the paused tick-144 import and readable low-oxygen explanation.
 - A separate finite recovery stopped at its tick-384 budget after a paid processor produced ten air; no breathable tick had occurred. The reviewed continuation ran 384→460 in 76 ticks/three commands, producing 40 air from four water and reaching 12 consecutive breathable ticks. Everyone stayed healthy, three reloads were exact and the processor paused with its next committed batch intact.
 - The endpoint has exactly the required 56 oxygen units and suit reserves of 76.79–78.49%. Earlier tick-144 and tick-384 stops remain preserved. Durable air reserves, sustained exterior work, paid airlock commissioning and the full ordinary livestock/kitchen journey remain unverified.
+
+</details>
+
+<details>
+<summary>v0.1.3 — 2026-10-08</summary>
 
 ## v0.1.3 — 2026-10-08
 
@@ -238,6 +350,11 @@ Collects seventeen accumulated development commits and the new butchery incremen
 - Historical hex regression coverage: 1,057 Node checks passed, zero failed, one intentional skip. The prior 26 Python passes remain applicable to unchanged tooling. Local Chrome verification covers rendering, picking, a build preview, gas overlays and narrow-screen inspector focus. A held-pointer form submission across a real refresh dispatched exactly once. Paid airlock construction/parcel acceptance remains incomplete.
 - Ordinary hex-colony acceptance now includes paid air production, supplied exterior construction, waste containment and complete medical and finite-supply recovery. All seven founders recovered, and construction materials were replenished through real mining and manufacturing. A paid scrubber repair and battery-charging schedule completed stalled air production without resetting its existing materials or progress. One supplied exterior trip restored two damaged solar arrays while preserving the enclosure materials. Enclosure, commissioning and parcel acceptance remain unfinished; detailed evidence and night-power limits are in the verification record.
 
+</details>
+
+<details>
+<summary>v0.1.2 — 2026-09-30</summary>
+
 ## v0.1.2 — 2026-09-30
 
 ### Freight and wreck settlement preview
@@ -252,6 +369,11 @@ Save schema38 adds the experimental outpost controls below. The user requested p
 - New actions and short-lived transfers have named records for local player/agent use. Schema 37 migration adds no resources or changes to crew or RNG state.
 
 Current source verification:959 Node checks,958 pass, zero failures and one intentional historical skip; Python15/15 and JavaScript163/163. Real freight and bounded named-resident controls pass default/narrow browser checks. A complete current-source ordinary outpost journey is not yet accepted. Night power and gas reserves are real limits; automatic pressure-cycling airlocks remain proposed.
+
+</details>
+
+<details>
+<summary>v0.1.1 — 2026-09-29</summary>
 
 ## v0.1.1 — 2026-09-29
 
@@ -280,6 +402,11 @@ These are foundations for later outpost gameplay. This release does **not** add 
 - Export a JSON backup before upgrading. Hosted play and a local server use different browser origins and therefore separate saves; changing the local host or port also changes the origin. Use the game's JSON export/import to move a colony between them. There is no cloud-save synchronization.
 - No runtime dependencies were added. The local preview uses Python's standard library; the game uses local JavaScript, Canvas and CSS. See the [README](README.md) for play and setup instructions.
 
+</details>
+
+<details>
+<summary>v0.1.0 — 2026-09-23</summary>
+
 ## v0.1.0 — 2026-09-23
 
 - First public MIT-licensed source release, with local browser play and a separate elements laboratory.
@@ -287,3 +414,5 @@ These are foundations for later outpost gameplay. This release does **not** add 
 - Added local JSON save import/export, optional local simulation recordings, contribution guidance and automated tests.
 
 The initial release used save schema 36. Staffed outposts, connected local levels and generated worlds were not playable features.
+
+</details>

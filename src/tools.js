@@ -1,10 +1,15 @@
 import {crewPathToPosition} from './navigation.js';
 import {advanceCrewRoutePositions,cancelCrewTraversal} from './crew-traversal.js';
-import {TOOL_MATERIALS,TOOL_KINDS,isTool,toolSupports} from './tool-data.js';
+import {TOOL_MATERIALS,TOOL_KINDS,isTool,toolSupports,toolRecipeAcceptsItem} from './tool-data.js';
 import {add,extract,spill,quantity} from './inventory.js';
 import {outgoingInventory} from './inventory-reservations.js';
+import {depotWithdrawalAllowed} from './depot-holds.js';
+import {itemWithdrawalAllowed} from './item-holds.js';
+import {cancelHeldItemPickup} from './item-hold-actions.js';
+import {cancelHeldDepotPickup} from './storage.js';
 import {tileAt,positionOf} from './spatial.js';
 import {emitEvent,tileEntityId} from './telemetry.js';
+import {validItemLots} from './item-lots.js';
 
 export const equippedTool=c=>c?.possessions?.inventory?._items?.find(i=>isTool(i))||null;
 export function toolStatus(c,workKind=null){
@@ -13,8 +18,15 @@ export function toolStatus(c,workKind=null){
  return {equipped:true,item:item.id,kind:item.kind,appliesTo:[...TOOL_KINDS[item.kind].jobs],...(workKind===null?{}:{workKind,applicable:toolSupports(item,workKind)}),material:item.material,condition:item.condition,broken:item.condition<=0,multiplier:item.condition>0&&(workKind===null||toolSupports(item,workKind))?1+(material.speed-1)*(1+.1*(item.quality-1)):1,wearPerWork:material.wear};
 }
 export function finishToolBatch(s,c,recipe,batch){
+ if(recipe.reclaim){
+  const original=batch._items?.[0];
+  if(!validItemLots(batch,true)||batch.tools!==1||quantity(batch)!==1||batch._items?.length!==1||!toolRecipeAcceptsItem(recipe,original))throw new Error('Reclamation requires one physical tool of the selected material.');
+  const output={...recipe.output};
+  emitEvent(s,'tool.reclaimed',{entity:original.id,actor:c.id,recipe:recipe.id,item:{...original},output:{...output}});
+  return output;
+ }
  if(recipe.repair){
-  const original=batch._items?.find(i=>isTool(i)&&i.condition<100);
+  const original=batch._items?.find(i=>toolRecipeAcceptsItem(recipe,i));
   if(!original)throw new Error('Repair requires a physical worn tool.');
   const item={...original,condition:100};
   emitEvent(s,'tool.repaired',{entity:item.id,actor:c.id,kind:item.kind,previous:original.condition,condition:100,materials:{alloy:recipe.input.alloy}});
@@ -40,6 +52,8 @@ export function equipTool(s,id,source,itemId){
  if(c.job||c.carry||c.rescue||c.airlockTraversal||c.intent&&!['leisure'].includes(c.intent.type))return {ok:false,code:'crew_busy',message:'Finish or cancel current work before collecting a tool.'};
  const site=s.sites[c.site],t=site.tiles.find(t=>sourceAt(t,source)?._items?.some(i=>i.id===itemId&&isTool(i)));
  if(!t)return {ok:false,code:'tool_not_here',message:'Choose a tool in this crew member’s local settlement.'};
+ if(!itemWithdrawalAllowed(sourceAt(t,source)._items.find(item=>item.id===itemId)))return {ok:false,code:'item_pickup_held',message:'This tool is held from pickup. Release its pickup hold before equipping it.'};
+ if(!depotWithdrawalAllowed(t,source,'tools'))return {ok:false,code:'depot_resource_held',message:'This depot is holding its tools. Release the supply hold before equipping one.'};
  if(outgoingInventory(s,c.site,positionOf(t),source,'tools',c)>0||s.crew.some(o=>o!==c&&o.intent?.type==='equipTool'&&o.intent.item===itemId))return {ok:false,code:'tool_reserved',message:'This tool is already promised to another worker.'};
  if(crewPathToPosition(s,site,c,[positionOf(t)])===null)return {ok:false,code:'tool_unreachable',message:'No route to this tool. Check doors and stair hatches.'};
  if(c.intent?.keepsake)emitEvent(s,'item.pickup.cancelled',{entity:c.intent.keepsake.id,actor:c.id,reason:'equipment_request'});
@@ -48,10 +62,13 @@ export function equipTool(s,id,source,itemId){
 }
 export function advanceToolPickup(s,c){
  const intent=c.intent;if(intent?.type!=='equipTool')return false;
+ if(cancelHeldItemPickup(s,c))return true;
  const site=s.sites[c.site],t=tileAt(site,intent.target),inventory=sourceAt(t,intent.source),item=inventory?._items?.find(i=>i.id===intent.item&&isTool(i));
+ if(!depotWithdrawalAllowed(t,intent.source,'tools')){cancelHeldDepotPickup(s,c);return true;}
  const route=item&&!equippedTool(c)&&!c.carry?crewPathToPosition(s,site,c,[intent.target]):null;
  if(!item||route===null||outgoingInventory(s,c.site,intent.target,intent.source,'tools',c)>0){clearToolPickup(s,c,'unavailable');return true;}
  if(route.length){advanceCrewRoutePositions(s,c,site,[intent.target]);c.activity=`Collecting ${TOOL_KINDS[item.kind].name}`;return true;}
+ if(!itemWithdrawalAllowed(item))return true;
  const moved=extract(inventory,{tools:1,_items:[item]});if(!moved){clearToolPickup(s,c,'unavailable');return true;}
  add(c.possessions.inventory,moved);if(intent.source==='drop'&&!quantity(t.drop))t.drop=null;
  emitEvent(s,'tool.equipped',{entity:item.id,actor:c.id,source:tileEntityId(c.site,t.x,t.y,t.z),slot:intent.source});c.intent=null;c.activity=`Equipped ${TOOL_KINDS[item.kind].name}`;return true;

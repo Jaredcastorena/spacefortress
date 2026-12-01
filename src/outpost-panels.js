@@ -1,10 +1,12 @@
 import { siteDefinition, outpostSiteIds } from './region.js';
 import { BUILDINGS, RESOURCES, RECIPES } from './data.js';
-import { inventoryText } from './industry-panels.js';
+import { inventoryText, physicalInventoryText } from './industry-panels.js';
 import { quantity } from './inventory.js';
 import { freightStatus } from './freight.js';
 import { residentIds, residentSite, shuttlePresence } from './outposts.js';
 import { outpostReadiness } from './outpost-readiness.js';
+import { supplyRunDetails } from './supply-run-panels.js';
+import { supplyPolicyDetails } from './supply-policy-panels.js';
 
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const amount = value => Number(value || 0).toFixed(1).replace(/\.0$/, '');
@@ -44,20 +46,22 @@ export function freightDetails(s, siteId, drafts = {}) {
   const imports = inventory(s.sites[siteId], 'imports'), stock = localDepotStock(s, siteId);
   const waiting = job ? job.sources.reduce((sum, source) => sum + quantity(source.items), 0) : 0;
   const carried = job ? Math.max(0, quantity(job.cost) - waiting - quantity(job.materials) - (job.missingFood || 0)) : 0;
-  return `<details data-panel-key="freight-${siteId}" class="outpost-section"><summary>Freight & local supplies</summary>
+  return `<details data-panel-key="freight-${siteId}" class="outpost-section"><summary data-supply-focus="freight-summary">Freight & local supplies</summary>
     <dl><dt>Shuttle location</dt><dd>${esc(siteDefinition(s, presence.location)?.name || 'In transit')}${presence.present ? ' · present' : ''}</dd>
-    <dt>Freight aboard</dt><dd data-freight-onboard>${esc(inventoryText(s.shuttle.freight))}</dd>
-    <dt>Salvage aboard</dt><dd>${esc(inventoryText(s.mission?.cargo))}</dd>
+    <dt>Freight aboard</dt><dd data-freight-onboard>${esc(physicalInventoryText(s.shuttle.freight))}</dd>
+    <dt>Salvage aboard</dt><dd>${esc(physicalInventoryText(s.mission?.cargo))}</dd>
     <dt>Hold available</dt><dd>${amount(status.free)} / ${amount(status.capacity)} units</dd>
     <dt>Salvage pickup claims</dt><dd>${amount(status.claimed)} units</dd><dt>Freight reserved</dt><dd>${amount(status.reserved)} units</dd>
     ${siteId !== 'surface' ? `<dt>Unloaded at docks</dt><dd data-dock-imports>${esc(inventoryText(imports))}</dd>` : ''}
     <dt>${esc(siteDefinition(s, siteId).name)} depots</dt><dd data-local-stock>${esc(inventoryText(stock))}</dd></dl>
     <p class="crew-hint">Onboard freight is unavailable to local construction and machines until a crew member unloads it. Service fuel and breathing stores are separate. Loose piles and reserved materials are shown at their tiles.</p>
     ${freightReason(status) ? `<p data-freight-blocked>${esc(freightReason(status))}</p>` : ''}
-    ${job ? `<div data-freight-job="${esc(job.id)}"><strong>${job.kind === 'loadCargo' ? 'Loading freight' : 'Unloading freight'}</strong><p>${esc(job.blockedReason || 'Crew collect, carry and finish this terminal job.')}</p><dl><dt>Awaiting pickup</dt><dd>${amount(waiting)} units</dd><dt>Carried</dt><dd>${amount(carried)} units</dd><dt>Staged at terminal</dt><dd>${esc(inventoryText(job.materials))}</dd></dl><button data-action="cancel" data-job="${esc(job.id)}">Cancel freight job</button><p class="crew-hint">Cancellation preserves goods at their physical owners; carried or staged supplies may remain here.</p></div>` : ''}
+    ${job ? `<div data-freight-job="${esc(job.id)}"><strong>${job.kind === 'loadCargo' ? 'Loading freight' : 'Unloading freight'}</strong><p>${esc(job.blockedReason || 'Crew collect, carry and finish this terminal job.')}</p><dl><dt>Awaiting pickup</dt><dd>${amount(waiting)} units</dd><dt>Carried</dt><dd>${amount(carried)} units</dd><dt>Staged at terminal</dt><dd>${esc(physicalInventoryText(job.materials))}</dd></dl><button data-action="cancel" data-job="${esc(job.id)}">Cancel freight job</button><p class="crew-hint">Cancellation preserves goods at their physical owners; carried or staged supplies may remain here.</p></div>` : ''}
     ${siteId === 'surface' ? manifestEditor(siteId, 'load', drafts.load, enabled) : ''}
     <button data-action="freight-unload-all" data-site="${siteId}" ${!enabled || !quantity(s.shuttle.freight) ? 'disabled' : ''}>Unload all freight here</button>
     ${manifestEditor(siteId, 'unload', drafts.unload, enabled)}
+    ${supplyRunDetails(s, siteId, drafts.supply)}
+    ${supplyPolicyDetails(s, siteId, drafts.policy)}
   </details>`;
 }
 

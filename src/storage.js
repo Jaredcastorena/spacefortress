@@ -1,9 +1,15 @@
 import { tileAt, tileEntityId } from './spatial.js';
 import { roomAcceptsResource } from './rooms.js';
 import { RESOURCES } from './data.js';
-import { quantity, resourceEntries } from './inventory.js';
+import { quantity, resourceEntries, extract } from './inventory.js';
 import { incomingInventory, sameInventoryLocation } from './inventory-reservations.js';
 import { emitEvent } from './telemetry.js';
+import { itemResource, validItemLots } from './item-lots.js';
+import { validDepotItemFilter, normalizeDepotItemFilter, depotItemAllowed } from './depot-item-filters.js';
+import { validDepotFoodFilter, normalizeDepotFoodFilter, foodLotAllowed } from './food-filter-rules.js';
+import { depotFoodHaulSelector } from './depot-food-filters.js';
+import { foodLots, validFoodLots } from './food-lots.js';
+import { normalizeDepotWithdrawalHolds, depotWithdrawalAllowed } from './depot-holds.js';
 
 export const DEPOT_CAPACITY = 320;
 // Named schema47 material-source/legacy-tile boundary. Missing z means zero.
@@ -33,8 +39,109 @@ export function depotResourceUsage(s, siteId, t, resource, exclude = null) {
   return { stored, reserved, incoming, used, limit, free };
 }
 export const acceptsResource = (t, r, site = null) => t.building === 'stockpile' && t.storage?.accepted.includes(r) && roomAcceptsResource(site, t, r);
+function acceptsItemProperties(t, items) {
+  if (['tools', 'keepsakes'].some(resource => t.storage?.itemFilters?.[resource] !== undefined && items?.[resource] > 0) && !validItemLots(items, true)) return false;
+  return ['tools', 'keepsakes'].every(resource => {
+    if (t.storage?.itemFilters?.[resource] === undefined || !(items?.[resource] > 0)) return true;
+    const selected = items._items.filter(item => itemResource(item) === resource);
+    return selected.every(item => depotItemAllowed(t, item));
+  });
+}
 export function acceptsShipment(s, siteId, t, items, exclude = null) {
-  return t?.building === 'stockpile' && resourceEntries(items).every(([r, n]) => acceptsResource(t, r, s.sites[siteId]) && n <= depotResourceUsage(s, siteId, t, r, exclude).free + 1e-9) && quantity(items) <= depotUsage(s, siteId, t, exclude).free + 1e-9;
+  return t?.building === 'stockpile' && acceptsItemProperties(t, items) && (!(items?.food > 0) || t.storage?.foodFilter === undefined || validFoodLots(items)) && foodLots(items).every(lot => foodLotAllowed(lot, t.storage?.foodFilter)) && resourceEntries(items).every(([r, n]) => acceptsResource(t, r, s.sites[siteId]) && n <= depotResourceUsage(s, siteId, t, r, exclude).free + 1e-9) && quantity(items) <= depotUsage(s, siteId, t, exclude).free + 1e-9;
+}
+export function cancelHeldDepotPickup(s, crew, reason = 'pickup_recheck') {
+  const intent = crew.intent;
+  if (crew.carry || crew.airlockTraversal || crew.rescue || !intent) return false;
+  const claim = intent.type === 'haul' || intent.type === 'equipTool' ? intent : intent.type === 'leisure' ? intent.keepsake : null;
+  if (claim?.source !== 'stock') return false;
+  const tile = tileAt(s.sites[crew.site], claim.target);
+  const resources = intent.type === 'haul' ? resourceEntries(intent.items).filter(([, amount]) => amount > 0).map(([resource]) => resource)
+    : [intent.type === 'equipTool' ? 'tools' : 'keepsakes'];
+  const held = resources.filter(resource => !depotWithdrawalAllowed(tile, claim.source, resource));
+  if (!held.length) return false;
+  const source = { entity: tileEntityId(crew.site, tile.x, tile.y, tile.z ?? 0), x: tile.x, y: tile.y, z: tile.z ?? 0, kind: claim.source };
+  for (const resource of held) emitEvent(s, 'depot.hold.pickup_cancelled', { entity: crew.id, actor: crew.id, site: `site:${crew.site}`, source, resource, reason });
+  if (intent.type === 'leisure') delete intent.keepsake; else crew.intent = null;
+  crew.activity = 'Depot supply held; pickup released';
+  return true;
+}
+export function setDepotHold(s, siteId, x, y, resource, enabled, z = 0) {
+  const tile = tileAt(s.sites[siteId], { x, y, z });
+  if (tile?.building !== 'stockpile' || !tile.storage || !RESOURCES.includes(resource) || typeof enabled !== 'boolean') return { ok: false, message: 'Select a depot, a valid resource and whether to hold it.' };
+  const before = normalizeDepotWithdrawalHolds(tile.storage.withdrawalHolds), values = new Set(before);
+  if (values.has(resource) === enabled) { if (!before.length) delete tile.storage.withdrawalHolds; return { ok: true }; }
+  if (enabled) values.add(resource); else values.delete(resource);
+  const after = RESOURCES.filter(value => values.has(value));
+  if (after.length) tile.storage.withdrawalHolds = [...after]; else delete tile.storage.withdrawalHolds;
+  emitEvent(s, 'depot.hold.changed', { entity: tileEntityId(siteId, x, y, z), site: `site:${siteId}`, resource, enabled, before, after });
+  if (enabled) for (const crew of s.crew) {
+    const claim = crew.intent?.type === 'haul' || crew.intent?.type === 'equipTool' ? crew.intent : crew.intent?.keepsake;
+    if (crew.site === siteId && claim?.source === 'stock' && sameInventoryLocation(siteId, claim.target, located(tile))) cancelHeldDepotPickup(s, crew, 'hold_changed');
+  }
+  return { ok: true };
+}
+export function cancelDisallowedDepotFoodPickup(s, crew, reason = 'food_filter_changed', forcePolicy = false) {
+  const intent = crew.intent;
+  if (crew.carry || crew.airlockTraversal || crew.rescue || intent?.type !== 'haul' || intent.destination?.kind !== 'stock' || !(intent.items?.food > 0)) return false;
+  const site = s.sites[crew.site], destination = tileAt(site, intent.destination.target), source = tileAt(site, intent.target);
+  const selector = depotFoodHaulSelector(site, source, intent.source, destination, intent.destination.kind, intent.foodKinds, forcePolicy);
+  if (!forcePolicy && selector?.foodFilter === undefined && selector?.rejectFoodFilter === undefined) return false;
+  const inventory = intent.source === 'output' ? source?.building === 'sanitary' ? source.sanitary?.output : source?.machine?.output : source?.[intent.source];
+  const shipment = inventory && extract({ ...inventory }, intent.items, selector);
+  if (shipment && destination?.building === 'stockpile' && acceptsResource(destination, 'food', site) && foodLots(shipment).every(lot => foodLotAllowed(lot, destination.storage?.foodFilter))) return false;
+  const endpoint = (target, kind) => ({ entity: tileEntityId(crew.site, target.x, target.y, target.z ?? 0), x: target.x, y: target.y, z: target.z ?? 0, kind });
+  emitEvent(s, 'depot.food_filter.pickup_cancelled', { entity: crew.id, actor: crew.id, site: `site:${crew.site}`, source: endpoint(intent.target, intent.source), destination: endpoint(intent.destination.target, intent.destination.kind), reason });
+  crew.intent = null; crew.activity = 'Depot food sorting changed; pickup released';
+  return true;
+}
+export function setDepotFoodFilter(s, siteId, x, y, filter, z = 0) {
+  const tile = tileAt(s.sites[siteId], { x, y, z });
+  if (tile?.building !== 'stockpile' || !tile.storage || !validDepotFoodFilter(filter)) return false;
+  const before = normalizeDepotFoodFilter(tile.storage.foodFilter ?? null), after = normalizeDepotFoodFilter(filter);
+  if (JSON.stringify(before) === JSON.stringify(after)) return true;
+  if (after === null) delete tile.storage.foodFilter; else tile.storage.foodFilter = after;
+  emitEvent(s, 'depot.food_filter.changed', { entity: tileEntityId(siteId, x, y, z), site: `site:${siteId}`, before, after: normalizeDepotFoodFilter(after) });
+  for (const crew of s.crew) if (crew.site === siteId && crew.intent?.destination?.kind === 'stock' && (sameInventoryLocation(siteId, crew.intent.destination.target, located(tile)) || crew.intent.source === 'stock' && sameInventoryLocation(siteId, crew.intent.target, located(tile)))) cancelDisallowedDepotFoodPickup(s, crew, 'food_filter_changed', true);
+  return true;
+}
+export function cancelDisallowedDepotItemPickup(s, crew, reason = 'item_filter_changed') {
+  const intent = crew.intent;
+  if (crew.carry || crew.airlockTraversal || crew.rescue || intent?.type !== 'haul' || intent.destination?.kind !== 'stock') return false;
+  const site = s.sites[crew.site], destination = tileAt(site, intent.destination.target);
+  const source = tileAt(site, intent.target);
+  const filtered = ['tools', 'keepsakes'].some(resource => (destination?.storage?.itemFilters?.[resource] !== undefined || intent.source === 'stock' && source?.storage?.itemFilters?.[resource] !== undefined) && intent.items?.[resource] > 0);
+  if (!filtered && !(intent.source === 'stock' && intent.items?._items)) return false;
+  const inventory = intent.source === 'output' ? source?.building === 'sanitary' ? source.sanitary?.output : source?.machine?.output : source?.[intent.source];
+  const selector = depotFoodHaulSelector(site, source, intent.source, destination, intent.destination.kind, intent.foodKinds);
+  const shipment = inventory && extract({ ...inventory }, intent.items, selector);
+  // Re-evaluate evacuation against the actual item, including a source rule
+  // removed while this identity-specific pickup was still in flight.
+  const downhillAccepted = shipment && intent.source === 'stock' && destination?.storage && source?.storage && destination.storage.priority <= source.storage.priority &&
+    (shipment._items || []).some(item => acceptsResource(source, itemResource(item), site) && depotItemAllowed(source, item));
+  if (shipment && destination && acceptsItemProperties(destination, shipment) && !downhillAccepted) return false;
+  const endpoint = (target, kind) => ({ entity: tileEntityId(crew.site, target.x, target.y, target.z ?? 0), x: target.x, y: target.y, z: target.z ?? 0, kind });
+  emitEvent(s, 'depot.item_filter.pickup_cancelled', { entity: crew.id, actor: crew.id, site: `site:${crew.site}`,
+    source: endpoint(intent.target, intent.source), destination: endpoint(intent.destination.target, intent.destination.kind), reason });
+  crew.intent = null;
+  crew.activity = 'Depot item sorting changed; pickup released';
+  return true;
+}
+export function setDepotItemFilter(s, siteId, x, y, resource, filter, z = 0) {
+  const tile = tileAt(s.sites[siteId], { x, y, z });
+  if (tile?.building !== 'stockpile' || !tile.storage || !validDepotItemFilter(resource, filter)) return { ok: false, message: 'Select a depot and a valid tool or keepsake delivery rule.' };
+  const before = normalizeDepotItemFilter(resource, tile.storage.itemFilters?.[resource] ?? null), after = normalizeDepotItemFilter(resource, filter);
+  if (JSON.stringify(before) === JSON.stringify(after)) return { ok: true };
+  if (after === null) {
+    delete tile.storage.itemFilters[resource];
+    if (!Object.keys(tile.storage.itemFilters).length) delete tile.storage.itemFilters;
+  } else {
+    tile.storage.itemFilters ??= {};
+    tile.storage.itemFilters[resource] = after;
+  }
+  emitEvent(s, 'depot.item_filter.changed', { entity: tileEntityId(siteId, x, y, z), site: `site:${siteId}`, resource, before, after: normalizeDepotItemFilter(resource, after) });
+  for (const crew of s.crew) if (crew.site === siteId && crew.intent?.destination?.kind === 'stock' && sameInventoryLocation(siteId, crew.intent.destination.target, located(tile))) cancelDisallowedDepotItemPickup(s, crew);
+  return { ok: true };
 }
 export function setDepotAccepted(s, siteId, x, y, resource, accepted,z=0) {
   const t = tileAt(s.sites[siteId],{x,y,z});

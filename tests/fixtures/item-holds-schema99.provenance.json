@@ -1,0 +1,23 @@
+{
+  "version": 99,
+  "seed": 74219,
+  "tick": 56,
+  "regionSchema": 2,
+  "sourceFingerprint": "0e8ba73f0cda390eff6d70794ca7e7d915fa943208da451e258bfc101b3a7fd7",
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Original-stock paid native tool reclamation scenario, first stopped endpoint with a carried alloy tool and selected reclamation recipe",
+  "originActionSHA256": "2ee44955ebe5b3f7282126f482b4b1df9c646db8b3ae84107a17187b6a1ad408",
+  "originEndpointSHA256": "dfe91e5acf91f3ec00d88811b2b719cb0f89a28699f7ce3c129eb209b3d9bf78",
+  "jsonSHA256": "dfe91e5acf91f3ec00d88811b2b719cb0f89a28699f7ce3c129eb209b3d9bf78",
+  "gzipSHA256": "d067190627a7e487b7c7e1da8ab34456a93f8f71e10a1d194b12d09cb1788ae5",
+  "carried": {
+    "crew": "crew-0",
+    "item": "item-1",
+    "recipe": "reclaim_alloy_tool"
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 58,
+    "jsonSHA256": "f32a7c43916f0a56100246bf2881ca4e1f2a29e847575652940299757da40c42"
+  }
+}

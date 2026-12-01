@@ -108,7 +108,7 @@ export function airlockLayout(site,t,checkOwnership=true) {
  return {ok:true,reason:null,route,room,habitat,recoveryNodes,storageNodes,phaseNodes,ownedNodes,recoveryDirection};
 }
 // The finite reserve is mixed by its actual species and energy. Packaged tank
-// input is not a reserve parcel until the network physically loads it at 20C.
+// input joins that reserve only when the tank transfers its mass and heat.
 export function airlockFillPlan(room,q,target) {
  const supplyGas=q.supplyGas||mix(q.supply),inletKelvin=nodeKelvin({gas:supplyGas,heat:q.supplyHeat})??GAS_REFERENCE_KELVIN;
  const amount=roomFillAmount(room,target,inletKelvin,q.supply,supplyGas),gas=gasPortion(supplyGas,amount),heat=parcelHeat(gas,inletKelvin);

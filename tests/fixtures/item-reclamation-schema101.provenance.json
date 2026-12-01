@@ -1,0 +1,32 @@
+{
+  "version": 101,
+  "seed": 74219,
+  "tick": 45,
+  "regionSchema": 2,
+  "sourceFingerprint": "8a65d751e0ec71e694fde25d15d28e06c05a3085c40307026218bf9d0baa82aa",
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Original-stock paid native item relocation, first actual carried-tool boundary; unchanged schema101 bytes retained before continuation",
+  "originSourceFingerprint": "1fe6962a4560dd934578494966d5c8e16439a8da5b1cf15eed1fae4a88b56fa1",
+  "originActionSHA256": "4bd0ef4c4ba761bd521cd06b95f9a721edf29d5e1e7efe4ad78eda2fbdb05c6b",
+  "originBoundarySHA256": "c51b912158ad12230b6a63f588c9c2334493514176bbf3cd66bbb6f9e9fd33e1",
+  "jsonSHA256": "c51b912158ad12230b6a63f588c9c2334493514176bbf3cd66bbb6f9e9fd33e1",
+  "gzipSHA256": "9ad53aea4610c7f7186dab25268a68643cefcca2108577016c8b31ee961da8bc",
+  "carried": {
+    "item": "item-1",
+    "carrier": "crew-4",
+    "site": "surface",
+    "job": "job-7",
+    "slot": "carry"
+  },
+  "workshop": {
+    "site": "surface",
+    "x": 11,
+    "y": 10,
+    "z": 0
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 47,
+    "jsonSHA256": "33596d218f0919f9e3fcf5f7ed7c3c3aa8d5a1170e1d0e26ce4817445ef4600f"
+  }
+}

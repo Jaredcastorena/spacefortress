@@ -1,6 +1,7 @@
 import {tileAt} from './spatial.js';
 import { RESOURCES } from './data.js';
 import { validFoodLots } from './food-lots.js';
+import { validPackagedAir, validPackagedIce, validPackagedWater } from './packaged-water.js';
 import { validItemLots } from './item-lots.js';
 import { shuttlePresence } from './outposts.js';
 
@@ -21,8 +22,8 @@ const exact = (value, fields) => record(value) && Object.keys(value).length === 
 const denseArray = value => Array.isArray(value) && Object.keys(value).length === value.length;
 const amount = value => Number.isFinite(value) && value >= 0;
 const inventory = value => record(value) && Object.entries(value).every(([resource, value]) =>
-  resource === '_food' || resource === '_items' || RESOURCES.includes(resource) && amount(value)) &&
-  validFoodLots(value) && validItemLots(value, true);
+  resource === '_food' || resource === '_items' || resource === '_waterHeat' || resource === '_iceHeat' || resource === '_airHeat' || RESOURCES.includes(resource) && amount(value)) &&
+  validFoodLots(value) && validItemLots(value, true) && validPackagedWater(value) && validPackagedIce(value) && validPackagedAir(value);
 const inventoryQuantity = value => RESOURCES.reduce((total, resource) => total + (value[resource] || 0), 0);
 const requestedResources = value => record(value) && Object.keys(value).length > 0 &&
   Object.entries(value).every(([resource, value]) => RESOURCES.includes(resource) &&
