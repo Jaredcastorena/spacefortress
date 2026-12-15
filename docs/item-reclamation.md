@@ -1,6 +1,6 @@
 # Reclaim one exact tool
 
-The workshop can select a particular alloy or composite tool for one reclamation batch. In its existing inspector, open **Reclaim one exact tool**, choose the physical item and use **Reclaim this tool**. The list shows its identity, kind, material, quality, condition and location. Reclamation permanently consumes the chosen tool for the [existing fixed material return](tool-reclamation.md).
+The workshop can select a particular tool of any supported material for one reclamation batch. In its existing inspector, open **Reclaim one exact tool**, choose the physical item and use **Reclaim this tool**. The list shows its identity, kind, material, quality, condition and location. Reclamation permanently consumes the chosen tool for the [existing fixed material return](tool-reclamation.md).
 
 This replaces the workshop's future recipe and quantity with the matching reclamation recipe and one batch. A running batch must finish before a new exact selection can be installed. Other waiting inputs become physical loose items at the workshop; the selected input stays if it is already there. Workstation priority is preserved.
 

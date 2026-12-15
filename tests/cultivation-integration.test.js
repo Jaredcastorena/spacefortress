@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import {loadWater} from '../src/water-thermal.js';
 import { VERSION as CURRENT_SAVE_VERSION } from '../src/data.js';
 import { projectPreDecks } from './helpers/legacy-projection.js';
@@ -141,21 +142,24 @@ function legacy(s,version){
 }
 test('schema40–43 migration adds only neutral cultivation state and preserves physical bytes after demotion',()=>{
   for(const version of [40,41,42,43]){
-    const old=legacy(createGame(822,{regionSchema:2}),version),text=serialize(old),before=totalResources(old),loaded=deserialize(text);assert.equal(loaded.version,CURRENT_SAVE_VERSION);assert.equal(serialize(old),text);assert.deepEqual(legacy(loaded,version),old);assert.deepEqual(totalResources(loaded),before);checked(loaded);
+    const old=legacy(asLegacyPhysiologyFixture(createGame(822,{regionSchema:2})),version),text=serialize(old),before=totalResources(old),loaded=deserialize(text);assert.equal(loaded.version,CURRENT_SAVE_VERSION);assert.equal(serialize(old),text);assert.deepEqual(legacy(loaded,version),old);assert.deepEqual(totalResources(loaded),before);checked(loaded);
   }
   const s=createGame(823,{regionSchema:2}),site=s.sites.surface,t=site.tiles.find(tile=>tile.flora?.fungalcap?.biomass===100);for(const crew of s.crew)for(const labor of Object.keys(crew.labors))crew.labors[labor]=false;
-  assert.ok(executeAction(s,'job.order',{site:'surface',x:t.x,y:t.y,kind:'gather',building:'fungalcap'},'test').ok);const old=legacy(s,43),loaded=deserialize(serialize(old));assert.equal(loaded.jobs[0].plantGeneration,'native');assert.deepEqual(legacy(loaded,43),old);checked(loaded);
+  assert.ok(executeAction(s,'job.order',{site:'surface',x:t.x,y:t.y,kind:'gather',building:'fungalcap'},'test').ok);const old=legacy(asLegacyPhysiologyFixture(s),43),loaded=deserialize(serialize(old));assert.equal(loaded.jobs[0].plantGeneration,'native');assert.deepEqual(legacy(loaded,43),old);checked(loaded);
 });
 
 test('strict loading rejects malformed legacy patches and forged typed cultivation reservations',()=>{
   const f=fixture({regionSchema:2}),{s}=f;order(f);checked(s);
   const mutations=[state=>state.jobs[0].work++,state=>state.jobs[0].cost.food=2,state=>state.jobs[0].foodKinds={sunberry:1},state=>state.jobs[0].sources[0].items._food[0].kind='sunberry',state=>state.jobs[0].plantGeneration='native',state=>state.jobs[0].plantHarvests=0,state=>state.jobs[0].building='fungalcap',state=>state.jobs[0].plantSpecies='lichen',state=>state.jobs.push({...state.jobs[0],id:`job-${state.nextId++}`})];
   for(const mutate of mutations){const bad=structuredClone(s);mutate(bad);assert.throws(()=>deserialize(serialize(bad)));}
-  const old=legacy(createGame(824,{regionSchema:2}),43),patch=Object.values(old.sites.surface.tiles.find(t=>t.flora)?.flora)[0];patch.origin='native';assert.throws(()=>deserialize(serialize(old)));
-  assert.throws(()=>deserialize(serialize(legacy(s,43))),/Legacy cultivation order/);
+  const old=legacy(asLegacyPhysiologyFixture(createGame(824,{regionSchema:2})),43),patch=Object.values(old.sites.surface.tiles.find(t=>t.flora)?.flora)[0];patch.origin='native';assert.throws(()=>deserialize(serialize(old)));
+  assert.throws(()=>deserialize(serialize(legacy(asLegacyPhysiologyFixture(s),43))),/Legacy cultivation order/);
 });
 
 test('cultivation observations and semantic recording preserve deterministic continuation after partial work',()=>{
-  const f=fixture(),{s,t}=f,{job}=order(f);until(s,()=>job.remaining<job.work);const copy=deserialize(serialize(s));startRecording(s);step(s,12);step(copy,12);assert.equal(serialize(s),serialize(copy));
-  const tile=observe(s).entities[`tile:surface:${t.x}:${t.y}`],flora=tile.derived.flora.find(p=>p.species==='fungalcap');assert.equal(flora.origin,'cultivated');assert.equal(flora.generation,job.id);assert.equal(flora.moisture,0);assert.equal(tile.derived.cultivation.fungalcap.planting.ok,false);assert.equal(tile.derived.cultivation.fungalcap.watering.ok,true);assert.equal(systemFor('site',['cultivation','fungalcap','delivered']),'flora');assert.ok(events(s).some(e=>e.id==='flora.planted'));checked(s);
+  const f=fixture(),{s,t}=f,{job}=order(f);until(s,()=>job.remaining<job.work);const copy=deserialize(serialize(s));
+  const stop=s.tick+12, recording=recordedStages(s);
+  recording.wait(()=>s.tick===stop,12);
+  step(copy,12);assert.equal(serialize(s),serialize(copy));
+  const tile=observe(s).entities[`tile:surface:${t.x}:${t.y}`],flora=tile.derived.flora.find(p=>p.species==='fungalcap');assert.equal(flora.origin,'cultivated');assert.equal(flora.generation,job.id);assert.equal(flora.moisture,0);assert.equal(tile.derived.cultivation.fungalcap.planting.ok,false);assert.equal(tile.derived.cultivation.fungalcap.watering.ok,true);assert.equal(systemFor('site',['cultivation','fungalcap','delivered']),'flora');assert.ok(recording.log.some(e=>e.id==='flora.planted'));checked(s);
 });

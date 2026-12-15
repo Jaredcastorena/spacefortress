@@ -33,6 +33,8 @@ class PreviewAssetTests(unittest.TestCase):
             'elements.html': '<!doctype html><title>Lab</title>',
             'style.css': 'body { margin: 0; }',
             'elements.css': 'canvas { display: block; }',
+            'src/build-catalog.css': '.bc-card { display: grid; }',
+            'src/inspector-nav.css': '.inspector-index { position: sticky; }',
             'src/app.js': 'export const game = true;',
             'src/nested/helper.js': 'export const helper = true;',
         }
@@ -42,6 +44,7 @@ class PreviewAssetTests(unittest.TestCase):
             'README.md': 'non-game test fixture',
             '.local-data/profile.js': 'private test profile',
             'src/.private.js': 'hidden source fixture',
+            'src/unlisted.css': 'body {}',
             'src/settings.json': '{}',
         }.items():
             target = cls.root / name
@@ -86,6 +89,8 @@ class PreviewAssetTests(unittest.TestCase):
                     self.assertEqual(status, 200)
                     self.assertEqual(body, content.encode('utf-8'))
                     self.assertEqual(headers['Cache-Control'], 'no-cache')
+                    if name.endswith('.css'):
+                        self.assertEqual(headers['Content-Type'], 'text/css')
         self.assertEqual(self.request('GET', '/')[2], self.assets['index.html'].encode())
         self.assertEqual(self.request('GET', '/src/%61pp.js')[2], self.assets['src/app.js'].encode())
 
@@ -98,9 +103,9 @@ class PreviewAssetTests(unittest.TestCase):
                 self.assertEqual(body, b'')
         self.assertEqual(self.request('HEAD', '/')[0], 200)
 
-    def test_private_files_and_non_javascript_source_files_are_denied(self):
+    def test_private_files_and_unlisted_source_assets_are_denied(self):
         for path in ('/.env', '/README.md', '/.local-data/profile.js',
-                     '/src/.private.js', '/src/settings.json', '/missing.js'):
+                     '/src/.private.js', '/src/settings.json', '/src/unlisted.css', '/missing.js'):
             self.assert_denied(path)
 
     def test_literal_and_encoded_traversal_are_denied(self):

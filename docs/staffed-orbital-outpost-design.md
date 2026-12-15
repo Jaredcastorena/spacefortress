@@ -1,6 +1,6 @@
 # Staffed orbital outpost
 
-**v0.1.2 development preview — save schema 38.** Physical freight, local construction, measured readiness and resident/return controls are implemented with bounded test and browser acceptance. A genuine colony save demonstrated stationing a resident, physically returning the other traveler and opening an actual off-site warning. The complete fresh-colony route through sustained habitation, delayed resupply, ordinary local care and final pickup remains **unfinished**. See [verification status](verification-status.md) for the exact scope.
+**Current local development:** physical freight, remote construction, measured readiness and resident/return controls are implemented. Checkpoint120 adds drinkable-water commissioning reserves and personal-bunk access checks. A supplied, temporarily ready habitat does not establish sustained ordinary settlement. See [verification status](verification-status.md) for the separate accepted scopes.
 
 The user chose progression upward and outward from the planet. The first staffed site, Relay K-07, is the project's bounded implementation of that direction. There is one shuttle, one active mission and one supported residence registry at the wreck. Generated settlements, fleets and local vertical decks remain later work.
 
@@ -55,17 +55,37 @@ Cancellation uses the existing job control. Uncollected unload sources still phy
 
 ## Readiness measures the current habitat
 
-`outpostReadiness(state, 'wreck', crewIds)` is a pure check for the **complete proposed resident roster**. It returns detached readings, stable blocker codes and readable reasons. Reading it does not initialize rooms, consume stock, reserve beds, change RNG or emit mutation events.
+`outpostReadiness(state, siteId, crewIds)` is a pure check for the **complete proposed resident roster**. It returns detached readings, stable blocker codes and readable reasons. Reading it does not initialize rooms, consume stock, reserve beds, change RNG or emit mutation events.
 
 The agreed commissioning checks include:
 
 - An intact local dock and a functioning depot reachable from the dock and proposed residents.
 - A reachable, sealed, fire-free living compartment with actual breathable gas, **5–35 °C** temperature, working wired life support and enabled climate control with safe targets. Waste-designated space is unsuitable.
-- A distinct reachable safe bunk for each resident. Beds are matched to actual paths, not just counted.
-- Reachable, unpromised local reserves of **two food and five packaged breathing-mix units per resident**. A habitat depending on reactor generation additionally needs **one fuel unit**. Relevant real machine buffers may contribute; surface stores and supplies still aboard do not.
+- A distinct reachable safe bunk each resident may use: communal or assigned to that person. A bunk reserved for someone else cannot qualify, even when its owner is elsewhere. Matching can rearrange provisional communal choices to fit the complete roster. Safe installed bunks and bunks usable by the selected crew are reported separately.
+- Reachable, unpromised local reserves of **two food, one drinkable water and five packaged breathing-mix units per resident**. A habitat depending on reactor generation additionally needs **one fuel unit**. Relevant real machine buffers may contribute air, fuel or medicine; food and drinking water require public sources. Surface stores and supplies still aboard do not qualify.
 - For a resident needing care, an appropriate local cot, medicine and another mobile, medicine-enabled proposed resident when required. A healthy first resident does not imply that a lone resident can nurse themselves through every later injury.
 
-These small reserve thresholds are commissioning guards, **not days of endurance or a guarantee of survival**. Water is reported as real stock but is not invented as a direct drinking requirement. Power readings use current physical generation, fuel, charge, topology and faults. Nameplate output alone does not establish readiness. Room-specific reasons appear with its gas and temperature readings; roster and provision failures have their own codes.
+These small reserve thresholds are commissioning guards, **not days of endurance or a guarantee of survival**. Water must be fully liquid at **0–45 °C**, in public depot stock, usable dock imports or a loose packet, and reachable from the dock and every proposed resident. Holds and already promised pickups reduce availability. Machine output must first reach public storage; water in tanks, committed batches, carried cargo, shuttle stores or other sites does not qualify. A shortage reports `water_reserve_low` with the actual usable amount and required minimum. These are the same packet conditions used by [crew drinking](hydration.md). Power readings use current physical generation, fuel, charge, topology and faults. Nameplate output alone does not establish readiness. Room-specific reasons appear with its gas and temperature readings; roster and provision failures have their own codes.
+
+Food must be reachable from the dock and every proposed resident, in public stockpile stock, intact dock imports or loose piles. Holds and promised pickups reduce availability, including protected oldest-first food lots. Each source contributes only its complete one-unit portions: two separate half-unit piles contribute zero until physically combined; different food lots within one inventory may form a full unit. Kitchen/farm output must first be hauled into public storage. Carried or opened meals cannot establish a communal reserve. The panel labels this **Food ready to eat**; a shortage retains `food_reserve_low`. Personal meal recovery uses the same source definitions while preserving its existing priority over ordinary hauling claims.
+
+Readiness and `outpost.residents` still use shared player/agent controls. A failed addition leaves residence, return passengers, physical positions and supplies unchanged. Existing residents are not evicted when reserves later fall, and loading a save does not grant missing supplies. The readiness changes left colony save117 unchanged; observation53 added the revised water reserve and installed/usable bunk readings, and observation54 adds the revised food availability meaning. Air, fuel and medicine retain their existing reserve accounting.
+
+## Working through a debris pass
+
+Check **Next debris pass** in the expedition details before committing a crew to exterior work. At Relay K-07 a pass occurs every 65 ticks. Other wrecks can have different intervals. Protection depends on where each person stands when the pass arrives.
+
+- A crew member on the usable dock tile with the shuttle there is protected.
+- A crew member on a floor inside a sealed compartment with no appreciable leak is protected from debris. A doorway, bare deck or unfinished floor gives no such protection.
+- A sealed room can still be cold or empty of air. Shelter orders seek breathable rooms at a safe temperature. Check **Residents & habitat** before relying on one.
+
+Under **Debris cover**, turn on **Automatic debris cover** before launch or while the team is at work. One switch covers all wrecks and starts off. The panel lists each visiting return traveler during a working visit. Check the dock distance and countdown together. The estimate updates as the crew moves.
+
+When the pass is near, visitors follow normal walking routes to the dock. Anyone already protected can wait in place. The estimate allows for stairs, airlock crossings and slower walking, but cannot reserve a path. A failed dock, locked route or competing safety duty can leave a traveler exposed. Explicit shelter orders take priority. Residents, passengers boarding for departure and crew in treatment keep their usual orders.
+
+Taking cover leaves a carried parcel in the hands of its owner and preserves assigned work. Normal duties resume after the pass if the job is still available. Allow extra time in a [construction stop](supply-runs.md#construction-stops). The deadline keeps counting down.
+
+In the [one-hex construction trial](verification-status.md#first-sealed-room-on-the-wreck), the debris pass came 17 ticks before the floor was finished. Both builders got home, but neither was fit to fly again. Check treatment and crew eligibility before booking the same team. Freight already aboard stays there if the launch is refused.
 
 ## Cold-room bootstrap and incomplete endurance
 
@@ -77,7 +97,7 @@ An earlier ordinary-game attempt constructed a **three-floor, single-door compar
 
 A later genuine colony save reached measured readiness and supported a resident while the other traveler returned; a subsequent battery/life-support warning exposed the remaining endurance limits. No complete, repeatable material manifest or construction walkthrough is accepted yet. Warm-up and night power must be measured, and farming needs at least 10 °C.
 
-[Pressure-cycling airlocks](airlock-cycling-design.md) remain **proposed**. The preview has ordinary doors and finite gas equipment, but no automatic pump-out/refill controller, door interlock or cycling traversal. Those proposed operations are not part of this release’s accepted controls.
+The historical preview below predates automatic airlocks. Current source implements [pressure-cycling airlocks](airlock-cycling-design.md), interlocks and physical cycling traversal; ongoing gas makeup and sustained habitation remain open. See the current [verification status](verification-status.md) for their accepted scope.
 
 The scrubber recycles CO2 to oxygen without a consumable. An ideal sealed powered room therefore does **not** steadily drain packaged air merely through breathing. Initial filling, leaks, deficient oxygen and suit refills can consume delivered mix. Food and fuel remain finite; a farm also needs water, fertilizer, power, temperature and labor. It is not self-sufficient food production. Food retains its age and can spoil in transit and local storage.
 

@@ -31,7 +31,7 @@ test('genuine schema48 migration preserves every field outside named crew and an
 });
 
 test('migration covers named care and keepsake references without rewriting other locations',()=>{
-  for(const type of CARE_INTENTS.filter(type=>type!=='equipTool')){
+  for(const type of CARE_INTENTS.filter(type=>type!=='equipTool'&&type!=='drink')){
     const old=fresh();old.crew[2].intent={type,target:[11,8]};
     old.crew[3].intent={type:'leisure',target:null,keepsake:{id:'item-1',source:'stock',target:[8,10]}};
     old.crew[4].delivery={kind:'stock',target:{x:8,y:10,z:0}};
@@ -59,7 +59,7 @@ test('legacy crew location shadows are rejected before migration',()=>{
   for(const mutate of [
     s=>s.crew[0].housing.bunk={x:10,y:7,z:0},
     s=>s.crew[1].medical.bed={x:9,y:7,z:0},
-    ...CARE_INTENTS.map(type=>s=>s.crew[2].intent={type,target:{x:11,y:8,z:0}}),
+    ...CARE_INTENTS.filter(type=>type!=='drink').map(type=>s=>s.crew[2].intent={type,target:{x:11,y:8,z:0}}),
     s=>s.crew[2].intent={type:'leisure',target:null,keepsake:{id:'item-1',source:'stock',target:{x:8,y:10,z:0}}},
   ]){const s=fresh();mutate(s);assert.throws(()=>deserialize(serialize(s)),/Invalid legacy crew location/);}
 });
@@ -68,7 +68,7 @@ test('home claims remain surface-owned while away and distinguish deck coordinat
   const s=deserialize(original), owner=s.crew[0];owner.site='wreck';owner.intent=null;
   validateCrewLocations(s);
   assert.equal(bunkOwner(s,'surface',10,7,0),owner);
-  assert.equal(bunkOwner(s,'wreck',10,7,0),null);
+  assert.equal(bunkOwner(s,'wreck',10,7,0),undefined);
   assert.equal(bunkOwner(s,'surface',10,7,4),undefined);
   assert.equal(housingObstruction(s,owner),'Home reserved while away');
   const patient=s.crew[1];patient.x=9;patient.y=7;

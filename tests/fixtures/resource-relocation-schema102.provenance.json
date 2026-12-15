@@ -1,0 +1,30 @@
+{
+  "version": 102,
+  "seed": 74219,
+  "tick": 0,
+  "sourceCommit": "d4adbef5453e05cfd815f3e3dca812730eee1dc4",
+  "sourceFingerprint": "747629f142e4a72fa596d69344ed004ce93786fb422ed8aa175314287f37bae1",
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual released v0.1.15 source; fresh original-stock colony with native depot hold action. No version relabeling or resource grants.",
+  "commands": [
+    {
+      "id": "depot.hold",
+      "args": {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "resource": "ore",
+        "enabled": true
+      }
+    }
+  ],
+  "jsonSHA256": "4e40983a390626a96cfb64f759f5c499669c8a49e13456f997bfa211039b1397",
+  "gzipSHA256": "55e1958e32c1e501a4913a02a77e612003a804907bfc234b4e5265d655d48982",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "89c024ff540d95c283c1fca49ddaa759d9a5aa030f597451f65e5139267c8d33"
+  },
+  "regionSchema": 3
+}

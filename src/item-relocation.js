@@ -1,8 +1,9 @@
 import { itemOwners, itemResource } from './item-lots.js';
 import { planItemWithdrawal } from './item-holds.js';
 import { setItemHold } from './item-hold-actions.js';
-import { availableItemInventory } from './inventory-reservations.js';
+import { availableInventory, availableItemInventory } from './inventory-reservations.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
+import { depotWithdrawalPermitted } from './depot-reserves.js';
 import { extract, quantity, spill, syncResources, OUTPUT_CAPACITY } from './inventory.js';
 import { crewPathToPosition, passablePosition } from './navigation.js';
 import { tileAt, tileEntityId, positionOf, sameCell } from './spatial.js';
@@ -43,9 +44,10 @@ export function orderItemRelocation(s, itemId, siteId, x, y, z = 0) {
   const tile = site.tiles.find(t => tileEntityId(siteId,t.x,t.y,t.z) === location.entity);
   if (!tile || kind === 'stock' && tile.building !== 'stockpile' || kind === 'imports' && tile.building !== 'dock' || kind === 'output' && !outputAccepts(tile, resource)) return reject('Choose public stock at this same site.');
   if (sameCell(tile, target)) return reject('Choose a different cell for this item.');
-  if (!depotWithdrawalAllowed(tile, kind, resource)) return reject('Release the source depot pickup hold first.');
+  if (!depotWithdrawalAllowed(tile, kind, resource)) return reject(kind === 'drop' ? 'Release the source ground-pile pickup hold first.' : 'Release the source depot pickup hold first.');
   const request = planItemWithdrawal(availableItemInventory(s, siteId, positionOf(tile), kind, inventory), { [resource]: 1, _items: [{ id: itemId }] });
   if (!request) return reject('Release this item’s pickup hold or existing claim first.');
+  if (!depotWithdrawalPermitted(tile, kind, request, inventory) || availableInventory(s, siteId, positionOf(tile), kind, resource) < 1) return reject('Retain the source depot minimum before moving this item.');
   if (!s.crew.some(c => c.site === siteId && c.health > 0 && crewPathToPosition(s,site,c,[positionOf(tile)]) !== null && crewPathToPosition(s,site,{...c,...positionOf(tile)},[target]) !== null)) return reject('No local crew route connects this item to that cell.');
   const parcel = extract(inventory, request);
   if (!parcel) return reject('This item is no longer available.');

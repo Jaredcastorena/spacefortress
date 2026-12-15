@@ -1,0 +1,13 @@
+{
+  "schema": 116,
+  "producer": "Checkpoint118 runtime ce9911b476812448559f71f5353c97830b8a00d202667235fba1c441439b4ba3",
+  "scope": "Prepared sleeping fixture, not an ordinary colony acceptance run.",
+  "preparation": [
+    "createGame()",
+    "setBunkOwner surface 12 7 crew-0",
+    "crew-0 energy=10",
+    "step once for save; once more for continuation"
+  ],
+  "sha256": "a3254ef66ac9e1d1ebbad96fab4bb0ce571bc6b2b6a32247dc2690fa0657d0e5",
+  "nextSha256": "d654bb1af13373b85042cb16d0d85115e366cb1f3ffa42a7cf08bda96350cbc5"
+}

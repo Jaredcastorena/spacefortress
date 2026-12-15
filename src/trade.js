@@ -5,6 +5,7 @@ import { foodLots, FOOD_LIFETIME, lotQuantity, validFoodLots, validMeal } from '
 import { crewStartTicks } from './crew-identity.js';
 import { itemOwners } from './item-lots.js';
 import { packagedIceHeat, validPackagedIce } from './packaged-water.js';
+import { oreLots, validOreLots } from './ore-lots.js';
 import { TRADE, tradeCatalogId, tradeCatalog, isTradeOffer, tradePrice as price } from './trade-data.js';
 export { TRADE } from './trade-data.js';
 import { emitEvent } from './telemetry.js';
@@ -47,16 +48,34 @@ function validFoodLot(lot, tick, receipt, context) {
   return validFoodLots({ food: lot.amount, _food: [lot] });
 }
 function validPayment(materials, cost, s) {
-  if (!record(materials) || !exact(materials, [...Object.keys(cost), ...(owns(materials, '_food') && cost.food ? ['_food'] : []), ...(owns(materials, '_iceHeat') && cost.ice ? ['_iceHeat'] : [])]) ||
-      !Object.entries(cost).every(([resource, amount]) => materials[resource] === amount) || !validFoodLots(materials) || !validPackagedIce(materials)) return false;
+  const keys = Object.keys(cost);
+  if (cost.food && owns(materials, '_food')) keys.push('_food');
+  if (cost.ice && owns(materials, '_iceHeat')) keys.push('_iceHeat');
+  if (s.version >= 134 && cost.ore && owns(materials, '_ore')) keys.push('_ore');
+  if (!exact(materials, keys) || !validOreLots(materials) || !validFoodLots(materials) || !validPackagedIce(materials) ||
+      !Object.entries(cost).every(([resource, amount]) => materials[resource] === amount)) return false;
   const context = foodContext(s);
   return !owns(materials, '_food') || Reflect.ownKeys(materials._food).length === materials._food.length + 1 && materials._food.every(lot => validFoodLot(lot, s.tick, false, context)) && consistentMealCustody(s, context);
 }
-function validReceipt(receipt, cost, tick, context) {
+function validReceipt(receipt, cost, tick, context, version) {
   if (cost.food) return exact(receipt, ['foodLots']) && Array.isArray(receipt.foodLots) && receipt.foodLots.length > 0 && receipt.foodLots.length <= 10000 &&
     Reflect.ownKeys(receipt.foodLots).length === receipt.foodLots.length + 1 && receipt.foodLots.every(lot => validFoodLot(lot, tick, true, context)) && Math.abs(lotQuantity(receipt.foodLots) - cost.food) < 1e-7;
   if (cost.ice) return exact(receipt, ['iceHeat']) && validPackagedIce({ ice: cost.ice, _iceHeat: receipt.iceHeat });
+  if (version >= 134 && cost.ore && exact(receipt, ['oreComposition'])) {
+    const field = Object.getOwnPropertyDescriptor(receipt, 'oreComposition');
+    return field.enumerable && owns(field, 'value') && validOreLots({ ore: cost.ore, _ore: field.value });
+  }
   return exact(receipt, []);
+}
+function freezeOreReceipt(receipt) {
+  Object.freeze(receipt.oreComposition);
+  return Object.freeze(receipt);
+}
+function paymentReceipt(payment) {
+  if (payment.food) return { foodLots: foodLots(payment) };
+  if (payment.ice) return { iceHeat: packagedIceHeat(payment) };
+  if (owns(payment, '_ore')) return freezeOreReceipt({ oreComposition: oreLots(payment) });
+  return {};
 }
 const pendingJob = (s, except = null) => (s.jobs || []).find(job => job !== except && job.kind === 'trade');
 const target = landing => tileEntityId('surface', landing.x, landing.y, landing.z);
@@ -172,7 +191,7 @@ export function completeTradeJob(s, crew, job) {
   const trade = s.trade, visitor = trade.visitor, output = { ...TRADE.offers[job.building].output }, cost = { ...job.cost };
   const payment = extract(job.materials, cost);
   if (!payment) return false;
-  const receipt = payment.food ? { foodLots: foodLots(payment) } : payment.ice ? { iceHeat: packagedIceHeat(payment) } : {};
+  const receipt = paymentReceipt(payment);
   for (const [resource, amount] of Object.entries(output)) visitor.stock[resource] -= amount;
   addCounts(visitor.received, cost); spill(tile, output);
   const exchange = { id: `trade-exchange-${trade.history.length + 1}`, visit: visitor.id, offer: job.building, tick: s.tick,
@@ -226,7 +245,7 @@ export function validateTrade(s) {
         !isTradeOffer(exchange.offer, catalogId) || !sameCounts(exchange.cost, price(exchange.offer, index)) || !sameCounts(exchange.output, TRADE.offers[exchange.offer].output) ||
         !s.crew.some(crew => crew.id === exchange.actor) || typeof exchange.job !== 'string' || !/^job-[1-9]\d*$/.test(exchange.job) || jobIds.has(exchange.job) ||
         !exact(exchange.landing, ['x', 'y', 'z']) || exchange.landing.z !== 0 || !validCellPosition(s.sites.surface, exchange.landing)) fail('exchange identity or payment');
-    if (catalogId === 2 && !validReceipt(exchange.receipt, exchange.cost, exchange.tick, food)) fail('exchange receipt');
+    if (catalogId === 2 && !validReceipt(exchange.receipt, exchange.cost, exchange.tick, food, s.version)) fail('exchange receipt');
     if (catalogs.has(exchange.visit) && catalogs.get(exchange.visit) !== catalogId) fail('mixed visit catalog');
     catalogs.set(exchange.visit, catalogId);
     const used = spent.get(exchange.visit) || Object.fromEntries(Object.keys(catalog.stock).map(resource => [resource, 0]));
@@ -259,4 +278,6 @@ export function validateTrade(s) {
   }
   if (jobs.length > 1) fail('duplicate jobs');
   for (const job of jobs) if (!validJobSpec(s, job) || jobIds.has(job.id) || Object.entries(TRADE.offers[job.building].output).some(([resource, amount]) => (visitor.stock[resource] || 0) < amount)) fail('paid job');
+  // JSON drops property descriptors. Restore immutability only after admission.
+  for (const { receipt } of trade.history) if (owns(receipt, 'oreComposition')) freezeOreReceipt(receipt);
 }

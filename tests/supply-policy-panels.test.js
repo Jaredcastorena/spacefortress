@@ -89,7 +89,7 @@ test('policy focus survives rerenders and removed controls return to the standin
   const inspector = { querySelectorAll: () => [element('summary'), element('enable:supply-policy-1')] };
   restoreSupplyPolicyFocus(inspector, 'enable:supply-policy-1'); assert.equal(focused, 'enable:supply-policy-1');
   restoreSupplyPolicyFocus(inspector, 'remove:supply-policy-1'); assert.equal(focused, 'summary');
-  assert.match(app, /configureSupplyPolicy\(state, draft\.site, \[\.\.\.draft\.crewIds\], \{ \.\.\.draft\.targets \}, \{ \.\.\.draft\.homeReserve \}, Number\(draft\.interval\), draft\.enabled\)/);
+  assert.match(app, /configureSupplyPolicy\(state, draft\.site, \[\.\.\.draft\.crewIds\], \{ \.\.\.draft\.targets \}, \{ \.\.\.draft\.homeReserve \}, Number\(draft\.interval\), draft\.enabled, draft\.includeConstruction===true\)/);
   assert.match(app, /restoreSupplyPolicyFocus\(\$\('inspector'\), policyFocus\)/);
   assert.match(app, /e\.target\.dataset\.policyFocus.*e\.code === 'Space'.*e\.stopPropagation\(\)/);
   assert.match(app, /\[data-policy-form\]/);

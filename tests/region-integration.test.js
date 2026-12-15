@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import { beginJourneyRecording, beforeJourneyAction, journeyRecording, journeyStep as step } from './helpers/journey-recording-windows.js';
 import {withTemperaturePressureReadings,withLegacyDensityReadings,withThermalRoundoff} from './helpers/pressure-migration.js';
 import {projectPreGasHeat} from './helpers/legacy-projection.js';
@@ -47,7 +48,7 @@ test('dynamic commands, observations and compact route panels expose all persist
 test('generated site metadata, routes and cross-settlement resident aliases reject without repair',()=>{
  const s=createGame(74219,{regionSchema:2}),ids=generated(s).map(d=>d.id),good=JSON.parse(serialize(s));
  for(const edit of [x=>delete x.region,x=>x.region.sites[ids[0]].fuel++,x=>x.sites[ids[1]].kind='surface',x=>{x.version=64;}]){
-  const bad=structuredClone(good);edit(bad);const fixture=bad.version<VERSION?withLegacyDensityReadings(projectPreGasHeat(bad)):bad;assert.throws(()=>deserialize(JSON.stringify(fixture)));
+  const bad=structuredClone(good);edit(bad);let fixture=bad;if(bad.version<VERSION){const oldVersion=bad.version;bad.version=VERSION;fixture=withLegacyDensityReadings(projectPreGasHeat(asLegacyPhysiologyFixture(bad)));fixture.version=oldVersion;}assert.throws(()=>deserialize(JSON.stringify(fixture)));
  }
  const duplicate=structuredClone(good);for(const id of ids){duplicate.outposts[id].established=true;duplicate.outposts[id].residents=['crew-0'];}assert.throws(()=>deserialize(JSON.stringify(duplicate)),/multiple outpost residences/);
 });

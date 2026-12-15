@@ -1,0 +1,41 @@
+{
+  "schema": 119,
+  "sourceFingerprint": "49db913e60b19a27ca5d919a42520c9510514a65e48f69b47d7cc2a9cac91cba",
+  "sourceFileCount": 215,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified checkpoint123 local source snapshot; original native schema119 code.",
+  "createdUTC": "2026-12-06T18:28:29.025Z",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema119 createGame only. No state edits, resource grants, or commands. Two native continuation ticks provide the old-code oracle.",
+  "commands": [],
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 3238120427,
+    "regionSchema": 3,
+    "sites": [
+      "surface",
+      "wreck",
+      "comet",
+      "solar",
+      "outcrop-p1l9n",
+      "derelict-p1l9n",
+      "outcrop-p1l9n-b",
+      "derelict-p1l9n-b"
+    ]
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 3238120427,
+    "jsonSHA256": "093c8bc566f31adfea99017d10ab725bfb5b59296b9435040e5279ecd3091199"
+  },
+  "jsonSHA256": "f0cd5a9c43b33f5d85582f0a4b5e31c86e7b1815eeb2c7888c442a6bb0735104",
+  "gzipSHA256": "bc385d8a8d41f42ca80c402e95484c65215cfe64ecee35f9fc11aa2e4d3d460f",
+  "jsonBytes": 2458783,
+  "gzipBytes": 58319,
+  "limitation": "Initial-state two-tick compatibility oracle, not a native dawn/dusk crossing or settlement/endurance acceptance."
+}

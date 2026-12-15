@@ -1,5 +1,1166 @@
 # Verification status
 
+## Ice heating during a supply flight
+
+**Two units of water from local ice reached the home depot at tick 137.** This was a separate branch from the [Relay K-07 opening](relay-supply.md). Loading that save from schema 160 changed only the header. The trial set a fungalcap stock target of 20, an ice target of six across (17, 14) and (18, 14), and a paid ice processor at (9, 8). At tick 16, once construction finished, the player enabled Daylight only, Auto standby and [Automatic heating](water-supply.md#automatic-heating), then chose Supply workshops with 40 extra water. The only remaining commands advanced one tick at a time.
+
+| Tick | What happened |
+| --- | --- |
+| 46 | The shuttle launched with 18 breathing mix. |
+| 60 | The operator completed 20 work and left 136.6 kJ of heating to the processor. |
+| 61–131 | The heater drew 213 kJ over 71 ticks. The operator spent 16 ticks working in hydroponics. The flight crew returned at tick 101. |
+| 131 | The batch reached 546.3 kJ. Both units stayed inside the machine. |
+| 132 | The original operator returned to finish the batch. |
+| 134–137 | A hauler collected two water and delivered both to the depot with 546.3 kJ intact. Depot water rose from 31 to 33. |
+
+The run stopped on that first delivery. The check compared recorded and unrecorded state, replayed observation changes, checked energy and item ownership each tick and reloaded at the handoffs. Chrome opened the tick 60 save and toggled the setting at desktop and phone widths. The earlier two-night trial used a different configuration. This result leaves long-term water balance open.
+
+## Relay K-07 through two nights
+
+**The second crew landed back home at tick 282, during the first night.** All seven founders stayed at full health through tick 600. The [playable opening](relay-supply.md) used seed 74219, regional schema 2 and nine ordinary player orders. After setup, the only input was one `simulation.step` per tick.
+
+| Shipment | Booked | Launched | Unloaded | Returned | Delivered at the wreck |
+| --- | ---: | ---: | ---: | ---: | --- |
+| First | 1 | 63 | 95 | 118 | 18 breathing mix |
+| Second | 178 | 231 | 259 | 282 | 7 breathing mix, 2 food, 2 water, 1 component |
+
+Each trip used two food and one fuel at launch and one more fuel to return. The dock held the full target at the second return and at second dawn. All five later checks found the target met. The launch at tick 231 happened after sunset.
+
+The second battery finished at tick 11. During ticks 220–299 and 520–599, the batteries discharged 3 kJ each tick. The scrubber recycled gas and supplied 0.1 fresh mix every dark tick. **Both nights used the full 240 kJ.** The home room stayed breathable across all 600 readings. There was no stored power to spare at the end of either night.
+
+The farm finished 32 fungalcap batches. The home depot went from 40 water to four and from 160 breathing mix to 56.7. At tick 600 the farm held another two water and the wreck had the two shipped units. No new water was made. Replacing the water, living at the wreck and repeating the trip from the older shortage setup remain separate tests.
+
+The check captured the two-trip result within the original 500-tick budget and continued only for the second dawn. It compared recorded and unrecorded saves every tick, checked item custody and energy, reloaded at travel transitions and reconstructed observations from recorded changes. Chrome imported the opening paused at 1440 × 900 and 390 × 844.
+
+## Holding air back for home
+
+**The shuttle left with one alloy aboard and 160 air still at home.** A fresh regional schema 2 colony on seed 74219 set [flight cost protection](standing-supplies.md#protect-home-reserves-from-flight-costs) on a standing order for the wreck. Two crew needed ten air for departure. The order kept 155 at home. To isolate flight demand we put the scrubber on Recycle only. An unprotected comparison had allowed the booking at 160, enough for the flight but five short of both requirements.
+
+| Tick | What happened |
+| ---: | --- |
+| 1–31 | Four checks held the shipment. The crew built an atmosphere processor at tick 15 and it received a Supply flights order. |
+| 35–43 | The processor made ten air. Six reached the depot at 41. The flight now had enough, but a crew member was still busy. The remaining four arrived at 43. |
+| 51 | The order booked one alloy with 170 air available at home. |
+| 147 | The shuttle launched. All seven crew had full health and the depot still held 160 air. |
+
+The four orders and 147 steps agreed across recorded and unrecorded copies. The run checked crew and item ownership, energy, save reloads and 37 observation windows. A separate genuine schema 159 save migrated with only its version changed. The focused checks passed 152 distinct JavaScript cases, eight export tests and 44 browser checks each at 1440 × 900 and 390 × 844. The existing two-trip test remains open. This check ended at launch, before arrival, return or a second shipment. It did not combine fresh scrubber demand with flight loading or run a full regression.
+
+## When the first ice seam runs dry
+
+**The second seam restored the usable ice target at tick 97.** On the current regional map for seed 74219, the colony started with no mined ice. We set a minimum of six ice at the original depot and a shared usable target of six across two natural seams. We raised (17, 14) to High, kept (18, 14) at Normal and ordered an ice processor at (9, 8). The crew received no further orders.
+
+| Tick | What happened |
+| ---: | --- |
+| 1–20 | The preferred seam got the first two jobs. The crew built the processor at 14, mined six ice at 15 and another six at 20, exhausting the seam. |
+| 39–52 | Two loads reached the depot. The second seam waited while the existing stock and deliveries covered the target. A hauler claimed four ice for the processor, leaving two usable above the minimum. |
+| 53–70 | The second seam got a job against the four-unit shortfall. The processor received four ice at 56 and another two at 65. The miner finished one six-unit batch at 70. |
+| 84–97 | A hauler collected the batch and delivered it to the depot. With 12 ice on hand, the second seam waited and kept its final six underground. |
+
+At the 120-tick limit, the depot held 12 ice, the processor held four in its input and two in a batch. That accounts for all 18 mined units. The operator had finished the work, but the batch still needed 37.2 kJ of heat. The run demonstrated automatic replacement of raw stock. No water had come out of this processor yet.
+
+Four setup orders and 120 single steps agreed across the recorded and unrecorded copies. All seven crew finished at full health. Ice totals, item custody, energy, milestone reloads and 31 observation windows passed. The focused checks covered 147 distinct JavaScript cases, eight export tests and 43 browser checks each at 1440 × 900 and 390 × 844. Full regression and repeated settlement cycles remain open.
+
+## Metering through the night
+
+**The scrubber added fresh breathing mix on all 80 dark ticks.** It drew 0.1 units each tick while the room was breathable. Both runs used the same [Urgent processor setup](#sharing-water-by-priority). At tick 125 we loaded that save, enabled [Meter breathing mix](atmosphere.md#meter-breathing-mix) at (7, 7) and stepped to sunrise without issuing another order.
+
+| Home colony measurement | Normal | Metered |
+| --- | ---: | ---: |
+| Breathing mix made / delivered to scrubber | 20 / 15 | 20 / 15 |
+| Fresh mix used before night | 15 | 4.8 |
+| Fresh mix used during ticks 220–299 | 0 | 8 |
+| Stored in scrubber after tick 300 | 0 | 2.1 |
+| Pressure just before night | 88.98 | 86.07 |
+| Pressure at sunrise | 88.35 | 87.76 |
+| Completed harvests | 1 | 1 |
+
+The metered scrubber received one unit at tick 171, four at 172, six at 198 and four at 235. It started the night with 6.2 units. The delivery at 235 kept it supplied until morning. The scrubber spent another 0.1 at sunrise. Five units stayed protected for crew above the depot minimum of 160. Pressure recovered more slowly with metering, and the room stayed breathable throughout. All seven crew finished at full health.
+
+The batteries discharged 3 kJ and the scrubber recycled gas on each of the 80 dark ticks. Both banks emptied by tick 299. The colony made the same two air batches and harvested the same two fungal caps as in the comparison. Repeated nights, launches and sustained settlement remain open.
+
+A genuine save 158 loaded with only the version changed. One switch and 175 steps agreed across recorded and unrecorded runs. Milestone reloads, physical ownership, energy balance and 44 observation windows passed. All 144 focused JavaScript checks passed. They cover 143 distinct cases because one legacy square save test appears twice. Eight export checks passed. The corrected browser probe passed 50 checks each at 1440 × 900 and 390 × 844, including saved selection, focus and suspension during Recycle only. An initial probe syntax error produced no browser result. Full regression remains open.
+
+## Sharing water by priority
+
+At tick 125 in [the battery run](#an-entire-night-on-batteries), the crew had just installed an atmosphere processor at (8, 8). The farm at (7, 9) had a shorter route from the depot at (8, 10). Both workshops were on Low. We kept the original result and loaded that save once to change only the processor’s priority to Urgent. Both runs stopped at sunrise on tick 300.
+
+| From tick 125 through sunrise | Both Low | Processor Urgent |
+| --- | ---: | ---: |
+| Water delivered to processor / farm | 0 / 5 | 3 / 2 |
+| Breathing mix made / supplied to scrubber | 0 / 0 | 20 / 15 |
+| Completed fungal cap harvests | 3 | 1 |
+| Dark ticks with battery discharge and air recycling | 80 | 80 |
+| Pressure at the scrubber at sunrise | 83.99 | 88.35 |
+
+With Urgent, the processor completed two batches at ticks 151 and 187. Haulers deposited all 20 units of air. The depot retained its minimum of 160 air plus five for the crew. The scrubber used its last delivery at tick 208, before sunset at 220. It recycled air through the night with no fresh supply. Both batteries emptied by tick 299. The room stayed breathable and all seven crew finished at full health.
+
+The last two water deliveries arrived after sunset. At sunrise the processor had started another batch and the farm still held one water. Priority affects both hauling and staffing. A separate [pickup test](../tests/storage.test.js) isolated the route tie, priority change, protected water and in-transit delivery.
+
+One priority order and 175 steps passed recorded and unrecorded comparisons, reloads, item ownership, energy balance and reconstruction across 44 observation windows. This comparison covers one home night. Sustained air replacement, multiple departures and repeated harvests at this setting remain open.
+
+## An entire night on batteries
+
+**Home life support recycled air on all 80 dark ticks.** Two healthy batteries started the night full and spent their last 3 kJ at tick 299. The monitored room stayed breathable. The atmosphere processor never received water, so the colony added no new breathing mix.
+
+A fresh seed 74219, region 2 colony used its three initial components to build a second battery and a parts fabricator. The fabricator made the three components for the ice and atmosphere processors. All five staffed workshops used [Daylight only](power-networks.md#daylight-only-work) and automatic standby. The crew set Quick seal, locked the starting 40 water and 160 air, kept a one-person crew buffer and used [Refill a depot](workshop-supplies.md#refill-a-depot) at the original store. The water order included two extra water. No flight was ordered.
+
+| Tick | What happened |
+| ---: | --- |
+| 11–20 | Crew finished the second battery at 11 and the fabricator at 20. A shared extraction target of eight ice drew six each from (18, 14) and (17, 15). |
+| 52–125 | Three components finished at 52, 76 and 99. The ice processor came online at 71 and the atmosphere processor at 125. |
+| 131–219 | The seam at (18, 14) ran out. The crew had mined 18 ice across two seams. Three melts produced six water. The farm took five and the crew buffer protected the remaining one. |
+| 220–299 | With no solar generation, the scrubber drew 3 kW for all 80 ticks. All five workshops stopped drawing operating power. The unfinished crop and ice batches kept their ingredients and progress. |
+| 300 | Daylight returned. The banks recovered 4 kJ and the ice batch warmed. The check stopped at sunrise. |
+
+The farm finished three batches of fungal caps at ticks 152, 187 and 203. It had one water in the next paid batch and another awaiting use. The atmosphere processor made no air. The room at (7, 7) ended at pressure 83.99. All seven crew finished at full health. The second seam was already in use before the first ran out. This run leaves later handoff, repeat nights, new air deliveries and flight demand open.
+
+At tick 299, the final battery transfer and recycling event both occurred. The end-of-tick power preview showed zero available power because the banks were then empty. The measured transfers and events establish what ran during that tick.
+
+The run used 27 orders and 300 steps. Recorded and unrecorded results agreed, milestone saves reloaded and 76 observation windows reconstructed. A genuine version 157 save migrated with only the version changed. The focused checks passed 150 distinct JavaScript cases, eight export tests and 39 browser checks each at 1440 × 900 and 390 × 844. The browser used the sunset save to check the local countdown, toggle, focus and independent standby setting. Full regression remains open.
+
+## Sharing meltwater
+
+**The farm and atmosphere processor shared four water from mined ice.** Two water became 20 breathing mix. One water and a quarter fertilizer produced two fungal caps. One drinkable water stayed at the new depot for crew.
+
+A new seed 74219, region 2 colony locked the original 40 water, held scrubber inputs during construction and used Quick seal. The original 160 air remained in another depot. By tick 17 the crew had built a cargo depot at (12, 9), an ice processor at (9, 8) and an atmosphere processor at (8, 8). Both processors used [Refill a depot](workshop-supplies.md#refill-a-depot) with that store as their sole output. The atmosphere processor and scrubber drew only from it. The farm could draw from any eligible depot.
+
+The depot buffer covered one person. The initial air target was 15, including five for crew and ten for the scrubber. The initial water target was five, including one for crew, two for the atmosphere processor and two extra. The colony used workshop standby, surplus ice heating, heat storage and one finite seam with an ice stock target of two.
+
+| Tick | Production and delivery |
+| ---: | --- |
+| 82–92 | Two water finished at 82, reached the depot at 86 and supplied one to the atmosphere processor at 92. |
+| 108–135 | The first ten air finished at 108. Haulers delivered five to the scrubber at 132. The scrubber supplied all five to the room over ticks 133–135. |
+| 132–149 | Two more water finished at 132. Haulers took one to the atmosphere processor at 147 and one to the farm at 149. |
+| 163–174 | A second ten air finished at 163. The farm completed two fungal caps at 174. |
+
+At the first harvest the depot held 15 air, six already claimed for pickup, and one drinkable water. The scrubber input was empty. The room at (7, 7) was breathable with pressure 91.17. All seven people had full health. The new depot still lacked its food target. The selected seam was depleted. Eight ice remained in inventory, including two in a third batch. No night or flight occurred before the stop.
+
+A separate focused check verified that drinking a quarter unit wakes a water reclaimer and that a personal suit refill calls for more air. The colony run used 18 commands and 174 steps. The recorded and unrecorded copies agreed, milestone saves reloaded and 44 recording windows reconstructed. A genuine version 156 colony migrated with only the version changed. All 154 distinct focused JavaScript cases and eight export tests passed. At 1440 × 900 and 390 × 844, 45 browser checks each covered changing the extra water target and reading the resulting order. Full regression and sustained operation remain open.
+
+## Breathing mix through a dedicated depot
+
+**A linked scrubber received six units of newly made air while 160 stayed in another store.** The [wreck flight](#planning-the-wreck-flight) ended with no home atmosphere processor and only three alloy at its original depot. A processor costs eight alloy and two components. This check started with a new seed 74219, region 2 colony and built the equipment early.
+
+The crew paused the farm to isolate water use and held scrubber pickups during construction. They built an atmosphere processor at (8, 8) and a depot at (12, 9). At tick 17 the processor had a single output depot and reported no shortage. Assigning that depot as the scrubber’s only input raised the [linked request](workshop-supplies.md#a-dedicated-air-depot) to ten. The extra target was zero.
+
+| Tick | Observed transfer |
+| ---: | --- |
+| 24 | The processor started work with one water. A second delivered water remained in its input. |
+| 38–45 | One batch produced ten air. Two carriers took six and four units to the new depot. |
+| 47–53 | A hauler picked up six and delivered them to the scrubber. |
+| 135 | The scrubber had supplied about 0.272 to the room and retained 5.728. Four remained in the depot. |
+
+The run reached its 135-step limit before all ten reached the scrubber. With less than five missing, the scrubber had no further request. The run establishes production and physical delivery from a dedicated depot. It leaves repeat production, overnight demand and competing flights open.
+
+The seven orders and 135 steps agreed with an unrecorded copy. Milestone saves reloaded and 34 observation windows reconstructed. Other checks passed 104 distinct focused JavaScript cases, eight export tests and 33 browser checks at each of 1440 × 900 and 390 × 844. The browser used the tick 17 save. This was a focused check.
+
+## Planning the wreck flight
+
+**One person joined the wreck settlement at tick 767.** The other traveler was on the return roster when the check stopped. Both were still at the wreck.
+
+The crew began at tick 600 with a powered, heated cabin already built at the destination. They used the same visitors, two-person dock buffer and cargo as in the [previous attempt](#loading-both-air-supplies). This time they set a home door to Quick seal, enabled shared shuttle hauling and [budgeted for suit refills](expedition-logistics.md#planning-for-suit-refills). Several settings changed together, so the run cannot isolate the effect of any one change.
+
+| Tick | What happened |
+| ---: | --- |
+| 600 | Two full suits and an allowance of 40 work ticks each gave a service target of 14. Nine were aboard. Paying for five more and ten cargo air left 19.648 reachable at home, above the chosen minimum of 18. |
+| 617 | Four workers finished loading. The hold contained 4 food, 2 water, 10 air and 2 alloy. Service air was separate. |
+| 622–658 | The crew requested departure at 622. Takeoff at 658 used one fuel, two food and about 0.571 air for actual suit refills. |
+| 680–696 | The shuttle arrived at 680. Both visitors unloaded the hold by 690 and spent the two alloy on a depot at (6, 12), finished at 696. |
+| 767 | The cabin was breathable at 5.14°C. The dock still held 4 food, 2 water and 10 air. Both visitors passed the readiness check together and individually. One became a resident. |
+
+The home scrubber at (7, 7) supplied 25.512 units to the room. It started with 5.864 and received all 19.648 left within reach. **It ended with an empty input and was recycling only.** The room stayed breathable throughout the 167 steps. Pressure reached a low of 93.93 and ended at 94.00. All seven crew finished at full health. The order checks the home minimum once. The run ends before the return, an occupied night or a second shipment.
+
+The original save advanced from version 155 to 156 with only its version field changed. The recorded and unrecorded runs agreed, milestone saves reloaded and 42 recording windows reconstructed the observations. The check used eight orders and 167 single steps. Other checks covered 77 distinct focused JavaScript cases, eight export tests and 73 browser checks at each of two viewport sizes. Broader regression coverage remains open.
+
+## Loading both air supplies
+
+**The crew loaded the full hold and brought service air to ten. The shuttle stayed home.** The [previous attempt](#crew-supplies-at-the-wreck) and this one began at the same point in the colony's day, tick 600. They used the same two visitors, destination buffer and shipment of 4 food, 2 water, 10 air and 2 alloy. Only the [home freight option](expedition-logistics.md#loading-flight-air-with-cargo) changed.
+
+| Measure | Ordinary loading | With flight air |
+| --- | ---: | ---: |
+| Units for the cargo hold | 18 | 18 |
+| Extra air reserved for service | 0 | 1 |
+| Air delivered to the home scrubber after the order | 24.648 | 23.648 |
+| Hauling trips by one worker | 3 | 4 |
+| Loading completed at tick | 658 | 680 |
+| Departure requested at tick | 665 | 680 |
+| Oxygen in each selected suit at that request | 100% | 98.8% |
+| Service air aboard / required at tick 780 | 9 / 10 | 10 / 12 |
+| Home room pressure at tick 780 | 75.26 | 67.74 |
+
+Each hauler can carry six units. The nineteenth unit needed another trip. When the two suits were each down 1.2 points, refilling them required about 1.143 units of packaged breathing mix. Adding the ten-unit reserve and rounding up gave a target of twelve. The extra fuel and food reached the shuttle at tick 704. The remaining two air were unavailable.
+
+Both attempts stopped after 180 ticks. All seven people were at full health at the second stop. The shipment stayed on board. There was no launch, unloading, depot construction or stationing of residents. The home scrubber was using a finite stock and this check does not establish sustainable pressure.
+
+**Local checkpoint 171 checks.** 96 distinct JavaScript cases, eight export tests and 86 Chrome checks passed. The browser ordered a full load on both 1440 × 900 and 390 × 844 screens. The recorded colony matched an unrecorded copy, including after reload. All 46 observation windows reconstructed. The original colony save migrated from 154 with only the version changing. These were focused checks.
+
+## Crew supplies at the wreck
+
+**The shuttle loaded the full 18-unit shipment. It stayed on the surface because it lacked one unit of flight air.** This journey branched from the [empty cabin](#warming-the-cabin) at tick 600. The crew buffer was set for two people at the wreck landing dock. The home depot had no buffer.
+
+| Tick | What happened |
+| ---: | --- |
+| 600 | Freight claimed 4 food, 2 water, 10 packaged air and 2 alloy for a depot. The shuttle already held 9 air for flight. |
+| 602–638 | Haulers moved the remaining 24.648 air from the home depot into the surface scrubber in five trips. |
+| 658 | All 18 cargo units were aboard. |
+| 665–689 | Two crew were selected for the wreck. Preflight required 10 air, 2 fuel and 2 food. Workers finished loading the fuel and food. |
+| 780 | Flight air remained at 9 of 10. The ten units packed as freight stayed in cargo. All seven crew were alive at full health. |
+
+The run ended at its 180-tick limit. It never reached the dock, tested a depot build or stationed a resident. A destination buffer has no effect on home supplies. A future run needs to keep the scrubber supplied while leaving enough reachable air for preflight.
+
+In separate controlled conditions, two people qualified for a prepared habitat with 4 food, 2 drinkable water and 10 air at either a landing dock or a depot. Hot water failed the readiness check. A tank offered 12.25 packaged air collected only 2.25 with a two-person buffer in effect, including under priority delivery.
+
+**Local checkpoint 170 checks.** 101 distinct JavaScript cases, eight export tests and 72 Chrome checks passed. The browser checks covered 1440 × 900 and 390 × 844. The recorded journey matched a second run without recording. All 46 observation windows reconstructed correctly, and reloads preserved the colony at the recorded milestones. These checks cover the changed systems and save versions. Full regression and sustained habitation remain open.
+
+## Fertilizer from wild lichen
+
+**One cut supplied a full fungalcap crop with all eight starter fertilizer units protected.** A new colony on seed 74219 received four orders before its first tick. Set the home depot fertilizer minimum to eight, set the farm to maintain two fungalcap portions, build a nutrient recycler at (7, 8) and [cut lichen](nutrient-recycling.md#cutting-lichen) at (2, 26). No supplies were added.
+
+| Tick | Result |
+| ---: | --- |
+| 14 | The crew finished the wired recycler for 6 alloy and 1 component. |
+| 28 | A Production worker cut 60 biomass. The patch fell from 84 to 24 and one waste appeared on the ground. |
+| 50–75 | Haulers picked up the waste, stored it at the depot and delivered it to the recycler. |
+| 76–90 | The recycler used that waste and 0.25 water to produce 0.25 fertilizer. |
+| 91–98 | Haulers moved the fertilizer through the depot to the farm. The depot never dipped below eight. |
+| 99–115 | Hydroponics used the fertilizer and one water to produce two fungalcap portions. |
+| 120 | Both portions reached storage. The farm stopped at its target. Total food rose from 24 to 26. The patch had grown back to 28. |
+
+The two recipes consumed **1.25 water** in total. Machines can also hold buffered water for future work. The two 2 kW machines had power when their batches started. All seven crew kept full health. The run ended on delivery, so repeated growing, meal collection, water recovery and off-world shipments still need verification.
+
+The recorded and unrecorded runs agreed throughout 120 ticks and four orders. Observations reconstructed across 31 windows. Reloads covered assigned work, the cut, both active batches and their products. A prior schema 152 save advanced to 153 with only its header changed. Focused checks covered grazing, fire, cancellation, natural regrowth and malformed jobs. Chrome at 1440 × 900 and 390 × 844 verified inspecting a patch with a grazer, placing a cut order and cancelling it.
+
+## Intercepting the first tibble
+
+**One paid biofilter left 45.75 more portions at home by sunrise.** The earlier [tank delivery run](#filling-the-tank-while-building) and this replay used the same supplied test colony. We loaded the save at tick 299 and reproduced the shuttle return at tick 310. The colony matched the original save apart from its schema number. There were 58 portions in the depot, two at the farm and one tibble on the depot.
+
+The only new command was [Plan biofilter trap](food-and-ecology.md#depot-pest-control) at tick 310. Builders committed three alloy at 311 and completed the trap at (8, 9, 0) at 316. It spent 0.25 food from the depot at (8, 10, 0) to capture the tibble at 320. The first bite in the original run came at 330.
+
+| At sunrise, tick 600 | Original | Trap ordered |
+| --- | ---: | ---: |
+| Farm output since the shuttle returned | 28 | 28 |
+| Portions eaten by pests | 46 | 0 |
+| Bait cost in food | 0 | 0.25 |
+| Live tibbles | 12 | 0 |
+| Stored food | 42 | 87.75 |
+| Remaining alloy | 5 | 2 |
+| Remaining fertilizer | 0 | 0 |
+
+There was no spoilage. In the separate [heating test](#warming-the-cabin) that continued the original run, tibbles ate all 42 remaining portions. The trap comparison stopped at 600. The farm was waiting for fertilizer, and all seven crew were healthy. Renewable production, food transport and residents living at the wreck are still open.
+
+Recorded and ordinary controls agreed through 301 steps and one order. Observations reconstructed across 76 windows. Reloads included the pending order, paid job, completed trap and capture. Focused checks also cover rejected offers, shared fractional bait, deck isolation, blocked routes and the local warning. Chrome checks at 1440 × 900 and 390 × 844 verified planning from a live warning and reopening the report. The first compact check read the panel before the browser dispatched its toggle event. Both widths passed after the check waited for that event.
+
+## Warming the cabin
+
+**The empty cabin stayed warm, breathable and powered for a whole night.** The cabin had two bunks. Both crew members were still at home, so neither bunk was assigned. Moving them in also requires a reachable depot and accessible reserves of 4 food, 2 drinkable water and 10 packaged air.
+
+The [priority delivery](#filling-the-tank-while-building) save at tick 600 held 45 kJ and a sealed five-hex cabin at −20.31°C. The only command was to enable [heat boost](temperature-and-climate.md#heat-boost) on its climate unit. The target stayed at 20°C. No equipment, supplies or crew were added.
+
+| Measurement | Day, ticks 601–819 | Night, ticks 820–899 |
+| --- | ---: | ---: |
+| Solar generation | 2,628 kJ | 0 kJ |
+| Routine consumption at 7 kW | 1,533 kJ | 560 kJ |
+| Extra heating consumption | 535.96 kJ | 0 kJ |
+| Curtailed energy | 4.04 kJ | 0 kJ |
+| Battery charge at end | 600 kJ | 40 kJ |
+| Room temperature at end | 19.90°C | 20.00°C |
+
+The banks filled at tick 711. The boost drew power for 108 ticks starting at 712 and supplied 3,215.74 extra heat units. The room reached the 5°C minimum at 767, 167 ticks after enabling the setting. At the initial gas level, one intact unit at its ordinary rate would need at least 238 ticks even without losses.
+
+During darkness the room ranged from 19.91°C to 20.00°C. The climate unit added 931.44 heat units in ordinary operation. Room heat changed by +11.30 units after all equipment and environmental exchanges. Air pressure ended at 125.99%. The gas network and room together retained 64 units of breathing mix.
+
+Recording and ordinary execution agreed through 299 steps. Checks covered electrical and thermal accounting, gas conservation, saves during boost, the sunset transition and the end of the night. Occupation, sustained supplies and construction from a fresh colony remain open.
+
+## Filling the tank while building
+
+**[Priority delivery](gas-networks.md#priority-delivery) got all 64 air units to the tank before the first sunset. Construction finished 29 ticks later.** The unoccupied cabin had breathable air for all 80 ticks of the second night. It stayed below the 5°C minimum for residents.
+
+The comparison began at the [same tick 173](#powering-the-cabin-through-the-night) with two visitors, 64 units of air, 31 alloy and five components at the dock. The new run requested 64 units of priority air before approving the same 12 construction jobs. Manual recall was due when both deliveries and construction finished, or at tick 400. In both runs the builders returned healthy.
+
+| Measurement | Ordinary refills | Priority delivery |
+| --- | ---: | ---: |
+| Air delivered to tank | 12 | 64 |
+| Air left at dock | 52 | 0 |
+| Construction finished and recall issued | 255 | 284 |
+| Crew home | 280 | 310 |
+| Power through second night | 80 / 80 ticks | 80 / 80 ticks |
+| Pressure at tick 600 | 20.73% | 108.66% |
+| Temperature at tick 600 | −19.98°C | −20.31°C |
+
+Ten six-unit parcels and one four-unit parcel reached the input buffer by tick 217. The tank finished loading at 219. When the first blackout began, 35.18 units had reached the room and 28.82 remained in the network. No breathing mix escaped. After power returned at 300, the air first met breathing requirements at tick 314. The batteries held 40 kJ at the end of the second night. Sunrise added another 5 kJ.
+
+At sunrise 62.99 units were in the room and 1.01 remained in the line. Raising the temperature to 5°C at that gas level would require about 2,850 more heat units. At 12 units per tick, one intact climate unit would need 238 more powered ticks even with no heat loss. During the second night it provided 960 heat units, but the room retained only about 723. The cabin also lacked a reachable depot and the required food, water and air reserves.
+
+A [separate supply test](../tests/priority-air-visit.test.js) began one tick before arrival with 12 air units on board. Without a build job, the visiting crew used the booked stop to unload and deliver air. A mid-delivery save continued identically and the crew began boarding before the deadline. Other cases cover manual recall, exhausted stock, urgent construction and timeout. These tests leave production, launch, resident provisions and occupied service open.
+
+After an interruption, the first 140 actions replayed identically at nine saved checkpoints. The remaining 290 steps started from the matching crew-return save. Together they covered 427 simulation ticks and three commands, with recorded and unrecorded states compared throughout.
+
+## Powering the cabin through the night
+
+**After one full charging day the scrubber, vent and climate unit ran through 80 dark ticks. The empty cabin was still unsafe to occupy.**
+
+The test branched from the [Recycle only cabin](#keeping-air-deliveries-outside) at tick 173 with two builders already on site and 64 units of air at the dock. Setup moved 31 alloy from home and supplied five components at the dock. One [full extension](power-networks.md#plan-for-a-full-night) order created 12 paid jobs. Crew installed a cable through the wall, one solar array, five floors and five banks. Construction finished at tick 255. Both builders were recalled then and returned healthy at 280.
+
+| Phase | Powered ticks at 7 kW | Generation | Consumption | Charge left |
+| --- | ---: | ---: | ---: | ---: |
+| First night, 220–299 | 0 / 80 | 0 kJ | 0 kJ | 0 kJ |
+| Day, 300–519 | 220 / 220 | 2,640 kJ | 1,540 kJ | 600 kJ |
+| Second night, 520–599 | 80 / 80 | 0 kJ | 560 kJ | 40 kJ |
+| Sunrise, 600 | 1 / 1 | 12 kJ | 7 kJ | 45 kJ |
+
+The circuit reached the quoted 560 kJ at tick 411 after 112 daylight ticks. Storage filled at 419. The arrays curtailed 500 kJ over the day. Battery transfers and the energy ledger agree.
+
+Two deliveries of six air units reached the tank at ticks 176 and 255. The remaining 52 stayed at the dock. The room stayed sealed and lost no gas. By tick 600 pressure reached only 20.73% and the warmest reading was −19.98°C. This test covered construction and charging with supplies in place. Ordinary freight, adequate filling and occupied operation remain open.
+
+The 429 actions included 427 ticks, approval and recall. Recorded and unrecorded states agreed, with ten save checks and 107 reconstructed recording windows. Focused checks covered both quote sizes, pending and stale orders, payment boundaries, observation changes and the two screen layouts.
+
+## Keeping air deliveries outside
+
+**[Recycle only](atmosphere.md#recycle-only) eliminated all five door losses. At nightfall, less gas had reached the room.** The vent lost power while 21.41 units were still in the supply line.
+
+The comparison used the [two-crew cabin](#building-the-two-crew-cabin) save from tick 110, immediately after the equipment orders. The visiting crew and 64 units of breathing mix were already at the wreck. The save migrated from 149 to 150 with only the header changed. All subsequent commands matched the original trial except for switching the scrubber to recycling only when it finished at tick 159. The team finished the cabin at 173, lost power at 220, recalled at 233 and returned at 256 with both crew at full health.
+
+| Measurement | Normal refills | Recycle only |
+| --- | ---: | ---: |
+| Packaged air delivered indoors | 18 | 0 |
+| Air loaded into outside tank | 46 | 64 |
+| Air released by vent | 32.87 | 42.59 |
+| Air lost through door | 5.64 | 0 |
+| Air retained in supply line | 13.13 | 21.41 |
+| Gas in room on return | 45.23 | 42.59 |
+| Peak room pressure | 70.03% | 65.67% |
+| Warmest temperature | −46.20 °C | −47.14 °C |
+
+The crew cleared the doorway at tick 162. The outside tank loaded 32 batches from 177 through 208. The cabin stayed sealed while the vent supplied it. Both runs used 412 kJ locally. Pressure, oxygen and temperature remained unsuitable for residents. The next question is how much storage the three devices need to stay powered through the night.
+
+The comparison used 148 commands across 146 ticks with 37 recording windows and eight save checkpoints. Checks covered reconstructed observations, parity with recording off, energy, gas species and inventory custody. Separate tests confirmed CO₂ conversion, smoke filtration, buffered heat retention, delivery completion and the effect on air orders. The cabin trial did not exercise sustained occupation.
+
+All 93 focused and affected JavaScript cases and eight export tests passed. Chrome checked the toggle, focus and pause/resume behavior at 1440 × 900 and 390 × 844. The full regression suite was outside this check.
+
+## Building the two-crew cabin
+
+**Jun and Remy built the [five-hex cabin](construction-plans.md#two-crew-cabin) and returned healthy. The cabin remained unsafe for residents.** All three devices ran together from tick 173 through 219. At nightfall the two solar arrays stopped producing and the circuit had no storage. The warmest reading was −46.20 °C. Oxygen partial pressure remained too low.
+
+The construction test began with a visiting team already at the wreck. The fixture placed 68 alloy and four components in dock imports and transferred 64 units of packaged air from home stock. The trial covered physical hauling, construction, heating, power, air movement and the trip home. Producing this stock and flying it out still need verification.
+
+| Tick | What happened |
+| --- | --- |
+| 0 | Accepted 18 shell orders and enabled debris cover |
+| 98 | Crew installed the door and Quick seal was selected |
+| 110 | The five-hex room was sealed. Accepted nine equipment orders, including the tank floor |
+| 173 | All 27 jobs finished. Both bunks, the vent, scrubber and climate unit fit inside |
+| 219 | Pressure peaked at 70.03% with all three devices on one circuit |
+| 220 | Night cut power to all three devices |
+| 233–256 | Recalled the team. Both crew returned at full health. Pressure was 69.81% and temperature was −46.90 °C |
+
+The outside tank loaded 46 units. The vent delivered 32.87 and the network retained 13.13. Direct deliveries to the scrubber supplied another 18 units indoors. Five door openings lost 5.64 units, leaving 45.23 in the room. The network itself lost none. The result leaves sustained occupation, night storage and a warm breathable room open.
+
+The run covered 261 commands and 256 ticks. All 65 recording windows reconstructed the observations. Checks covered physical ownership, all paid orders, gas by species, electrical energy and parity with recording off. One planning test caught an isolated existing pipe being accepted as part of a new route. The correction requires a fresh line or a complete matching set of ports and orders. All nine saved stages loaded with the correction. Both approvals reproduced the exact saved states. The full trip ran before that correction.
+
+Across the two revisions, 78 distinct focused and affected JavaScript cases passed, plus eight export tests. Chrome checked shell and equipment approvals, placement lists and installed state at 1440 × 900 and 390 × 844. The full regression suite was outside this check.
+
+## Supplying a room through the wall
+
+**The [outside tank](gas-networks.md#external-gas-supply) supplied air with the door closed.** Pressure rose to 45.47% and temperature reached −50.65 °C at the end. Neither reading was safe for occupants.
+
+The second flight started from the first [debris cover](#debris-cover-on-two-visits) return at tick 184. The dock already held five units of air. Jun and Remy brought another three alongside 13 alloy and two components. This flight tested a new route with a different payload from the scrubber trial. The room had only one floor hex, now occupied by the vent.
+
+| Tick | What happened | Air in room | Pressure |
+| --- | --- | ---: | ---: |
+| 271 | Haulers finished unloading at the dock | 0 | 0% |
+| 304 | The last worker cleared the Quick seal door | 0 | 0% |
+| 337 | The tank completed the five paid construction jobs | 0 | 0% |
+| 345–349 | The tank loaded eight units in four batches. The vent first supplied gas at 346 | — | — |
+| 351 | Recall, 80 ticks after delivery | 1.41 | 10.48% |
+| 356 | Shuttle departed | 2.77 | 20.74% |
+| 378 | Both crew returned home at full health | 5.99 | 45.47% |
+
+All 33 vent deliveries occurred with the door shut. The remaining 2.01 units stayed in the network. The room lost no supplied oxygen or inert gas, and the network recorded no leak. The crew stayed outside during loading. Most pressure gain came after recall. Sustained occupation, heating, CO₂ removal and overnight power for the combined equipment remain open.
+
+The trial used 200 commands over 194 ticks. All 49 recording windows reconstructed the observations. Recorded and unrecorded states matched, including save continuations. Checks covered item ownership, local electrical energy and gas balances by species.
+
+All 74 focused and affected JavaScript cases and eight export tests passed. An initial panel test expected a distant circuit when the fixture contained no generator. Separate cases now cover missing generation and a distant source. Chrome checked the proposal, planning action and installed vent at 1440 × 900 and 390 × 844. These were focused checks.
+
+## Clearing a Quick seal door
+
+**Idle waiting in the doorway dropped to zero. Most of the air loss remained.** This comparison starts from the [second visit](#debris-cover-on-two-visits) at tick 290, immediately after the crew installed the scrubber. Both builds used the same save, the same 88 single ticks and the same recall at 342. Only ticks 291–378 are in the table. The earlier count of 41 idle ticks covered both trips, including construction.
+
+| Reading | Before | With idle clearance |
+| --- | ---: | ---: |
+| Ticks with an idle crew member in the doorway | 28 | 0 |
+| Ticks with any crew member in the doorway | 32 | 7 |
+| Breathing mix supplied | 16 | 16 |
+| Gas lost through the door | 11.38 | 11.15 |
+| Gas left inside | 4.62 | 4.85 |
+| Peak pressure | 38.51% | 45.23% |
+| Final pressure | 35.16% | 37.11% |
+| Final temperature | −49.82 °C | −48.80 °C |
+| Breathable ticks | 0 | 0 |
+
+At tick 291 Remy stepped from (6, 6) to (7, 6) and the [Quick seal door](atmosphere.md#leakage-and-doors) closed. Jun continued hauling. Six later openings vented gas. One was a turn back at the threshold. Jun stepped into the doorway at 318 and headed back to the dock at 319 for debris cover. This released 2.29 units even though Jun never entered the room on that approach. Both travelers sheltered at 325 and returned home at 378 without injury.
+
+Door events accounted for all 11.15 lost units. The scrubber drew 237 kJ in both builds. The room remained cold and below the breathing threshold. To reduce losses further, test supplying gas without opening the door for each delivery. Heating and overnight service at the combined load remain open.
+
+All 62 focused JavaScript cases and eight Pages tests passed. Recorded and unrecorded states matched, with 23 recording windows reconstructed. This comparison isolates the last part of one visit. It does not establish a complete settlement or a new two-trip run. The door inspector text was checked in panel tests. No new browser or full regression run was made.
+
+## Debris cover on two visits
+
+**Jun Park and Remy Cross completed both trips without injury.** The new colony used region 3, seed 74219 and the [same plans, crew, supplies and orders](#first-sealed-room-on-the-wreck) as the previous colony, with [automatic debris cover](staffed-orbital-outpost-design.md#working-through-a-debris-pass) enabled before departure. The first shipment again reached the dock at tick 95.
+
+| Tick | Result |
+| --- | --- |
+| 124–130 | Jun walked six steps and Remy walked four to the dock. Both held there through the pass and retained their paid wall and solar jobs. |
+| 140–156 | Remy finished the array at 140 and Jun finished the wall at 142. Remy completed the floor and sealed the room at 156, nine ticks later than in the exposed run. |
+| 184–261 | The crew returned home at 184. The same team could fly again. Six alloy, one component and 11 air were aboard at 200. The shuttle launched at 239 and arrived at 261. |
+| 262–290 | Unloading began at 262 and finished at 271. Jun installed the cable beneath the door at 281. Remy finished the scrubber at 290. Together the seven builds used 19 alloy and one component. |
+| 300–325 | The scrubber gained power at dawn and supplied its first two units of air at 305. Both visitors walked back to the dock from 319 and took cover at 325. |
+| 342–378 | The crew were recalled at 342, left at 356 and arrived home at 378. All seven founders had full health. |
+
+The manual recall timer started when the freight left the shuttle hold at 262. This gave the crew **71 ticks after unloading**. A future 80-tick post-delivery comparison should use the completed unload event.
+
+**The room still failed the habitation check.** Visitors were inside for six ticks in total. The compartment never became breathable or warm. An idle crew member stood in the doorway on 41 ticks. Quick seal closes only once the doorway is clear. The following measurements separate the two limits.
+
+- **Air** — All 16 units reached the scrubber. The door vented 11.38 and 4.62 remained. The gas balance matched every tick. Pressure peaked at 38.51% of normal at tick 347 and ended at 35.16%.
+- **Heat and power** — The array supplied the 3 kW scrubber for 79 ticks, using 237 kJ. The temperature rose from −60 °C to −49.82 °C. This one-hex room has no climate unit. Overnight electrical service with heating remains open.
+
+The run ended after 378 single ticks and 394 commands. Recorded and unrecorded states matched through 95 windows. The focused checks passed 76 distinct JavaScript cases. A timing assertion initially expected the diversion to end during the impact tick. It now checks release on the following tick. Six genuine prior saves migrated with only the version changed. A separate five-tick comparison matched the earlier build with cover off. Chrome passed 106 checks across 1440 × 900 and 390 × 844, including toggling the control before launch and during work. All eight Pages tests passed. Full regression and physical touch remain unverified.
+
+## First sealed room on the wreck
+
+**The crew built a sealed room. Both builders needed treatment before they could take the second flight.** This was a fresh colony on region 3, seed 74219, separate from the [overnight power trial](#planning-for-a-full-night). The two results belong to different colonies.
+
+The crew reused three intact walls at (5, 4), (6, 4) and (7, 4). The first supply run carried 13 alloy and five units of packaged air, with a 150-tick construction stop. The surface door at (10, 12) used Quick seal. Hauling assistance was set to the shuttle.
+
+| Tick | Measured result |
+| --- | --- |
+| 63–95 | Jun Park and Remy Cross launched, arrived at Relay K-07 at 85 and finished unloading at 95. |
+| 109–129 | The builders finished the door at (6, 6) and two walls at (5, 5) and (7, 5). These cost seven alloy. |
+| 130 | Debris struck both builders outside shelter. Each lost four health and had four points of untreated injury. |
+| 131–147 | The solar array at (6, 7) cost five alloy. The floor at (6, 5) cost one. The floor formed a sealed one-hex compartment at −60 °C and zero pressure. |
+| 148–175 | The door opened during departure. The room sealed again at 151, the shuttle left at 153 and both builders returned home at 175. |
+| 191 | The next load of six alloy, one component and 11 air was aboard. Launch with the same pair was rejected because Jun needed treatment. Remy was also injured. |
+
+The second launch attempt left the save byte-for-byte unchanged. The cable and scrubber remained plans. All five units of delivered air were still at the wreck dock. No gas entered the room, no one occupied it and the array had no electrical load. [Debris protection](staffed-orbital-outpost-design.md#working-through-a-debris-pass) and a way to treat returning crew matter even before pressurization.
+
+All seven founders survived. The run stopped on the rejection after 204 commands including 191 single ticks. The recorded and unrecorded runs matched through the last tick. Observation changes reconstructed 47 four-tick windows and a final three-tick window. This verifies construction and the launch refusal. Air delivery to life support, heating, occupation and night power in this configuration remain open.
+
+## Planning for a full night
+
+The [first crew returned](#power-after-the-builders-leave) at tick 146 on the region 3 map for seed 74219. This trial branches from that same homecoming. It preserves the original outage run as a comparison. The wreck already held the paid 4 kW array, a bank with 27 of 120 kJ and a life support unit drawing 3 kW.
+
+The [night planner](power-networks.md#plan-for-a-full-night) found two independent shortages. The bank lacked 120 kJ of capacity. The array generated 20 kJ less than a full cycle required, even with a whole day to charge. The crew accepted the proposed placements and changed the standing check interval from 360 to 60 ticks. This made the order eligible for a fresh check. All other settings, including the 120-tick construction stop, stayed the same. There were no further interventions.
+
+| Tick | What happened |
+| --- | --- |
+| 147–234 | The second shipment reserved 10 alloy and one component, launched at 206 and unloaded at 234. |
+| 241–252 | Jun Park finished the floor at (4, 10). Remy Cross finished the array at (5, 9) at tick 247. Jun finished the bank on the new floor at 252. |
+| 253–299 | There was still only 1 kJ stored. The remaining 47 dark ticks went without power. Both builders returned home at 275. |
+| 300–347 | At dawn the arrays generated 8 kW. The load took 3 kW and the balance charged the banks. Both reached 120 kJ at tick 347. |
+
+**The next full night had no outage.** The banks held 240 kJ at sunset. With no visitors or local generation, life support consumed exactly 3 kJ on every tick from 520 through 599. At 599 the final withdrawal left the banks empty. The panel then showed zero available for another tick. The energy ledger and recorded transfers confirm the last tick was paid. At tick 600 sunlight covered the load and restored 5 kJ to storage.
+
+| Night | Energy at sunset | Forecast | Actual powered ticks | Energy remaining |
+| --- | ---: | ---: | ---: | ---: |
+| During expansion | 100 kJ | 33 | 33 of 80 | 1 kJ |
+| After a full day | 240 kJ | 80 | 80 of 80 | 0 kJ |
+
+This verifies electrical service for one full local night at a steady load. There is no margin for a longer night or another device. The site remains exposed to vacuum. A sealed room, breathable air, safe temperatures and sustained habitation are still open.
+
+The trial ended at tick 601 with seven founders alive. From tick 146 it used 457 commands, including 455 single ticks. Across 114 recording windows, the recorded and unrecorded states matched. A four-tick window hit its 2,000-record limit during water phase changes. Replaying that window with a higher local allowance matched the entire recorded prefix and the exact tick 350 save before the remaining steps continued. In-game recording limits are unchanged.
+
+All 153 focused JavaScript cases passed. Seven prior saves loaded byte-for-byte and a separate five-tick comparison matched the previous build. Seven export tests initially passed. Adding the planner to the asset manifest fixed the eighth. Chrome passed 280 checks across 1440 × 900 and 390 × 844 layouts, including submission of the displayed offer. Physical touch and full regression remain unverified.
+
+## Power after the builders leave
+
+**One shuttle load paid for a working circuit on the wreck.** Jun Park and Remy Cross installed a solar array, battery and life support on a fresh map. All three shared a single circuit across adjacent hexes. The [destination power](power-networks.md#destination-power) report forecast 33 powered ticks of darkness. The bank delivered exactly that before a 47-tick outage. Power returned at dawn without crew intervention.
+
+| Site on the wreck | Work completed | Cost | Completion tick |
+| --- | --- | --- | --- |
+| (6, 11) | Floor | 1 alloy | 103 |
+| (5, 10) | Solar array | 5 alloy | 109 |
+| (5, 11) | Floor | 1 alloy | 110 |
+| (5, 11) | Battery bank | 4 alloy, 1 component | 122 |
+| (6, 11) | Life support | 5 alloy, 1 component | 123 |
+
+The trial used seed 74219 on the current region 3 map. At tick zero the colony set Quick seal at home (10, 12), enabled shuttle hauling assistance and planned the three devices with alloy floors for the battery and life support. A standing order included planned construction with no additional stock targets. It kept 30 air, eight food and four fuel at home for dispatch, allowed a [120-tick construction stop](supply-runs.md#construction-stops) and used a 360-tick check interval. There were no further player orders.
+
+The crew launched at tick 64 and unloaded all 16 alloy and two components at tick 96. Boarding began at 123. Both workers were home by 146, with 27 kJ already stored at the wreck. At 147 the empty site generated 4 kJ, spent 3 kJ on life support and banked 1 kJ.
+
+| Tick | Supply to life support | Stored energy at the end |
+| --- | --- | --- |
+| 219, last daylight tick | 3 kJ | 100 kJ |
+| 220–252, on battery | 3 kJ per tick | 1 kJ |
+| 253–299, insufficient charge | 0 kJ | 1 kJ |
+| 300–301, daylight restored | 3 kJ per tick | 3 kJ |
+
+The wreck generated 448 kJ, used 393 kJ, curtailed 52 kJ and retained 3 kJ. All 132 recorded battery transfers matched changes in storage. The spare 1 kJ at night could not cover a full 3 kJ tick. **The wreck is still exposed to vacuum.** This measured electrical service to a scrubber. Crew survival in a sealed habitat and uninterrupted overnight service remain open.
+
+The trial stopped at tick 301 after 307 commands including the single-tick advances. All seven founders were alive. Recorded and unrecorded states agreed throughout, with exact reloads at transitions and 76 reconstructed recording windows. Seven older save 148 snapshots also reloaded byte-for-byte. A separate five-tick comparison matched the previous build.
+
+In focused verification, 180 distinct JavaScript cases passed. One current-save test initially required the obsolete version 117 and passed after it used the exported save version. Its byte comparison, resident list and water shortage checks remain intact. Eight export tests passed. Chrome passed 244 checks on daylight, night and outage snapshots at 1440 × 900 and 390 × 844. Physical touch and full regression remain unverified.
+
+## Building on the second delivery
+
+**Jun Park carried one alloy from the dock to the floor site and finished the floor at tick 302.** Both visitors were home by tick 325. Reloading the colony after their return preserved the floor at wreck (5, 11). All seven founders were alive.
+
+| Tick | What happened |
+| --- | --- |
+| 1–119 | The first shipment carried 18 air. The crew left the wreck as soon as unloading finished. A floor plan placed after their return added one alloy to the next order. |
+| 179–296 | The second booking included seven air, two food, two water, one component and the alloy. The crew unloaded at tick 296. The [construction stop](supply-runs.md#construction-stops) allowed work until tick 332. |
+| 297 | The plan became a paid build job. The dock held no alloy. Jun carried the one alloy for that job. |
+| 302–325 | The floor was complete. The crew started boarding early, departed at 303 and returned at 325. The dock held all 25 air, two food, two water and one component. |
+
+This fresh colony used seed 74219, region 2, Quick seal at home (10, 12) and shuttle hauling assistance. An air processor at (8, 8) switched to Supply life support at tick 15. The [standing order](standing-supplies.md#building-during-a-visit) sent crew 2 and 4 on a 60-tick check interval. It included construction costs, advance preparation, home replenishment and a 36-tick construction stop. Home reserves were 30 air, eight food and four fuel.
+
+**Limit** — The processor used starter water. Home had 19.57 reachable air against its target of 30 when the second return ended the trial. The separate mined-water shortage below and sustained occupation of the wreck remain open.
+
+The trial used 331 commands including 325 single ticks, within the 520-command and 500-tick limits. Recorded and unrecorded play agreed through 82 recording windows. Four saved construction and return states reloaded exactly. Eight invalid variants of the paid job state were rejected.
+
+There were 384 distinct passing JavaScript cases in the focused checks. Two historical comparisons first failed on the legacy calendar field. After verifying and excluding only that field from the comparisons, both original continuation hashes matched. Seven previous-version saves loaded with only the schema number changed. A separate previous-version colony matched for five ticks. Eight export tests and 178 Chrome layout checks passed at 1440 × 900 and 390 × 844. Full regression and physical touch testing remain open.
+
+## Water supply across two trips
+
+**The crew made both returns. The dock was seven air short.** The first version of [Supply workshops and flights](workshop-supplies.md#supply-workshops-and-flights) delivered 18 breathing mix, two food, two water, a component and an alloy to Relay K-07. The standing order requested 25 breathing mix. All seven founders survived. The run stopped at the 500-tick limit.
+
+| Tick | What happened |
+| --- | --- |
+| 49 | A merchant received four alloy and paid two components. Building the ice and air processors used the three starter components. |
+| 61–183 | The first booking followed a crew conflict. The shuttle took 18 air, departed at 128 and returned at 183. A new floor plan added one alloy to the remaining need. |
+| 212–223 | The first melt produced two water. A hauler put both units in the linked depot at 216. The air processor received them at 223. |
+| 229–299 | Neither processor had power. The second shipment booked at 243 with 11 air accessible at home. It omitted air and took the food, water, component and alloy. The ice deposit was exhausted at 243. |
+| 300–337 | Power returned. The first ten air finished at 305 and the second crew returned at 337. |
+| 358–485 | Two further melts completed. The air processor received water at 365 and 464 and completed its sixth batch at 485. |
+| 500 | A fourth melt was still in progress. Home had four accessible water against 16 requested and 20 air against 30 requested. Two later checks at 397 and 457 had found no surplus air to send. |
+
+The crew carried all six units of melted water through the selected depot to the air processor. Those six paid batches made 60 breathing mix. Home consumption continued throughout. The extra alloy is still at the dock and the floor awaits construction.
+
+<details>
+<summary>Colony setup and checks</summary>
+
+Start from the [home replenishment setup](#home-replenishment-after-two-shipments) on seed 74219 and region schema 2. Keep the door setting and shuttle assistance. Contact a merchant and order components when the merchant lands. Put the refinery on standby and link farm inputs to the original depot. Build a depot at (10, 8), an ice processor at (9, 8) and the atmosphere processor at (8, 8) in that order. Keep the same cargo and add 16 water to the maintained home reserves.
+
+On installation, choose **Supply workshops and flights** with six extra water on the ice processor and enable standby, surplus heating and heat storage. Set **Supply life support** with zero extra air. Link ice processor output and air processor input exclusively to the new depot. Set extraction at (17, 14) to keep two ice in stock. Plan the same floor at the first return. Use the previous run’s safety and booking checks and verify the finite ice and power balances every tick.
+
+The run used 519 actions under limits of 500 ticks and 520 actions. It matched an unrecorded simulation with reloads at phase changes. All 126 recording windows reconstructed. The full air target check failed and the initial run ended there.
+
+</details>
+
+**Dedicated depot correction.** The first version counted unrelated stored water even when the air processor could draw only from an empty linked depot. The corrected forecast requested one melt on paused copies at ticks 166 and 183. By tick 212 the output or its delivery covered that route. A separate powered test began with two ice at the machine. Workers melted and delivered both water units through the linked depot while all 40 water in the original store remained untouched. No second long run was made. Meeting both air targets under these conditions remains open.
+
+**Local checkpoint 155 checks.** Across the initial version and the route correction, 357 distinct focused JavaScript cases passed. The correction passed 33 targeted cases after a simulated operation received its missing source list. Six previous saves migrated unchanged apart from version. Seven water-run snapshots were compared without advancing them. Chrome passed 204 checks on the revised interface at 1440 × 900 and 390 × 844. The eight Pages tests passed. Full regression and physical touch remain unverified here.
+
+## Home replenishment after two shipments
+
+**Home air recovered to 39.70 at tick 387.** The processor used six water to make 60 breathing mix. Two automatic trips delivered all 30 originally requested units plus one alloy for a floor planned after the first trip. All seven founders survived. The floor still awaited a builder.
+
+| Tick | What happened |
+| --- | --- |
+| 15 | The home atmosphere processor came online. The colony switched it to Supply life support with zero extra target. |
+| 96–119 | The first trip delivered 18 breathing mix. When the crew returned, a new floor plan at Relay K-07 added a one-alloy requirement. |
+| 179 | The second booking included that alloy alongside seven breathing mix, two food, two water and one component. |
+| 225–300 | Reachable air fell to 27.57 at tick 225. The processor lacked power from ticks 229 through 299. The crew delivered the second load at tick 296. |
+| 308–319 | One batch restored the target briefly. By the second return only 25.57 air remained available at home. |
+| 347 | Accessible stock reached a low of 11.57. Ten more units were in transit to storage. |
+| 379–387 | The order found the remote target covered. The sixth batch finished at tick 387, bringing reachable air above 30. Ten of the 39.70 units were still at the processor. |
+
+**What the setting changed.** On a paused copy at tick 319 the crew had no flight to service, and the scrubber needed no refill. With [Replenish home reserves](standing-supplies.md#replenish-home-reserves) on, a shortfall of 4.43 air called for one batch. Turning it off removed the request. Turning it back on restored that request. The stock and trip record remained unchanged.
+
+**Limits.** This is a production target. Stock can drop below it while a crew member hauls water or the workshop lacks power. The home colony had nine accessible water at the stop. Sustained water production, completing the planned remote floor and long-term settlement remain open.
+
+<details>
+<summary>Reproduce the replenishment run</summary>
+
+Start a fresh colony with seed 74219 and region schema 2. Use the [two-trip setup](#two-automatic-round-trips) with these changes.
+
+1. After enabling shuttle assistance and before configuring the standing order, send `job.order` with `{"site":"surface","x":8,"y":8,"z":0,"kind":"build","building":"atmosphere"}`.
+2. On the standing order also set `includeConstruction` and `maintainReserve` to true. Keep the original targets, reserves, crew, interval and advance preparation.
+3. When the processor is built, send `production.order` with `{"site":"surface","x":8,"y":8,"z":0,"mode":"air","limit":0}`.
+4. At the first return, send `construction.plan` with `{"site":"wreck","x":5,"y":11,"z":0,"building":"floor"}`. Include the outstanding plan in the second booking’s target check.
+
+Use one-tick steps and the same safety, custody and recording checks as the two-trip setup. Stop on the first failure, at 500 ticks, or once both trips have returned, a paid batch has finished and at least 30 breathing mix are reachable. Check the delivered goods, payment and surviving crew at the stop.
+
+</details>
+
+**Local checkpoint 154 checks.** All 97 recording windows reconstructed. Each step matched an unrecorded colony with reloads at phase changes. All 216 distinct focused JavaScript cases and eight Pages tests passed. Four save 145 states migrated unchanged apart from version. A five-tick comparison matched the prior engine with replenishment off. Chrome passed 124 checks across 1440 × 900 and 390 × 844. Full regression and physical touch remain untested here.
+
+## Two automatic round trips
+
+**Both selected crew returned home at tick 273.** One configured standing order delivered 25 breathing mix, two food, two water and one component to Relay K-07. The 18-unit hold required two shipments. All seven founders were alive when the second trip ended.
+
+| Trip | Booked | Departed | Delivered | Crew home | Goods delivered |
+| --- | ---: | ---: | ---: | ---: | --- |
+| First | 1 | 64 | 96 | 119 | 18 breathing mix |
+| Second | 179 | 222 | 250 | 273 | 7 breathing mix, 2 food, 2 water, 1 component |
+
+The second booking followed the first return by exactly 60 ticks. Each trip spent one fuel outbound, one fuel returning and two food at launch. The dock held all four requested quantities at the second return. The next check was scheduled for tick 333. The run stopped immediately at the second completion.
+
+**Home stock still needs attention.** The order left 136 and 51 units of accessible breathing mix at the two bookings, respectively. Both covered the 30-unit home reserve and outstanding departure requirements. Later operations left about 14.81 accessible at tick 273. The reserve checks exports when booked. It does not restrict ongoing colony use. This trial establishes two completed trips from finite supplies. Sustainable replenishment and the original unassisted scenario remain open.
+
+<details>
+<summary>Reproduce the configured journey</summary>
+
+Use a fresh `createGame(74219, { regionSchema: 2 })` colony. Issue the following shared actions in order at tick zero. Leave the starter production, crew routines and labor settings unchanged.
+
+| Action | Arguments |
+| --- | --- |
+| `door.mode` | `{"site":"surface","x":10,"y":12,"z":0,"mode":"quick"}` |
+| `logistics.assistance` | `{"enabled":true,"scope":"shuttle"}` |
+| `supply.policy.configure` | `{"site":"wreck","crewIds":["crew-2","crew-4"],"targets":{"air":25,"food":2,"water":2,"components":1},"homeReserve":{"air":30,"food":8,"fuel":4},"interval":60,"enabled":true,"prepareNext":true}` |
+
+Use `simulation.step` with `{"ticks":1}` only. Stop at two completed returns or 500 ticks. Stop earlier on a disabled, cancelled or interrupted order, traveler death, invalid inventory, duplicated item identity, failed save continuity or recording mismatch. At each booking check the exact reserved job, capacity, unmet target, remaining home reserves for exported goods and departure funding. At completion check physical unloading, fuel expenditure, the original passengers at home, the completed count, the next assessment and the actual dock stock.
+
+The original default-settings shortage remains a separate test. Quick seal, shuttle assistance and advance preparation were enabled together in this trial. The comparison cannot attribute the outcome to any one of those settings.
+
+</details>
+
+**Workshop checks.** The journey used normal starter production. On a paused copy of the first departure, a farm switched to **Supply flights** with depot food protected. It needed 12 food including service, cargo and reserve. Two in production left ten to make. Pausing the standing order cleared the request without changing the flight. In a separate prepared processor case, an operator needed power and spent one water to produce ten air. The batch finished after the order was paused.
+
+**Local checkpoint 153 checks.** The journey matched an unrecorded colony with reloads at phase changes, and all 69 recording windows reconstructed. All 207 distinct focused JavaScript cases passed after two updated version expectations and a correction to a synthetic legacy input. Four prior save 144 states loaded unchanged apart from the version. An order with preparation omitted matched the prior engine for five ticks. Chrome passed 136 checks at 1440 × 900 and 390 × 844. All eight Pages tests passed. Full regression and physical touch remain untested here.
+
+## Launch during a blackout
+
+**The shuttle departed at tick 259 with Jun Park, Remy Cross, one alloy and fuel for the return leg.** All seven founders were alive. The home depot still held 158 units of breathing mix against a protected minimum of 155.
+
+This fresh local checkpoint 152 trial used seed 74219 and region 2. The initial colony and every command through launch matched the [prior loading trial](#shuttle-loading-teams). The [new pickup rule](job-supplies.md#shuttle-loading-teams) let Remy take the single freight parcel directly to the berth. Freight reached the hold at tick 238, ten ticks earlier than in the preceding trial.
+
+| Tick | Observed result |
+| --- | --- |
+| 80–219 | Four batches melted eight mined ice into eight water. Six completed atmosphere batches produced 60 breathing mix by tick 215. The depot protected 40 water. |
+| 224–225 | The standing order booked a shipment. Remy picked up the alloy as the assigned loader. |
+| 230–237 | The [air panel](standing-supplies.md#breathing-mix) showed six air claimed for life support, 14 still accessible and 11 required. Jun delivered the six to the scrubber at tick 237. |
+| 238 | Preparation set aside the full 11 air, two food and two fuel. Three air remained accessible beyond the protected depot stock. |
+| 240–259 | The grid supplied no loads. Three helpers collected the supplies at ticks 241–242 and staged them at ticks 252–253. |
+| 258–259 | The passengers boarded. Departure spent one fuel, two food and about 1.83 air. One fuel and about 9.17 air remained aboard. |
+
+The trial stopped at departure after 275 of 309 permitted commands, within its 300-tick limit. Recorded and unrecorded colonies matched. All 65 recording windows reconstructed their observations. The trial checked finite ice, the power ledger, physical cargo, item ownership and save continuity. It establishes launch through a power interruption. Arrival, unloading, return and a second automatic shipment were outside this run.
+
+**Local checkpoint 152 checks.** All 145 distinct focused JavaScript cases passed. Four prior save 144 states loaded byte for byte. Six ticks each with assistance off and with broad assistance matched the previous build. Chrome passed 186 checks at 1440 × 900 and 390 × 844, including the prior three-air shortfall, the competing refill and the fully paid flight. All eight Pages tests passed. Full regression and physical touch remain untested here.
+
+## Shuttle loading teams
+
+**Two haulers delivered every reserved parcel. The shuttle still needed three air to depart.** The fresh checkpoint 151 colony used seed 74219 with region 2. It followed the [passenger wait trial](#waiting-for-a-passenger-to-finish-hauling) with one extra command at tick zero to enable [shuttle assistance](job-supplies.md#shuttle-loading-teams). The same 309-command limit left room for 293 simulation ticks.
+
+| Tick | What happened |
+| --- | --- |
+| 224 | The same crew booked one alloy for the wreck. At booking, 20 air were accessible and the flight needed ten. |
+| 248 | The alloy reached the hold. Preparation now called for 11 air, two food and two fuel. The job reserved eight air and all the food and fuel. |
+| 251–252 | Jun Park picked up six air. Idris Vale picked up two air, two food and two fuel. Both carried their own loads at tick 252. |
+| 255 | Mara Voss delivered a separate six air from depot stock to home life support. |
+| 262–263 | Jun and Idris staged their parcels at the berth. |
+| 268 | Remy Cross finished the loading job. The shuttle had eight air, two food and two fuel aboard. |
+| 293 | All seven founders were alive. The depot still held the protected 155 air. The shuttle was waiting for supplies. |
+
+The service job completed with the amount it had reserved. Booking did not guarantee that every unit the flight would need later would remain available. This run establishes concurrent delivery and physical accounting through loading. That trial stopped before launch. The [later trial](#launch-during-a-blackout) reached departure.
+
+**Local checkpoint 151 checks.** All 159 distinct focused JavaScript cases passed after correcting an invalid resource name in a synthetic packing case. Three genuine save 143 states loaded unchanged apart from the version. Separate five-tick freight continuations matched the prior build with assistance off and with all jobs enabled. The new trial matched unrecorded play and reconstructed 74 recording windows.
+
+Chrome passed 122 checks at 1440 × 900 and 390 × 844 after the probe focused the checkbox before clicking and checked assignment at the imported tick. The two carriers appeared while the finishing role was still unassigned. Enabling assistance on the older save preserved the existing carrier and staged goods. All eight Pages tests passed. The full regression suite and physical touch input were outside this check.
+
+## Waiting for a passenger to finish hauling
+
+**The shuttle booked at tick 224. It was still loading at tick 294.** A fresh seed 74219, region 2 colony used the same 309 commands as the [heat storage trial](#heat-storage-and-night-dispatch), with one change. The initial standing order allowed a 12-tick wait. It kept the same passengers, interval, route, cargo and reserves.
+
+| Tick | Observation |
+| --- | --- |
+| 221 | Remy Cross picked up two water from the ice processor. The regular check found a passenger carrying cargo. A retry was available through tick 233. |
+| 224 | Remy delivered the same two water and their heat to the depot. The retry found 20 accessible air against ten required and reserved one alloy. |
+| 238 | The alloy reached the freight hold. The service job required 11 air, two fuel and two food. |
+| 240 | The circuit had 1 kJ left and could no longer power a load. |
+| 260 and 282 | Remy delivered six air and then five more with one fuel to the loading job. |
+| 293–294 | Remy picked up the remaining fuel and two food. All seven founders lived. The command limit stopped the run during delivery. |
+
+The service supplies were still staged or carried. Only the alloy was aboard. No launch, arrival or return is claimed. The run reconstructed all 74 recording windows and matched unrecorded play. A pending save at tick 221 reloaded exactly.
+
+**Local checkpoint 150 checks.** All 177 distinct focused JavaScript cases passed after three test corrections. The delivery fixture now pauses the competing farm. The original schema 115 comparison projects only the neutral legacy daylight calendar and retains the original continuation hash. Finished unrestricted output counts once as available stock or construction coverage. Both historical expectations were checked against the previous build.
+
+Three genuine save 142 states loaded unchanged apart from the schema. A controlled delivery with waiting disabled matched six prior-engine ticks and kept its regular schedule. Initial browser checks found horizontal overflow. The revised form passed 124 checks across waiting and loading at 1440 × 900 and 390 × 844. Eight packaging tests passed. Physical touch and the full regression suite remain unchecked.
+
+## Heat storage and night dispatch
+
+**The colony made 60 air before sunset. The shuttle stayed home.** A fresh seed 74219, region 2 colony protected 155 air and 40 water. It built both processors, extracted finite ice and used standby, direct surplus heating, [heat storage](power-networks.md#ice-processor-heat-storage) and Quick seal. The order requested one alloy for the wreck with two passengers. Its first retry was scheduled for tick 221. The water and air orders also targeted two extra water and ten extra air. The schedule and reserves changed from the previous trial, so the difference cannot be attributed to storage alone.
+
+| Tick | Observation |
+| --- | --- |
+| 15 | The ice processor started storing heat while waiting for ice. |
+| 63–80 | A worker started and finished the first two-ice batch. Stored heat began flowing at tick 64. |
+| 127, 173, 219 | Three more melts finished. The four batches yielded eight water. Six atmosphere batches yielded 60 air by tick 215. |
+| 220–221 | Solar output stopped. Remy Cross collected two water at tick 221 and was unavailable when the standing order checked for passengers. |
+| 224–230 | Remy delivered both water to the depot at tick 224. By tick 230 the order preview showed 20 reachable air, a requirement of ten and no blocker. The next scheduled check was tick 441. |
+| 259–294 | The battery emptied at tick 259. The 309-command limit ended the trial at tick 294 with seven living founders, 175 depot air, 42 depot water and no booking. |
+
+The store received 156 kJ of electrical energy. It transferred 101.4 kJ to ice and shed 54.6 kJ. Direct surplus heating added 239.4 kJ and ordinary operation added 299.2 kJ, totaling 640 kJ for four melts. All stored heat moved during daylight in this colony. A separate disconnected, unpowered test verified passive transfer, the melting limit and the requirement for powered labor to finish.
+
+**Local checkpoint 149 checks.** All 100 focused JavaScript cases passed, including a check that competing stores respect circuit priority and isolation. The colony matched unrecorded play and reconstructed 74 recording windows. Three genuine save 141 states loaded unchanged apart from the schema. A prepared prior-version melt matched after migration and two further ticks. Chrome passed 104 checks across charging and transfer at 1440 × 900 and 390 × 844. Eight packaging tests passed. These checks exclude physical touch and the full regression suite. A launch through the outage and two completed trips remain open.
+
+## Active flight supplies — local checkpoint 148
+
+**A standing shipment launched at tick 149 after a reserve change.** A fresh seed 74219, region 2 colony paused its farm, enabled refinery standby and Quick seal, ordered a home atmosphere processor at (8, 8) and requested one alloy for the wreck with crew 2 and 4. The first reservation occurred at tick 1. The player then raised the depot air minimum to 160. At installation on tick 15 the processor switched to **Supply flights** with standby enabled. No later intervention was needed.
+
+| Tick | Observed change |
+| --- | --- |
+| 19 | The freight job finished loading the alloy. Departure preparation began. |
+| 34, 52, 81 | Each completed batch turned one stored water into ten air. |
+| 43 | Four air were set aside for loading against a target of 11. A planned ten-unit batch covered the remaining seven. |
+| 135 | The shuttle held all 11 air and started boarding. |
+| 149 | Both passengers departed with one alloy, having paid two food, one fuel and about 1.262 air for suit refills. The shuttle retained one return fuel. |
+
+The depot kept 160 air. Life support injected 19 and the shuttle received 11. All seven founders survived. The 157 commands matched unrecorded play and reconstructed 38 recording windows. This trial used finite starter water in daylight. It leaves the overnight ice route, arrival, return and repeated shipments open.
+
+**Checks.** All 82 distinct focused cases passed. One policy-edit fixture needed two different passengers because the destination lacked a settled base. Two earlier colonies at ticks 211 and 295 loaded without stepping and matched apart from the schema number. The latter now reports 8.013 air still needed for departure and ten for the scrubber. A prepared prior-build farm also demonstrated a valid standby change from 6 to 8 kW total demand without spending energy. Chrome passed 86 checks across both panels at 1440 × 900 and 390 × 844. No full regression suite or physical device check was run.
+
+The first launch report omitted tick changes from its label count. A replay through tick 44 matched the first 11 cumulative observation hashes and the saved states at ticks 15 and 43. It confirmed three flight-service changes in that segment. The remaining launch assertions passed against the preserved final save and departure event. The label count covers only the replay segment.
+
+## Quick seal and flight air — local checkpoint 147
+
+**Cargo loaded in darkness. The shuttle still lacked departure air.** Two fresh colonies followed the checkpoint 146 setup with [Quick seal](atmosphere.md#leakage-and-doors) on the home door at (10, 12). Each began with 160 packaged air, protected 155 and produced 40 from four water units. The first checked the standing order every five ticks. The second changed only that interval to 20 ticks. Both kept all seven founders alive.
+
+| Where the 200 air units ended up | Automatic, tick 296 (146) | Quick seal, tick 211 | Quick seal, tick 295 |
+| --- | ---: | ---: | ---: |
+| Depot | 155 | 165 | 155 |
+| Carried by a hauler | 0 | 4 | 0 |
+| Life support input | 0 | 5.505 | 0 |
+| Injected into the habitat | 45 | 25.495 | 42.013 |
+| Shuttle service stores | 0 | 0 | 2.987 |
+
+These runs stopped at different times. The table tracks packaged air through its first use. Gas escaping the habitat comes from a separate room inventory and includes the starting atmosphere.
+
+**Five-tick order.** At tick 211 the shuttle could reach the ten units required for departure and reserved one alloy for loading. The run stopped at that first reservation after 225 commands. Four occupied door ticks vented 23.62 of the site's 24.70 gas units lost. A separate controlled crossing confirmed identical first-tick flow with either mode. Automatic continued flowing for two additional ticks after clearance.
+
+**Twenty-tick order.** Solar generation stopped at tick 220. At tick 221 the shuttle could reach 14 air and needed ten. The cargo job reserved one alloy. A hauler picked up six air for life support at tick 226. At tick 235 the alloy was aboard and the crew's departure target had grown to 11 air. The scrubber claimed another 5.013 at tick 236. The shuttle received 2.987 air, two food and two fuel. Its supply job finished at tick 281. The 309-command cap stopped the run at tick 295 in preparation. No launch, unloading or return occurred. The busy shuttle suspended the workshop's flight forecast. A third melt had started but the bank ran out of power.
+
+**Verification.** The two runs reconstructed 53 and 74 recording windows, matched unrecorded play, checked ice and power conservation and reloaded key states. Genuine schema 138 and 139 colonies matched after migration and two more ticks except for the schema header. All 140 distinct focused cases passed. One new assertion was corrected to check the shared rejection code and separate airlock reason. Chrome passed 118 checks across 1440 × 900 and 390 × 844 layouts for the door and surplus heater, including notification placement. These checks exclude physical touch, live pacing and the full regression suite.
+
+## Surplus ice heating — local checkpoint 146
+
+**Two melts finished before sunset.** A fresh colony used seed 74219, region 2 and the checkpoint 145 orders with one additional action to enable surplus heating. The ice processor finished batches at ticks 104 and 167. Across 98 auxiliary heating ticks, about 270.15 kJ of electricity supplied 175.60 kJ to ice and released 94.55 kJ as waste heat. The atmosphere processor completed four ten-unit batches of air.
+
+The 309-command limit stopped the run at tick 296. All seven founders survived and 75 recording windows reconstructed the observations. The depot held 155 air against a reserve of 155. The shipment needed 14 air and could reach zero. No loading reservation or departure occurred. A third ice batch remained unfinished. Repeated shipments and sustained settlement are still open.
+
+Across 92 distinct passing focused checks, coverage included routing, battery priority, inspector controls, save validation, heating and labor. One test initially advanced the clock without updating atmosphere history. Using a normal simulation step corrected that fixture. The later [Quick seal check](#quick-seal-and-flight-air--local-checkpoint-147) covered the heater in Chrome. The full regression suite remains open.
+
+## Workshop standby and night coverage — local checkpoint 145
+
+**A full bank bought 20 ticks of heating in darkness.** A fresh colony used seed 74219, region 2 and the combined workshop and life support orders from checkpoint 137. The refinery and both new processors opted into standby. The ice processor completed its first melt at tick 145 and started another at 163. The atmosphere processor produced two ten-unit batches. At tick 219, the idle refinery and atmosphere processor were in standby. One 120 kJ bank was full. Life support and ice processing each requested 3 kW.
+
+Solar output fell to zero on tick 220. The processor heated its second batch by 1.95 kJ per tick through tick 239, adding 39 kJ in darkness. The remaining heat requirement fell to 9.85 kJ. At that rate it would take six more powered heating ticks to finish the melt, followed by hauling and air production. The shuttle still lacked ten air for departure.
+
+The 309-command limit stopped this trial at tick 297. The three standby settings counted against the same budget as the simulation steps. All seven founders survived, the ice and electrical balances held, and 75 recording windows reconstructed the observed state. The original two checkpoint 137 stops are unchanged. The builds and stopping ticks differ. The first loading reservation, repeated trips and sustained settlement remain open for this chain.
+
+**Checks** · Across the implementation and the later read-only estimate, 134 distinct focused JavaScript cases and eight packaging tests passed. Two test inputs needed correction. The remote calendar check now uses the generated home planet ID, and the historical power-cell case starts with the older global calendar. An actual schema 137 colony loaded with only the version changed and matched its previous simulation for two ticks with standby off. A supplied refinery accepted a delivery, started work, reloaded mid-batch and returned to standby after fulfilling its order.
+
+Chrome checked the standby toggle, reported reason, battery estimate and a worn wall repair at 1440 × 900 and 390 × 844. The opening circuit changed from 12 to 20 covered ticks. A loaded wall showed 98.15% thermal condition and accepted a one-alloy repair. The browser checks used paused colonies. Physical touch, live pacing and a full regression pass remain unverified.
+
+## Installed thermal wear — local checkpoint 144
+
+A fresh colony in the previous build used its own supplies to finish an alloy wall at tick 35. Loading that save changed only the schema number from 136 to 137. By tick 228, the wall had cooled from 8 °C to −29.23 °C and retained 98.15% thermal condition. Reloading during cooling and again with a repair pending preserved the colony exactly. Crew spent one alloy and finished the repair at tick 261. The wall retained its cold temperature and recovered to 100%. All seven crew survived.
+
+Across the implementation and fixes, 100 distinct focused JavaScript checks and eight packaging checks passed. Prepared cases covered loss of a seal, heat transfer across a damaged upper floor, independent repairs under equipment and continuation after a reload. An initial fuse test expected the meter timestamp to stand still during work. The corrected check verifies the advancing timestamp and unchanged settings. The chart matched 10,000 histories from the preceding build.
+
+This check covered one night’s cooling and repair. The [next checkpoint](#workshop-standby-and-night-coverage--local-checkpoint-145) checked the wall repair control in Chrome. Long-term balance and the full regression suite remain open.
+
+## Map input and rendering — local checkpoint 143
+
+The map accepts six keyboard directions. Clicks, taps and keyboard confirmation call the same tile handler. The keyboard test planned a bunk and produced the same serialized colony as the shared construction command. Tests also covered interrupted contacts, a second finger, key repeat, map edges, both zoom limits and a floor change during a pending selection.
+
+The renderer now projects tiles once per frame and groups occupants by hex. Four scenes from seed 74219 reproduced all 9,904 recorded Canvas operations in order. Median draw times fell 22–41% with a simulated Canvas. This measures JavaScript work and excludes the browser’s painting cost. A separate fixture with one builder and idle machines paid for a stairwell by tick 20. Both installed floors survived a save and reload.
+
+**First navigation capture** · All 52 Chrome checks passed. The keyboard and synthetic touch events selected the same hex at 1440 × 900 and 390 × 844. Both views imported the two-floor colony, switched floors using the menu and Page Up / Page Down, and remained paused at tick 20. The harness substitutes pointer capture during synthetic contacts. It cannot test the browser’s native touch handling.
+
+**Chrome follow-up** · All 52 navigation checks passed again with the SVG cache, along with 34 checks for the thermal chart. Both screenshots were reviewed. At both widths the two sliders and four comparison bars fit the Build drawer. The preview showed fatigue at 58 °C, shock at 72 °C and 51.6% alloy condition after ten 40 °C cycles. The selected construction material stayed unchanged.
+
+**Frame timing** · The renderer keeps reusable drawing surfaces for loaded SVGs, with a budget of 8,388,608 pixels. Only the original SVG sources ship. Each measurement covers 32 intervals while the camera pans over a paused colony. The two views share one headless Chrome window.
+
+| View | Median before | Median with cache | 95th percentile before | 95th percentile with cache | Longest with cache |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1440 × 900 | 150 ms | 33.3 ms | 183.4 ms | 49.9 ms | 200.1 ms |
+| 390 × 844 | 133.4 ms | 33.25 ms | 166.7 ms | 49.9 ms | 199.9 ms |
+
+Typical intervals fell in both views. Individual frames still took up to 200 ms. A single before-and-after capture cannot establish sustained performance during play.
+
+**Thermal cycling** · The [chart experiment](mineral-laws.md#thermal-cycling-test) compares repeated heat changes to a single excursion. An independent calculation matched the turning-point model for 115,968 trials covering 256 formulas, every whole-degree swing from 0 to 150 °C and 1, 10 or 100 cycles. This verifies the fictional rules on samples. Installed structures do not yet accrue cycle wear.
+
+Across the affected builds, 429 JavaScript cases in 60 files and 32 Python cases passed. Both entry points linked. All 262 runtime files matched the local export over loopback, totaling 754,175 bytes when compressed individually with gzip. Colony rules and save versions are unchanged.
+
+**Still open** · Verify physical touch and frame pacing during live play. The full game regression suite remains open.
+
+## Interface and SVG art — local checkpoint 142
+
+The [standalone surface SVG](images/spacefortress.svg) shows seed 74219 at tick zero with cutaway on. It records the map drawing commands at 1440 × 820, without HTML controls. The renderer left colony state unchanged. A visual check caught foreground walls hiding the refinery. Cutaway now follows nearby floor tiles on the same deck.
+
+Across the scoped builds, 442 distinct JavaScript cases in 56 files passed. Coverage includes catalog filtering, anatomy, construction previews, utility states, shuttle visibility, hex picking and floor controls. Eight packaging checks and seven local server checks passed. Both entry points linked. All 260 HTML, CSS and JavaScript files matched the local export byte for byte over loopback.
+
+Gzip applied separately to each runtime file totaled 749,119 bytes after the layout changes, up from 716,729 at checkpoint 141. Six art modules account for 27,342 bytes of the new total. The standalone illustration compresses to 40,688 bytes and stays out of the game download. These are size estimates before transport overhead.
+
+**First Chrome review** · At 1440 × 900 and 390 × 844, 81 of 84 automated checks passed. Build filtered solar plans at both sizes. Crew opened Work & shelter and kept the field focused through a refresh. Two false failures came from checking the map canvas instead of the Crew panel. The narrow opening prompt covered zoom. The narrow lab screenshot also showed an empty chamber even though its drawing buffer contained colors.
+
+The compact camera now sits below the site title on tall screens. The stacked lab sizes the board from its available width. The checker targets the inspector disclosure and checks the chamber’s on-screen size and reachability before and after tool selection. Five focused game tests, eight packaging checks and two checker tests passed. The local export differs from the first review build only in the two stylesheets.
+
+**Chrome follow-up** · All 114 checks passed across 1440 × 900 and 390 × 844. The four paired screenshots show the camera clear of the opening prompt, solar search results, the open Work & shelter form and the lab chamber with water and wiring visible. The compact chamber measures 356 × 218 pixels. The checker also started time, paused with a simulated Space keypress in the same task, selected Floor 0 and confirmed that Crew retained focus through a refresh.
+
+**Scope** · The fresh colony had one floor. See [the map input follow-up](#map-input-and-rendering--local-checkpoint-143) for navigation coverage and remaining checks. Simulation rules, save versions and earlier stopped runs are unchanged.
+
+## Pure mineral stock — local checkpoint 141
+
+A fresh seed 74219 colony, region 3, paused its refinery and built a second depot at tick 9. Five Emberite reached storage by tick 46. An area order for five pure Miststone then selected two other seams. The forecast credited one five-unit mining job at tick 47, the delivery at tick 62 and depot stock at tick 87. The second seam waited throughout that transfer. Both depots held five units of their assigned grade at the stop. Per-tick physical mineral totals balanced and the final save reloaded exactly.
+
+**Partial native result.** The trial checked for `completed` on the worked seam. Exhausting the terrain correctly produced `depleted`. The check stopped the run at tick 87 after six commands, before setting the depot reserve. A separate controlled test verified that a one-unit reserve reopened demand and admitted exactly one more five-unit job. A second physical shipment remains unverified.
+
+Across the scoped builds, 279 distinct JavaScript cases passed, including 22 new cases. Eight packaging checks passed. Full game regression, live browser layout and sustained replenishment remain open.
+
+## Depot ore sorting — local checkpoint 140
+
+A fresh seed 74219 colony in region 3 paused its refinery and built a second depot for two alloy at tick 9. After nine commands in all, the original depot held five Emberite and the new one held five Miststone by tick 52. Only the second store supplied the refinery. One Miststone entered the batch at tick 63 for 20 work. Two alloy returned at tick 74, restoring the colony to 36. All seven founders were alive. The depots retained five Emberite and four Miststone. Mineral totals balanced at every tick. Saves reloaded exactly after sorting, at commitment and at completion. The trial used no grants.
+
+The scoped checks passed 261 distinct JavaScript cases across development builds and eight packaging tests. The first rerouting fixture put its loose pile on a wall. Moving that test pile to a reachable floor exercised both pickup cancellation and redirection of an intact load. The controls were exercised through the player handler and agent actions. Live browser layout, the full game suite and sustained operation remain unverified.
+
+## Ore custody and refining — local checkpoint 139
+
+The fresh colony at seed 74219, region 3 mined five Emberite and five Miststone with only five commands. Both deposits reached the depot by tick 42. A single batch committed at tick 57 with 0.5 of each mineral, required 21 work and produced two alloy at tick 69. All seven founders were alive. The depot retained 4.5 of each. The run accounted for mineral quantities at every tick and reloaded exact saves at commitment and completion. It used no inventory, skill or power grants.
+
+The affected gate and focused checks cover 588 distinct JavaScript cases across development builds plus eight packaging tests. The initial trade run found an outdated empty receipt expectation and a validation-order change. Both corrected cases passed. The focused refinery checks cover all grades, interruption, late deliveries, recorded reconstruction and caller-supplied metadata. The full game suite and live browser layout remain unverified. This case establishes a single mixed shipment and batch, with no endurance claim.
+
+## Mineral laws — local checkpoint 138
+
+The scoped checks cover 562 distinct JavaScript cases across development builds and eight packaging tests. The final focused pass includes all 19 new mineral tests. The full game suite and live browser layout remain unverified. The chart binding was exercised directly with a document test double.
+
+- All 256 formulas were solved and selected. Four have manufacturing recipes. Invalid occupancy and charge were rejected. Finite impact deposits exposed the original seam again. Mining tests checked abrasion, quality, breakage during work and hand labor.
+- Controlled workshop tests checked missing stock, skill, temperature, power loss, reselection during a paid batch, save continuation and measured reclamation. A Sunwire tool bound 11 cells and returned seven. Synthetic rooms checked heat transfer and damage. These are controlled fixtures, separate from the existing ordinary alloy and composite journeys.
+- A genuine schema132 fixture retained its planned wall and depot filter through migration and continued to the same first paid job. Two older long tool tests exceeded the recorder limit. Splitting recordings into two-tick windows preserved their actions, gameplay ceilings and recorder limits. Both passed. Older observation and catalog expectations were updated for the ore assay and the existing milling recipe.
+- Hauling still pools extracted ore. No ore-grade sorting, end-to-end new-material colony run or overnight flight acceptance is claimed.
+
+## Water and air on demand — checkpoint 137
+
+[Supply workshops and Supply life support](workshop-supplies.md) passed 23 focused JavaScript cases. Another 201 distinct affected cases passed across the two development builds. This includes 49 affected cases rechecked on the final source, with one assertion updated for the new span around the amount label. The eight packaging tests pass. There was no full-suite or live browser run.
+
+**Two bounded trials reached their limit before dispatch.** A fresh seed 74219 region 2 colony in each trial started with a protected depot minimum of 40 water and 155 air. The farm was paused. Crew built an ice processor at (9, 8) and an atmosphere processor at (8, 8). The colony targeted two usable ice at (17, 14) and checked a one-alloy shipment to the wreck every five ticks. The crew were founders 2 and 4. No inventory, labor, power or skill was granted.
+
+The original trial used flight-only air production. After adding the combined order, a fresh colony ran from the same initial bytes, with only the atmosphere order at tick 17 changed among 309 commands. Both trials stopped at tick 300 with all seven founders alive. Each preserved 76 reconstructed recording windows, recording parity, finite ice accounting and exact save checks. Both first stops remain final.
+
+| Observed event | Supply flights | Supply life support |
+| --- | ---: | ---: |
+| First melt finished | 145 | 145 |
+| Second melt started | 201 | 163 |
+| Ten-unit air batches finished | 171 and 188 | 171 and 187 |
+| Heating ticks for second melt | 20 | 58 |
+| Heat still needed at tick 300 | 121 kJ | 46.9 kJ |
+| Air delivered to the habitat after the melt | 20 | 20 |
+| Air available to the shuttle at the stop | 0 | 0 |
+
+Solar generation stopped at tick 220. The processor reported no power throughout the sampled dark interval and resumed heating on tick 300. The earlier start delivered 74.1 kJ more heat to the second batch. Both trials still lacked ten air for departure. The next question is how existing [stored energy and distribution](power-networks.md) can sustain processing through the night alongside other equipment. Late dispatch, two round trips and sustained habitation remain unverified.
+
+The [native schema 131 fixture](../tests/fixtures/workshop-water-schema131.provenance.json) preserves a prior paid freight reservation and standing order. Its two-tick continuation matched the earlier runtime after normalizing the version alone. Current tests also cover fractional water recovery, selected recipes, parallel producers, hauling claims, depot floors, remote sites, restricted output, invalid saves, shared controls and recording replay.
+
+## Production for standing supply flights — checkpoint 136
+
+[Supply flights](dispatch-production.md) passed **14 focused JavaScript cases, 211 affected cases, eight packaging checks and one fresh colony scenario**. The scope included 16 complete affected files and ten targeted schema selections. No full-suite or browser run was performed.
+
+- In the prepared tick 204 shortage, a supplied processor converted one existing water into ten air. An actual service gap of 2.19 cleared while the automatic manifest still excluded air from exports. The fixture supplies the processor, its power and an adjacent operator. It does not show that the original colony built it.
+- In the fresh seed 74219 region 2 scenario, the colony paid for its own processor. A 155-air depot minimum left five reachable at the start. Two batches supplied 20 air. Crew availability blocked dispatch at tick 66. At tick 71 all seven founders were alive and the first one-alloy shipment entered loading. The run used 75 shared commands including 71 single ticks, within limits of 124 commands and 120 ticks. All 18 observation windows reconstructed, recording left the colony unchanged, and the terminal save reloaded exactly. The experiment ended before launch.
+- The [previous native save](../tests/fixtures/dispatch-schema130.provenance.json) retained its standing policy, assistance and farm stock order. Migration and a two-tick continuation matched the prior runtime after normalizing only the save version. The shared controls, rejection cases, event recording and replay passed.
+- The initial focused run had two fixture failures. One operator had been placed on a wall and the inspector check matched a CSS class as visible text. The corrected cases passed. An affected test also expected a finished unrestricted component to remain unavailable. The prior runtime reproduced that failure. The corrected case distinguishes promised, finished and held goods. All counts above use distinct cases.
+
+The original two-trip acceptance, full target satisfaction and sustained habitation remain open.
+
+## Shared paid-job supply assistance — checkpoint135
+
+All **256 distinct cases pass**: 47 new focused cases, 208 affected cases and one fresh native external-base journey. The first focused pass retained46 successes and one synthetic fixture failure; positioning that test helper at its next pickup cell corrected the case without runtime changes or weaker assertions. Its original failure is preserved. Thirty-five filtered exclusions do not count as passes.
+
+The scope covers shared finite delivery and one work owner, normal-haul priority ties, readiness/shift/area/boarding/deck gates, food/item/fluid metadata, strict optional save admission, genuine schema129 two-tick continuation, shared commands, pure observations, recording reconstruction and folded controls. The affected gate and native journey pass without source changes, further failures, timeouts or cancellations. Independent static review found no blocking issue. This is a focused/affected scope, not a full-game suite. See [policy and boundaries](job-supplies.md).
+
+## External-planet production and expansion — checkpoint134
+
+A fresh checkpoint135 run with optional [supply assistance](job-supplies.md) enabled passes the full finite loop at **tick465/800 with86/128commands**. The second visit takes59/120ticks. All original seed/resource/crew/position/endpoints and caps remain; one shared enable action is added. All seven crew survive; ore/alloy conservation, depleted source and retained base condition, production/final save roundtrips, named endpoint events and complete bounded recording reconstruction pass. This does not establish sustained habitation or the separate two-automatic-trip acceptance.
+
+The original checkpoint134 [native integration run](external-base-loop.md#acceptance-boundary) is preserved as **one failed full acceptance case**, with its first stop preserved. A fresh default region3 colony imports a finite 14-alloy/4-air kit, builds a depot/refinery/floor/solar setup on another planet, extracts five ore, refines one into two alloy, uses one alloy for expansion and exports the other through physical remote loading, return and home unloading. These preceding assertions complete by tick 403. All crew remain alive, ore/alloy balances hold at those stages, and the production-state save roundtrip and bounded recording reconstruction pass.
+
+At tick 523, the second departure is still loading: 30 air is staged, while 1.285714 air, 5 fuel and 2 food remain in a reserved source. The fixed 120-tick revisit stage cap expires; the overall 800-tick/128-command limits remain unchanged. No evidence establishes a deadlock or missing supplies. Final second-arrival, persistence and final-save assertions remain unexecuted. No runtime policy, resource or deadline change was made to clear this gate; the later135 run exercises the separately implemented supply assistance policy.
+
+## Direct producer-output supplies — checkpoint133
+
+All **429 distinct focused and affected cases pass**: 45 new cases and 384 affected cases across 43 files. Coverage includes payment priority, routes/holds/claims, physical pickup and cancellation, food/fluid/item metadata, strict old/current saves with genuine schema128 continuation, freight, detached observations and named ownership events. The first gate recorded 421 passes, 8 failures and 17 filtered exclusions. One passing metadata test had an incorrect expectation and is explicitly superseded; 420 unaffected passing claims are retained with 9 corrected passing cases. Filtered tests never count as passes.
+
+Repairs correct two fixture API calls, the explicit grain-mill equipment list, the expected new output-payment behavior, and an old-save rejection fixture that now starts from genuine schema103 bytes. Two event tests exhausted their 2,000-record capture limits; larger bounded capture and an explicit recording-active assertion preserve their original gameplay assertions and 60/30-tick caps. Both diagnostic failures and the original eight failures are retained. A review finding also removed acceptance of noncanonical empty item metadata; native inventories already omit or reject it. No recorder defaults or gameplay timing were changed.
+
+The unchanged prepared ore-to-floor case completes at tick 73 under its 80-tick cap, with paid native pickup, conservation, exact saved continuation and full action replay. This closes the specific checkpoint131 floor endpoint. Fresh planetary acquisition, sustained habitation and the separate two-trip supply milestone remain open.
+
+## Usable-stock extraction — checkpoint132
+
+All **189 distinct focused and affected cases pass**: 53 new stock-extraction cases and 136 affected cases across 26 files. The scope covers usable ore/ice custody, depot minimums and pickup holds, stock versus input transit, inbound cargo, finite unique mining promises, active work and source lifecycle, same-pass scheduling, atomic area selection, strict current/legacy saves, genuine schema127 continuation, shared commands/observations and hidden controls. Seventeen filtered cases are excluded from the pass count. No selected case was repeated and no failures occurred.
+
+The prepared twelve-ore source completes one batch at tick 15. Its three ore reach the real depot at tick38; a shared command then protects them with a minimum of three. Native extraction resumes and completes a second batch at tick43, below the fixed64tick total cap. Six ore are extracted, three remain protected by the depot minimum and six remain in the source. Saved waiting-state continuation and full action replay match exactly; all crew survive. No inventory, worker, skill, clock or needs were granted.
+
+An independent static review approved the shared budget, the construction-budget refactor and fresh-job gating. This proves finite extraction and response to a physical depot reserve; it does not prove production consumption, the separate131 floor endpoint, fresh planetary acquisition or sustained settlement. Runtime source and selected tests remained unchanged through the gate.
+
+## Construction-driven ore extraction — checkpoint131
+
+**190 distinct focused and affected cases pass**: 51 new cases and 139 affected cases across 26 files. They cover per-refinery fractional buffers, paid/queued backing, stock and transit custody, finite mining promises, source/order lifecycle, strict persistence with genuine schema126 continuation, shared controls/observations and hidden panels. Two faithful DOM test fixtures were corrected without changing runtime handlers or assertions. Filtered cases are excluded from the pass count.
+
+**The declared native floor endpoint later passes with checkpoint133.** Its original run stopped with an unfinished floor at tick 80; mining, refining, paid admission and pickup had progressed normally. The original failures and matching diagnostic stop remain preserved. Direct producer-output payment now lets the same fixture finish at tick 73, within the original 80-tick cap. The final floor, conservation, saved continuation and replay assertions all execute successfully.
+
+Independent static reviews approved the budget and the bounded failure diagnosis. The later success proves this prepared finite chain; fresh planetary acquisition and sustained settlement remain open.
+
+## Automatic reactor charge control — checkpoint130
+
+All **160 distinct focused and affected cases pass**: 35 new reactor-reserve cases and 125 affected cases across 21 files. The scope covers inclusive thresholds and hysteresis, actual circuit/deck bank ownership, missing-bank holds, final breaker/fuse replanning, manual and thermal safety, finite ledgers, strict save admission, genuine schema125 continuation, observations/replay and hidden inspector controls. Fifteen filtered cases are excluded from the pass count. No failures occurred and no selected case was repeated.
+
+The explicitly prepared circuit completes charge/hold/restart at tick 8 under a 12-tick cap. Its two fuel were transferred from colony stock; it consumes 0.015 fuel for 30 electricity and 18 heat while preserving exact saved continuation and replay. Holding consumes no reactor fuel and produces no new reactor heat. Prepared installed hardware and failed solar panels isolate the controller; this is not fresh construction, full-night endurance or sustained settlement acceptance.
+
+An independent static review approved the power/controller changes within their recorded scope. The runtime source and selected tests stayed unchanged through the execution gates.
+
+## Seasonal planetary temperatures — checkpoint129
+
+All **128 distinct focused and affected cases pass**: 32 new seasonal cases and 96 affected cases across 19 files. The scope includes deterministic annual profiles and daily temperature steps, shared planetary/sector timing, fixed orbital climates, physical water/ice and plant responses, strict save admission, genuine schema124 continuation, observations, replay, local work shifts and existing thermal behavior.
+
+A fresh seed 543 colony crosses a frontier quarter at tick 1 and finishes at tick 2 under a 3-tick cap, with exact saved continuation and replay. Separate prepared thermal/growth fixtures check finite water freezing and native sunberry growth response. These checks do not establish annual colony endurance or sustained external settlement.
+
+The first pass retained one failure: malformed seasonal calendars reached thermal validation before the expected calendar rejection. Moving the season validator directly after daylight validation fixed that ordering without changing predicates, test assertions or simulation ticks. All 12 new save cases and two selected existing calendar/thermal admission cases passed on the corrected source. Unaffected passing results were retained; the successful native journey was not repeated. Filtered cases are excluded from the pass count.
+
+## Local crew work shifts — checkpoint128
+
+**133 distinct passing cases across15 files:41 new and92 affected.** Coverage includes local calendar boundaries, current work eligibility, safe cargo/rescue/boarding handoffs, visiting crew, hidden controls, strict save ownership, genuine schema123 continuation and observation/replay. Filtered cases do not count as passes. These are focused and affected checks, not a repeated full-game compatibility suite or browser playtest.
+
+A prepared legacy-clock colony starts at tick218 with one finite ore input and adjacent day/night operators. The day operator begins the paid refinery batch at219; the night operator takes over at220 without resetting its inputs or progress. It finishes at230, after12test ticks under the fixed24tick cap. One ore becomes two alloy. Saved continuation from the handoff matches exactly. Initial state, actual step commands, handoff and terminal state are retained. This prepared time/input fixture does not prove218elapsed colony ticks or sustained habitation.
+
+Independent static review found that finished recovery could fall through into a new off-shift haul and that visiting salvage could bypass duty. The final new-work check and visitor downtime now cover both paths while keeping collected cargo and rescue custody. The first execution found three test setup failures: two omitted the required atmosphere clock from prepared saves, and one expected a lower-priority pile instead of the actual air shipment. The inputs were corrected; native validation, physical walking and the24tick cap remain intact.
+
+Two additional direct-API regressions reproduced non-string shift coercion and an absent crew location borrowing the default home clock. Canonical input/location guards now reject those cases. All14core cases and the three corrected integration cases pass; unrelated passing scopes were retained. Five original failure occurrences remain recorded. Package0.1.15 is unchanged; local save124/observation61 are unreleased.
+
+## Minimum depot reserves — checkpoint127
+
+**317 distinct passing cases across27 files: 74 new and243 affected.** Quantity floors compose with absolute holds, exact food/item selection, pickup promises, atomic multi-source payments and physical losses. Coverage includes direct personal consumers, carried and paid custody, incoming stock arithmetic, hidden controls, shared actions, observation reconstruction/replay and genuine schema122 continuation. Save123/observation60 retain the optional policy without creating supplies.
+
+The native acceptance used original colony stocks, one five-ore seam, ordinary mining/hauling and depot-linked refinery inputs. A minimum of four ore admitted one batch and held the next; that boundary was saved at tick77. Lowering the minimum to three admitted the second batch, completed at tick110 under the fixed160tick cap. Three ore remained and four alloy were produced; continuation from the saved boundary matched exactly. Initial state, actual action sequence, boundaries and terminal state were retained. This is a bounded home-colony supply test, not sustained external habitation.
+
+The original gate passed309 cases and failed one existing tool-status assertion, with six deliberately excluded cases. The new quantity guard had shadowed the earlier held/claimed identity reason; restoring check order retained both guards and the existing assertion. Independent review also found a missing multi-source ingredient case. Seven added regressions reproduced five failures on the original source. A deterministic residual allocation now coordinates construction queries/payments, recipe readiness and actual next-batch hauling while preserving selectors, routes, claims, carry limits and partial finite supply. All47 dependent checks pass after these repairs. The original ore journey and unrelated passing scopes were retained without rerunning them; no test assertion was weakened and all original failures remain recorded.
+
+The final317 count combines distinct scoped cases, not repeated invocations. This was not a fresh full-game compatibility pass. Sustained settlement, protected two-trip/upstairs acceptance and the full game remain open. [Rules](depot-reserves.md).
+
+## Workshop battery reserves — checkpoint126
+
+**143 distinct passing cases across fifteen files: 40 new and 103 affected**. Actual circuit banks control optional per-workstation reserve hysteresis. Coverage includes isolation and bypasses, upper-floor risers, missing or damaged banks, strict actions and owners, hidden controls, semantic observations, replay and genuine schema121 two-tick continuation. Save122/observation59 retain the policy latch without recalculating it during load.
+
+One explicitly supplied ore input became one refinery batch under real solar charging and ordinary crew work. It completed at tick45 within the fixed 120-tick cap, after four low-charge holds. Committed ingredients and progress survived; a save made during a paid hold continued exactly to completion, with one ore consumed and two alloy produced. This journey retains terminal state and transition measurements; the separate two-tick recording case verifies replay. It does not prove fresh acquisition or sustained settlement.
+
+The first gate passed141 and failed2. One test directly changed bank charge without balancing its energy ledger; it now reaches107 through exactly7 native charging ticks before its original2tick threshold/replay check. The negative ownership test encountered earlier machine-inventory validation, then earlier thermal-ledger validation on its next repair. Those two inputs now expect the exact earlier loader errors and still require direct reserve-validator rejection. Original failures remain recorded. Runtime and admission predicates never changed; only the two failed names reran, and excluded cases were not counted as passes. Independent bounded integration review found no concrete issue. [Rules](production-power-reserve.md).
+
+Sustained external habitation, the protected two-trip and ordinary upstairs acceptance, general automation and the full game remain open. No new release or package version is implied by this local checkpoint.
+
+## Local planetary surface temperatures
+
+Checkpoint125 covers **92 distinct passing cases across twelve files: 25 new and 67 affected**. New natural frontier landings and surveyed sectors use local daylight for an 8 °C day/−35 °C night baseline, with existing tile offsets. Home and orbital rules remain intact. Calendar1 saves retain their prior thermal behavior even when they already use planetary lighting. Original schema120 rejects calendar2; current calendar2 requires planetary mode and region3.
+
+An unmodified seed13 colony reaches local sunset at tick1. Two native ticks verify actual ambient-transition events, thermal ledgers, current-save continuation and recorded/unrecorded action replay. A genuine previous-build schema120 save retains its exact two-tick continuation across that same lighting transition without gaining the new thermal model. New sector preparation initializes heat from its parent planet and leaves the live colony unchanged.
+
+A prepared compartment copied from the starting habitat to a canonical frontier identity verifies finite heat exchange: the room cools gradually, while its lost heat is accounted through the existing ledger. Actual generated sunberries use the real day/night temperature and biome offsets. Existing thermal, water-energy, daylight, flora and sector-generation checks pass. This does not prove paid remote construction or sustained habitation.
+
+The first gate passed 91 and failed one offset assertion. The test treated an absent optional tile offset as a nonzero number, producing an expected NaN. The corrected fixture selects real finite nonzero offsets and additionally checks that absent offsets contribute zero before and after sunset. Only that failed name was rerun; it passes. All original failures are retained and runtime code stayed unchanged. Seven filtered exclusions are not passes.
+
+Save121 admits calendar2 surface climate; observation58 adds derived climate and `environment.temperature.changed`. Seasons, weather, orbital eclipses, complete climate physics and the protected settlement/two-trip/upstairs acceptance remain open. [Rules](planet-climate.md).
+
+## Local planetary daylight
+
+Checkpoint124 covers **96 distinct passing cases across eleven files: 35 new and 61 affected**. New frontier profiles are deterministic and do not advance colony RNG. Coverage includes the unchanged home/legacy schedule, exact sunrise/sunset boundaries and countdowns, parent-planet agreement for surveyed sectors, solar allocation and finite battery charging, shade/damage, finite cultivated water, orbital planting restrictions, hidden controls, observations and recording replay.
+
+An unmodified seed13 colony has a frontier sunset at tick1. Two native ticks verify one event per affected loaded site, unchanged home daylight, current-save continuation and shared-action replay with identical recorded/unrecorded state. No clock, supply, crew or map edits are needed. A genuine schema119 colony retains its exact previous-build two-tick continuation after receiving explicit legacy calendar metadata.
+
+The first gate passed91 and failed four fixture assertions. Two new shade cases had appended one roof cell instead of a complete declared deck; a sector case omitted its canonical registration. The older solar oracle also needed to account for neutral calendar metadata. The corrected four names pass, plus one new historical-projection guard/purity check. Historical projection may omit only the explicitly legacy calendar and rejects planetary timing, so it cannot conceal a changed old-world clock. Original failures are retained. Runtime source stayed unchanged throughout verification; filtered exclusions are not passes.
+
+Save120 requires the versioned calendar mode; observation57 labels local phase and `environment.daylight.changed`. This is a lighting system, not a complete climate or orbit model. Seasons, orbital eclipses, local daylight-driven temperature changes, sustained settlement and the protected two-trip/upstairs acceptance remain open. [Rules](planetary-daylight.md).
+
+## Local grain milling and flour meals
+
+Checkpoint123 covers **101 distinct passing cases across eleven files: 35 new and 66 affected**. Checks cover age-preserving two-grain-to-two-flour conversion, wrong/prepared inputs, finite work, power and environmental interruption, skill, holds, production links, stock targets, recipe changes, spoilage, shared controls, hidden panels and semantic events. Existing crop and meal definitions remain unchanged.
+
+A prepared native chain pays for and constructs a mill, hauls grain, mills it, hauls the flour and cooks flatbread. It preserves physical food and water accounting and identical continuation from an in-flight save. Construction and processing/cooking retain separate **60- and 160-tick caps**. The setup supplies a kitchen and wiring and relabels two existing food portions as grain; it is not an ordinary colony-startup trial. Genuine schema118 crop/cooking work retains its exact two-tick previous-build continuation.
+
+The original gate passed95 and failed six current-save checks. Their synthetic replacement machine retained the old refinery maintenance record and cached power totals. Correcting maintenance exposed the second issue in the same six cases; refreshing the native power cache completed the fixture repair. The final eight affected current-save cases pass, including two negative tests strengthened to prove their unmodified bases reload successfully before mutation. These replace the original six failures and two potentially incidental passes. The other93 passing cases remain applicable. Original failures are retained; no runtime change or full-suite repetition was needed, and filtered exclusions are not passes.
+
+Save119 and observation56 identify the new raw food, recipes and transformation event. This closes the bounded milling/cooking checkpoint. Sustained habitation, ordinary upstairs build-and-live, broader food processing and the earlier two-trip acceptance remain open. [Rules](grain-milling.md).
+
+## Local automatic bed tending
+
+Checkpoint122 covers **98 distinct passing cases across nine files: 64 new and 34 affected**. Optional watering/harvest orders pin an existing cultivated bed and use ordinary finite work. Coverage includes invalid atomic configuration, mature/dry/full conditions, holds and routes, remote/floor identity, other jobs on the target, pause/removal custody, replacement generations, cancellation, scheduling bounds, hidden controls and stale inspector actions.
+
+A prepared mature bed completes native harvest and then paid watering within an **80-tick cap**, with physical food/water accounting, named completion events and identical in-flight save continuation. A second bounded case removes the order while its worker carries water and verifies that the native job still completes. Original schema117 planted-bed and meal saves retain their genuine previous-build continuation. Current-save validation, old-header rejection, detached observations, shared player/agent controls and recording replay also pass. Existing cultivation, upstairs work and telemetry checks remain intact.
+
+The first gate passed97 and failed one held-water conservation assertion. That assertion omitted existing environmental vapor exports from the colony's water balance. The corrected test includes those exports and additionally checks that held depot water is unchanged; the failed name alone then passed. Original failure evidence is retained. Runtime source stayed unchanged throughout verification; filtered exclusions are not passes.
+
+Save118 adds optional tending intent; observation55 labels order entities and transitions. No ordinary base-startup or endurance experiment was repeated. Prepared beds and affected floor work do not establish sustained habitation, the complete upstairs build-and-live journey or the protected two-trip acceptance.
+
+## Local habitat food reserves
+
+Checkpoint121 covers **64 distinct passing cases across nine files: 14 new and 50 affected**. Prepared habitats reproduced false readiness with food only in kitchen output and with eight separate half-unit piles. Food reserves now count whole, unpromised units separately at public storage, intact dock imports and loose piles. Physically combining parcels or moving output into public storage restores the corresponding reserve without granting food.
+
+Checks cover source ownership, fractional quantities, food-lot metadata, holds, ordinary and selective reservations, atomic resident actions, player/agent parity, detached observations and hidden-panel explanations. A genuine schema117 meal-in-progress save from the previous build reproduces its exact two-tick continuation; named meal events and action replay agree. Existing water/bunk, personal recovery, carried freight and prepared-food checks pass. The first gate passed 63 cases; one intended prepared-food case was excluded by a mistyped name selector, then executed alone and passed. Source remained unchanged. Filtered exclusions are not passes.
+
+Save117 is unchanged; observation54 describes the revised food reserve. These checks use prepared habitats and bounded recovery; they do not establish ordinary paid startup, sustained habitation or the earlier two-completed-trip acceptance. No endurance run was repeated.
+
+## Local habitat readiness for water and personal bunks
+
+Checkpoint120 covers **51 distinct passing cases across seven files: 15 new and 36 affected**. Before editing, prepared habitats reproduced both false-ready results: no drinking-water source, and all available bunks reserved for people outside the roster. Readiness now uses the existing drinking and personal-bunk predicates, plus finite availability and physical routes.
+
+Checks cover liquid/temperature boundaries, public versus committed supplies, holds and pickup claims, unreachable stores, exclusive matching, equal coordinates across sites/floors, atomic resident additions, player/agent parity, immutable inspection, detached observations, existing-resident save preservation and hidden-panel labels. The first gate passed44 and failed7 new cases. Test-only repairs fixed an empty-packet merge that retained water, a shadowed variable and an upper-deck fixture that shaded the habitat solar panels. The seven targeted cases then passed. Game source remained unchanged during verification; original failures are retained and filtered exclusions are not passes.
+
+No ordinary colony journey was added or repeated. Supplied inspector and arrival fixtures do not prove paid base startup, sustained habitation or the earlier two-completed-trip supply acceptance. Save117 is unchanged; observation53 describes the new derived readings. Other reserve types retain their previous accounting.
+
+## Local personal housing at remote bases
+
+Checkpoint119 covers **126 distinct cases across 12 files: 23 new and 103 affected**. The checks exercise site/floor ownership, assignment while away, native sleep and memories, invalid actions, current-save rejection, genuine schema116 migration and next-tick equivalence, player/agent parity, named ownership events, recording replay and collapsed UI controls. Existing room, comfort, recruitment and remote-care checks also pass.
+
+A prepared safe habitat runs for **24 ticks**, with the crew member walking to their farther assigned bunk, sleeping and receiving the personal-quarters memory. A save loaded before the run produces identical state at the end of those24 ticks. The fixture supplies the room, air, warmth and residence; it is not ordinary paid construction or sustained habitation. Upper-floor coverage establishes assignment, room counts and save validity, not a newly verified upstairs walking journey.
+
+The first gate passed120 cases and failed6. Four stopped on stale power totals in the prepared fixture; one assumed ground terrain at an orbital site; one retained the old remote-only no-owner sentinel expectation. Targeted corrections passed5 cases; the remaining upper-floor fixture then reached save validation and correctly rejected its sparse floor7 declaration. Declaring legal floor1 passed that last case. Runtime source remained unchanged throughout. Original failures are retained; filtered exclusions are not passes. No full-game or sustained-settlement completion is claimed.
+
+## Local standing surplus collection
+
+Checkpoint118 passes **282 distinct cases across 22 files: 65 new and 217 affected**, all on the first run. Coverage includes optional return plans, actual reachable stock, overlapping reserve/construction floors, physical inbound ownership, independent leg capacity, paid service funding, frozen active intent, collection-time reserve checks, outcome histories, genuine schema115 continuation, hidden controls and shared observations/recordings. Existing pickup and two-way native journeys also pass on this source.
+
+A supplied-stock standing order completes one automatic pickup at **tick142 within a 240-tick limit**. Its fixture moves five finite starting alloy into the remote dock, without claiming a prior delivery. The scheduler requests two for home while protecting a remote minimum of two. Native loading and home unloading leave three at the dock; the policy counts completion only after home delivery and schedules its next assessment at the configured interval. Phase saves continue exactly, and the final home-unload recording replays to the same state.
+
+This establishes scheduler and transport behavior from an explicitly supplied remote inventory. It does not establish a fresh-colony base startup, sustained habitation, or the earlier unfinished two-delivery acceptance. The existing construction-checkbox UI mock was updated to include its real owner and dataset fields before execution; its assertions were retained. No runtime repair or repeated gate was needed.
+
+## Local pickup-only trips
+
+Checkpoint117 passes **181 distinct cases across 17 files: 59 new and 122 affected**. Coverage includes atomic empty-manifest admission, native arrival and freight ownership, interruption and cancellation, honest absent outward proofs, exact phase saves, genuine schema114 continuation, hidden controls and shared player/agent recordings. Existing delivery-only, return-cargo and standing-policy paths remain covered.
+
+An original-stock colony completes a pickup trip at **tick156 within a 240-tick limit**. Ordinary actions select explicit alloy collection, order the trip and designate one finite wreck salvage source after arrival. Native crew work extracts that source, loads one actual alloy from its ground pile and unloads it at home. The trip pays existing propulsion/service costs and preserves exact saves and next-tick continuation at every phase. This proves one gather-and-return journey; automatic surplus dispatch, base construction and sustained habitation remain separate acceptance work.
+
+The first pass recorded 179 passes and two test failures. One new journey check misread the shared action's returned job ID and tried to designate mining twice. Another tried to preserve a named array property through JSON, which omits those properties; its rejection is now checked directly at the object boundary. Both corrected cases pass, without runtime changes or wider reruns. The 14 cases excluded by the exact save-case selector are not additional passes.
+
+## Local return freight
+
+Checkpoint116 passes **172 distinct cases across 18 files: 78 new and 94 affected**. Coverage includes optional manifest admission, native cargo ownership, interrupted and cancelled trips, each return phase, current saves, genuine schema113 continuation, the collapsed editor and shared player/agent observations and recordings.
+
+An original-stock trip completes at **tick194 within a 240-tick limit**. Four distinct crew-worked freight jobs load at home, unload remotely, reload at the destination and unload at home. Each phase saves exactly and continues identically on its next tick. The journey returns one component from its actual outward delivery; it establishes transport, not remote production or sustained settlement.
+
+The first pass preserved five failures. Four exposed a mismatch between native remote loading from dock imports and freight save validation; validation now accepts that actual dock owner while rejecting other positions and home import sources. One new delayed-admission test advanced the clock without its atmosphere history; it now uses an ordinary simulation step. The affected follow-up passed all 43 cases, including two new import regressions. Unaffected first-pass results were retained, without adding duplicate passes to the total. Standing two-trip delivery and sustained external habitation remain open.
+
+## Local crew species
+
+Checkpoint115 passes **166 distinct focused cases**: 47 new and 119 affected. The initial source passed 143 of145 cases:73core/recruitment/care,27interface/recording,6rootcare/medical/recording and37of39save cases. The two failures exposed validation order for malformed recruitment records. Legacy recruitment guards now run before physiology migration, and recruitment validation precedes final physiology validation. No rejection predicate was relaxed. All39save cases passed after the correction. Another21cases pass on that corrected source: two new bounded action-threshold comparisons plus19existing travel/recall cases. [Rules](crew-physiology.md).
+
+Coverage includes all seven native food/water profiles, unchanged aggregate founder demand, stable artwork and recruitment identity, old-rate migration, strict current fields, finite paid consumption and recording reconstruction/replay. Each new action-threshold comparison uses identical finite starter stock and one tick per native/legacy branch: the higher-water profile consumes an earlier real water portion; the higher-food profile acquires an earlier real ration. A genuine schema112 save retains its original two-tick continuation exactly after projecting only validated neutral identity fields. Existing earlier-save and recruitment checks also pass.
+
+One compatibility pass covered the remaining 366 files: 360 regular invocations and 67 exact selectors covering 68 cases in six longer files. All 427 invocations finished within their original simulation/action limits and 600-second cap, with no cancellation or timeout. The frozen inputs remained unchanged. The pass reported **3,249 passes and 27 failures**, plus one historical skip and the standing two-trip TODO.
+
+All 27 failures are resolved through targeted follow-ups. Twenty-three synthetic historical-input cases now explicitly declare old founder rates before simulated time advances; old version headers are applied after guarded projection. A fresh comparison colony created inside the map-projection helper needed the same declaration. The declaration helper has a passing guard/purity case and cannot convert evolved colonies or recruited crews. All original assertions, genuine save fixtures, continuation oracles, resource checks and strict native-profile rejection remain. Four local command-line cases passed with child-process access. Their selected-test accounting excludes skipped parents and their unregistered nested cases; the initial accounting error is retained and corrected without another simulation run. Runtime source stayed unchanged throughout compatibility and these fixture repairs.
+
+**3,443 distinct cases pass across the recorded scopes:** 166 focused, 3,249 first-pass compatibility, 27 corrected compatibility and one new fixture-guard case. Focused source scopes remain as described above; this is not a repeated full-suite run. Filtered cases are exclusions, not added passes. Independent reviews covered the implementation and initial fixture corrections; all first failures remain recorded. One historical skip and the standing two-trip TODO remain. Checkpoint91/109 stopped acceptance was not repeated, and sustained external habitation is still open. Earlier hydration results below retain their original source scope.
+
+## Local crew hydration
+
+Checkpoint114 passes **140 distinct focused cases**: 79 new and 61 affected cases covering drinking, bedside care, nursing, saves, interface actions, travel, medicine and recording. [Rules](hydration.md).
+
+One compatibility pass covered the remaining 363 test files, excluding the original 13 focused files. It reported 3,148 passes and 39 assertion failures. All 39 failed cases passed after targeted corrections: historical save comparisons account for neutral hydration fields; current fixtures include required state; obsolete interface, building-list and observation expectations were updated; three local CLI cases required permission to start their child process. Current exact save roundtrips, original continuation hashes and archived fixture bytes remain unchanged. Runtime source stayed unchanged throughout that compatibility pass and its corrections.
+
+Six files originally reached their 600-second file limit. One additional airlock case passed before its timeout. All **67 previously unproven cases now pass** through isolated selectors: two remaining airlock cases, 19 breeding, 16 husbandry, seven paid-night recovery, seven region cases and 16 water cases. Their original simulation, action, recording and assertion limits were retained, with a 600-second limit per invocation. The duplicate water-test name selected its two existing registrations once. These results closed the original coverage at **3,385 distinct passes**.
+
+A subsequent acceptance review reproduced a real care-priority bug: critical thirst interrupted a dependent patient's paid meal, and a mobile cot patient left care to seek water. A narrow guard now preserves dependent care. After that change, **74 targeted cases pass**: 53 drinking/care/nursing, 19 travel/automatic-recall and two medical cases. Ten are new acceptance cases; 64 repeat affected coverage. The two patient regressions verify finite food/water ownership, exact current saves and identical results with optional recording disabled. Eight new automatic-recall cases cover the below25 threshold, reachable recovery, held/unreachable water, unsafe shelter and residents included in or excluded from the return roster. The positive drinking fixture initially used both allowed ticks walking; moving its start one step closer fixed that setup while retaining the two-tick cap and all safety and consumption assertions. Only its failed case reran.
+
+**3,395 distinct cases pass across these recorded scopes.** The broad compatibility run precedes the final care guard; its affected behavior was rechecked in the 74-case gate. This is not a second full-suite run. One historical skip and the existing two-trip standing-supply TODO remain. Filtered cases in targeted reruns are exclusions, not additional passes. Initial failures and timeouts remain part of the evidence.
+
+The initial 13 focused file launches stopped before TAP on one missing function brace; no cases executed. After that syntax correction, all 16 changed runtime modules parsed and the simulation imported. The first behavioral runs passed 122 and failed eight test setups/assertions: an incomplete upper-deck grid; four global-water assertions that also counted environmental hydrology; an outdated pointer-variable assertion; an action result treated as a job object rather than its ID; and a paused-machine fixture with stale power totals. Those eight named cases passed after test-only corrections. The pointer check now exercises click-versus-drag behavior. The 45 filtered exclusions in those reruns are not passes.
+
+The revised local static export contains 214 byte-exact source assets, including 209 runtime modules, plus two generated files. Save112/observation47 remain local and unreleased. No ordinary sustained external-base run or previous checkpoint91/109 acceptance retry was performed.
+
+## Local water recovery
+
+Checkpoint113 passes 72 distinct cases:20new core plus2existing air-heat and18production cases;8new save plus4packaged-water cases;7new UI plus6start-condition panels;2new shared-action/recording and2new plumbing cases plus3existing water-device cases. Total39new/33affected. Initial runs passed68; four root test fixtures selected the wrong construction event, an unqualified crew identity, a tile instead of its water owner, or a claimant without living health. After correcting those setups, three cases passed and the partial-intake fixture exposed its missing initial pipe-water quantity ledger. That fixture now declares both initial quantity and energy. Only its failed named case reran; one filtered exclusion is not a pass. Runtime source stayed unchanged after readiness.
+
+Coverage includes paid placement and floor pairs; native finite batch work, stock and fixed orders, committed/paused custody and environmental blocks; packet/room heat accounting and unchanged air packaging; partial intake capacity and pending haul claims; strict original/current saves, remote floor ownership and the genuine110 two-tick loading oracle; hidden menus, shared controls and local geometry. A synthetic near-complete batch finishes through one normal simulation tick, emits a named heat event and exactly reconstructs/replays with and without recording.
+
+The water conversion starts from an explicit reference-energy boundary because waste chemistry is not modeled. UI checks are headless/VM/canvas commands. No new browser, full suite, ordinary external journey, repeated shipment or sustained habitation run was performed. The checkpoint91 and109 acceptance stops were not retried. [Rules](water-recovery.md).
+
+## Local construction-aware supply orders
+
+Checkpoint112 passes 81 distinct cases:15new import-policy cases plus10existing policy and20stock cases;9new save cases plus8existing saves;8new menu cases plus6existing panels;2new shared-action/recording cases plus3prior telemetry cases. Total34new/47affected. Initial runs passed79 and found two test assumptions: cells and components permit fractions under current rules. The rejection examples now use discrete tools; the save case also checks valid fractional components. Only those two named cases reran and passed. Their22filtered exclusions are not counted as passes. Runtime source stayed unchanged after readiness.
+
+Coverage includes reserve-plus-direct-plan targets, construction-only policies, removed/paused/admitted plans, finite held/paid/transit/inbound/output owners, active reclamation and queued production, no duplicate upstream ingredient imports, home reserves/service/capacity/cadence, native loading ownership through future edits, strict original/current settings, and detached labeled observations. Genuine109 matches its original two-tick loading continuation; the existing genuine90 oracle also passes.
+
+UI checks are headless/VM. No new browser, full suite, ordinary complete voyage, repeated delivery or sustained habitation run was performed. The open checkpoint109 ore chain was not retried. These focused results do not close the full external-base journey.
+
+## Local production for construction
+
+Checkpoint111 passes 90 distinct cases on their first runs:21new construction-production and18existing production cases;8new save cases and1prior genuine107oracle;8new menu cases and12prior routing/condition panel cases;2new shared-action/recording cases and20existing supply-stock cases. Total39new/51affected, zero failures or repairs. Eight name-filtered save exclusions are not counted as passes. The initial static estimate of83 missed seven parameterized supply-stock cases; actual named TAP confirms90.
+
+Coverage includes exact pending-plan costs, lifecycle changes, held/committed goods, capped uncollected deliveries, real cargo replacing pickup intent, incoming freight, queued output, upstream component inputs, parallel factories, active tool-reclamation recipes, actual site/deck ownership and detached observation budgets. A bounded synthetic native operator case consumes one ore and completes two alloy while preserving its committed batch after plan removal. Factory output does not bypass ordinary haul/payment rules. Genuine108 and107 saves match the original two-tick continuations; supported modes, strict invalid saves and remote declared-deck roundtrips pass.
+
+Source is unchanged since readiness. UI verification is headless/VM; no browser, ordinary colony, full suite, external-settlement endurance or repeat of the open checkpoint109 ore chain was run. The full gather/process/build/export journey remains open.
+
+## Local paid-floor prerequisites
+
+Checkpoint110 passes 70 distinct cases: 17 new and 13 existing controller cases, nine new and four affected save cases, seven new and 13 existing interface cases, two new and two prior shared-action/recording cases, and three affected native stair/floor cases. That is 35 new and 35 affected cases. One new save test initially changed a floor record's type and then incorrectly looked it up by its old type; its original failure is retained, the test captures the record first, and only that case was rerun. No runtime changes followed source readiness. Filtered exclusions are not counted as passing cases.
+
+Coverage includes atomic pair admission and refusal, reused pending/paid floors, real support and current terrain, independent pause/remove/cancellation, retained native cargo, original107 duplicate rejection, strict paired saves, actual-floor and remote contexts, stale controls, both map markers, detached dependency observations and recording reconstruction/replay. A genuine schema107 floor-plan fixture preserves the original checkpoint109 two-tick paid-job continuation after changing only the version used for comparison.
+
+One original-stock home colony completes the paid floor at tick10, admits its battery job at tick11, carries the equipment inputs at tick16 and finishes at tick27 within the declared 60-tick cap. The floor is admitted first at tick1; equipment inputs remain unreserved until the floor physically exists. Five alloy and one component are consumed across both builds. The new bank starts with zero energy. Six exact save boundaries, both named job handoffs and full observation reconstruction pass, with no grants, crew relocation or budget extension.
+
+A browser check at paused tick16 creates both plans at surface13,13,0, shows the additional one-alloy floor cost, separate PLAN/FLOOR PLAN markers and collapsed floor/equipment summaries. Removing only the floor leaves the battery waiting with missing-floor guidance. Stock and clock stay unchanged during these actions; captured browser errors are empty. The temporary tab and server were closed. No remote or upper-floor browser claim is added.
+
+Save108 permits only the canonical floor/equipment pair without new persisted fields; observation43 links prerequisites and both tile plans. [Rules](construction-plans.md#paid-floor-prerequisites). This does not close checkpoint109's capped ore/refinery/floor run, the full external-planet development journey or sustained habitation. The work remains local and unreleased.
+
+## Local persistent construction plans
+
+Checkpoint109 passes 74 distinct named cases on first runs: 13 new controller, 10 new persistence, 13 new interface and two new shared-action/recording cases, plus 32 affected construction/deck/outpost/stair/riser cases and four affected current-schema cases. Name-filter exclusions are not counted. No runtime repair followed source readiness. The genuine schema106 paid-floor fixture migrates without synthesizing plans and matches its original two-tick continuation after normalizing only the schema number.
+
+The checks cover unreserved intent, finite local admission, holds and competing claims, actual floors, route/field-work changes, material choice, cancellation without respawn, bounded fair scheduling, changed placement, strict identities/ownership, detached readiness, player/agent parity and recording reconstruction/replay. Interface cases cover stale state/site/floor/intent guards and renderer markers. A paused browser check at tick1 creates one floor plan at surface14,14,0, shows its translucent dashed marker and collapsed panel, pauses/resumes it, and removes it. Stock and clock remain unchanged; captured browser error logs are empty. The temporary tab and server were closed.
+
+One original-stock colony run attempted the ordinary mine/refine/planned-floor chain with a 40-tick depot cap and 80 additional ticks. A harness job-ID lookup error stopped the first launch at tick0; its bytes were retained and only that harness lookup was corrected. The actual run built a paid second depot at tick11 and completed one refinery batch, but stopped at tick91 with the two refined alloy still physically carried toward that depot. The plan correctly remained unpaid and waiting. Its 34 held starter alloy were untouched, total alloy remained 36 (36 initial minus two for the depot plus two refined), and the stopped save roundtrips exactly. No further ticks or colony adjustments were used. **Full native mine/refine/planned-build completion remains open**, as do the external voyage and sustained-habitation gates.
+
+Save107 stores only pending intent; observation42 adds shared action/entity/event labels. [Behavior and limits](construction-plans.md). The work is unreleased; the full regression suite was not repeated for this increment.
+
+## Local selected-recipe water delivery
+
+Checkpoint108 passes 17 distinct cases on their first runs: eight new selected-recipe checks and nine existing plumbing/logistics cases. Finite sunberry and fungal-stew orders receive all required water and supplied ingredients; continuous buffers and remaining stock demand use the selected recipe. The checks preserve committed batches, incoming reserved/carried water, pauses, empty/frozen sources and default or absent recipients.
+
+Remote upper-floor delivery retains actual parcel owners and named event locations, with water and heat conserved. Current save106 roundtrips and finite delivery continuation match exactly; observation41 remains unchanged. The new cases use supplied finite utility boundaries, zero colony ticks and bounded hauling calls. Typed stew ingredients replace equal starting food portions in the fixture. They verify input readiness, not crop/cook completion, paid construction, a voyage or sustained habitation. Existing logistics cases retain their separate bounded native farm coverage. No full-suite or browser rerun was needed for the two-line runtime correction. [Rules](plumbing.md#inventory-adapters-and-hauling-claims).
+
+## Local area extraction
+
+Checkpoint107 covers 33 distinct passing cases: eight new area-core, thirteen new view/helper/app-pointer/renderer, two new shared-control/recording cases, and ten affected single-order controller/telemetry cases. Two initial area-core cases needed fixture-only corrections for missing room data and an inaccessible synthetic active-job target; only those two were rerun. Original failures are retained, filtered cases are not additional executions, and runtime source did not change after readiness.
+
+The checks cover reversed rectangle directions, resource filters, installed floors, deferred remote work admission, existing-order preservation, aggregate capacity and ID limits, atomic refusal, deterministic single-target equivalence, unchanged stock/RNG, save106 roundtrips, shared player/agent schemas, native one-tick scheduling and recording reconstruction/replay. UI checks include pointer/state/site/floor/mode guards, cancellation, outside-map release, one commit per gesture, ordinary pan/single extraction and actual hex renderer markers.
+
+A bounded local browser inspection paused the starter colony at tick3. With the ice filter and area toggle, one drag created four orders; repeating it created none and kept all four. Escape restored Inspect mode and hid the panel. The displayed clock and depot stock stayed unchanged during designation, and the browser reported no errors. Mid-drag cancellation and preview colors were checked in focused cases, rather than separately captured in that browser run. The temporary tab and local server were closed.
+
+Save106 remains unchanged; observation41 identifies the new action and summary event. The prior checkpoint106 native two-batch run remains evidence for ordinary mining execution; it was not repeated. No full-suite, external voyage or sustained-habitation claim is added. [Rules](extraction-orders.md#select-an-area).
+
+## Local repeat extraction orders
+
+Checkpoint106 covers 42 distinct passing cases: eight controller, six persistence, ten inspector, two shared-control/observation, fourteen affected extraction and two ice-heat cases. This is 26 new and 16 affected cases. Two initial controller cases failed because the test helper supplied a default count to exhaust mode; only those two were corrected and rerun. The six filtered-out cases in that rerun are not additional executions. No runtime change followed callable readiness. Save checks include copied orphan records, aliases, malformed descriptors, source/job references and the genuine schema105 fixture with its actual two-tick old-source continuation.
+
+One original-stock seed1063 colony configured two batches at its existing surface ice seam. With no inventory grants, crew relocation or intervening management commands, ordinary crew work completed at ticks 15 and 20 within the predeclared 80-tick/81-action budget. The 12-ice reserve became 12 physical ice; reserve plus physical inventory was checked every tick. Input, configured, scheduled and both completion saves reload exactly. Named extraction/depletion events and all observed changes reconstruct the final state. The recording stayed within its explicit limits.
+
+This verifies ordinary finite gathering at home. Remote use shares existing local-work admission; it does not establish the complete survey/gather/process/build/export journey or sustained external habitation. Controller edge cases use finite synthetic callback boundaries, and inspector checks are not a browser-session claim. The local export contains 199 byte-exact runtime modules. [Behavior and compatibility](extraction-orders.md).
+
+## Local remote-base power and planetary daylight
+
+Checkpoint105 covers 13 new and 14 affected cases: seven remote-cell checks, nine existing charging cases, six planetary-flora cases and five affected flora/cultivation cases. All 27 distinct cases pass. Two initial remote-cell tests needed corrections: the direct cancellation function returns no result, and a reserved job at valid home coordinates is not a malformed save. The corrected ownership case also reaches the earlier carried-shipment rejection rather than the later worker check. First failures are retained; only failed cases were rerun, and filtered-out cases are not counted. No runtime repair followed source readiness.
+
+One supplied remote boundary with an empty bank and one physical cell completed autonomous collection at tick5 and installation at tick11 within 40 ticks. Exactly one cell became 100 kJ in the remote bank and its energy ledger; home injected energy stayed unchanged. Four exact save boundaries, the named installation event and observation reconstruction pass. The supplied bank, cell and mission are synthetic inputs: this is not a paid construction, harvesting, voyage or habitation acceptance claim.
+
+A genuine schema104 original-stock save, with a native depot cell hold, migrates without state grants and matches its actual old-source two-tick continuation. Canonical outcrop daylight, orbital darkness, home/sector growth, night, temperature, overhead shade, dry beds and finite cultivated water are covered. New plant-stage observations preserve RNG and cargo state. [Behavior and compatibility](remote-base-essentials.md). The work is unreleased; full-game and sustained-base acceptance remain open.
+
+## Local remote freight exports
+
+Checkpoint104 extends selected loading to the actual remote dock through shared freight orders. Eight new core, four save/compatibility and three manifest-rendering cases pass. They cover actual cargo owners, pickup holds, capacity and salvage claims, cancellation, thermal and item metadata, upper-source event locations, original-schema rejection and genuine103 carried-shipment continuation. All 143 cases across 16 existing affected freight, actions, onward-travel and supply files also pass. That is 158 named checks for checkpoint104, with zero failures or skipped cases and no runtime repairs. The source fingerprint stayed unchanged. The static export contains all 196 runtime modules, and changed-document links and public-reference checks pass. The complete 336-file baseline was verified for checkpoint103; it was not repeated for this narrow extension.
+
+One finite synthetic mission boundary also runs autonomous crew loading through shared commands: one loose alloy is collected at tick5 and loaded at tick11 within a 40-tick cap. Physical accounting, four exact save boundaries, remote semantic events and observation reconstruction pass. The setup moves finite starter supplies into a remote mission; it does not prove a paid fresh-colony launch, resource extraction, a voyage or sustained habitation. No repeated endurance run or rendered-browser acceptance is claimed. The local build is unreleased. [Behavior](remote-freight.md).
+
+## Local resource moves and ground-pile holds
+
+Checkpoint103 is implemented locally and remains unreleased. [Behavior and shared controls](resource-relocation.md) describe finite public-source reservations, crew delivery, held arrival and food losses without replacement.
+
+- Core checks: 21 new named cases and 34 affected regressions pass, covering reservation/claims, multiple loads, thermal parcels, partial and total food loss, cancellation, pickup policies and structured events.
+- Persistence checks: 18 named save/compatibility cases pass, including genuine schema102 migration and two-tick continuation, ownership boundaries, malformed policies and source/carrier corruption. These overlap some core regression coverage; their counts are separate scopes.
+- Interface checks: 11 named source/quantity/picker/hold and stale-owner cases pass. These are focused interface checks, not a rendered-browser acceptance claim.
+- Bounded ordinary colony check: seed1031 moves two units of starter alloy. Crew collect at tick5 and held arrival is verified at tick11. A branch from the first carrying boundary cancels at tick5 and reroutes cargo by tick6. Quantity accounting, boundary saves, recording reconstruction and shared-action replay pass without resource grants.
+
+The full regression covers all 336 JavaScript files: **3,046 passed, zero failed, one historical schema36 capture-only skip and one existing standing-supply TODO** across 3,048 declared cases. Five files exceeded the ten-minute per-file limit; their original cases all passed when selected individually with unchanged simulation budgets. Four local CLI cases passed with child-process permission after the restricted runner blocked their launches. Original successful cases are retained; name-filter exclusions are not counted as tests. The runtime fingerprint remained unchanged throughout. Eight Python web-export and seven local-server checks also pass, and the static export includes all 196 runtime modules.
+
+This work does not close sustained habitation, standing two-trip supplies or the complete external-planet development journey.
+
+
 ## v0.1.15 release scope
 
 The first required full release run recorded 2,981 passing cases, 17 failures, one historical skip and one standing-supply todo across 3,000 declared cases. Repairs update stale version/identity expectations and UI fixtures while preserving their behavioral assertions, and handle absent legacy shuttle freight in read-only travel previews. The final full gate runs all tests in eight parallel groups; its outcome belongs to the release record below.
@@ -64,7 +1225,7 @@ Review added an explicit arrival guard for held keepsakes during protected servi
 
 161 named JavaScript cases pass: 12 new core and 131 affected existing checks, seven new save cases, eight previous hold-save cases, two shared-action/observation cases and one bounded native lifecycle. Two UI file gates also pass, containing five new reclamation and seven existing food-panel declarations; their wrapper outputs are not added as named totals. All eight affected Python web-export checks pass. [Reclamation rules](tool-reclamation.md).
 
-The original-stock/default-seven-crew lifecycle ended at tick81 within a global cap of180. The paid workshop manufactured its alloy tool at43; the tool arrived at the held depot at51 and remained there through four further ticks. Releasing the hold allowed pickup at56 and workshop input delivery at59. Reclamation committed at63. Selecting a future manufacturing recipe preserved that committed tool and reclamation recipe. Completion at72 consumed the actual identity and recovered one alloy; physical hauling delivered that alloy to the original depot at81. No replacement item ID was allocated. Final26 alloy, one component and zero tools account for paid construction, wiring, manufacture and recovery.
+The original-stock/default-seven-crew lifecycle ended at tick81 within a global cap of180. The paid workshop manufactured its alloy tool at43; the tool arrived at the held depot at51 and remained there through four further ticks. Releasing the hold allowed pickup at56 and workshop input delivery at59. Reclamation committed at 63. Selecting a future manufacturing recipe preserved that committed tool and reclamation recipe. Completion at72 consumed the actual identity and recovered one alloy; physical hauling delivered that alloy to the original depot at81. No replacement item ID was allocated. Final26 alloy, one component and zero tools account for paid construction, wiring, manufacture and recovery.
 
 Fifteen saved boundaries, recording on/off parity, 21 observation-reconstruction windows and all95 replayed actions matched, including the rejected stock-target request. The semantic reclamation event retained the original tool metadata and exact yield, alongside two generic batch completions. The first native attempt stopped at56 because its test expected a delivery record without the legitimate existing recipe ID. Review authorized that assertion-only correction and one rerun; the source was unchanged. First failure evidence is retained.
 

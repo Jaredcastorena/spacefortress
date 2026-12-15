@@ -1,0 +1,60 @@
+{
+  "schema": 134,
+  "sourceFingerprint": "210cceffed5f94487f3d7d32a4e87fe065cf6dc856076925393b7cca40fdb2f9",
+  "sourceFileCount": 246,
+  "sourceFingerprintFormat": "SHA-256 of sorted src/*.js records, each relative path, LF, bytes.",
+  "sourceOrigin": "Unmodified checkpoint 139 web build. All three depot commands issued through executeAction as agent at tick zero.",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 3
+  },
+  "initialSHA256": "b50f679629010e2c17e45f6f5e58f9e48bf98a4ac1334928bed92586840edcf0",
+  "tick": 0,
+  "actions": [
+    [
+      "depot.food_filter",
+      {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "filter": {
+          "preparation": "raw",
+          "kinds": [
+            "sunberry",
+            "fungalcap"
+          ],
+          "recipes": null,
+          "minQuality": 2,
+          "maxQuality": 3,
+          "minFreshness": 12.5
+        }
+      }
+    ],
+    [
+      "depot.limit",
+      {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "resource": "ore",
+        "limit": 7
+      }
+    ],
+    [
+      "depot.reserve",
+      {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "resource": "ore",
+        "minimum": 1.5
+      }
+    ]
+  ],
+  "actionsSHA256": "7bcbe0de561e3c1bbc8a026ce695bd8ef2c1dc7834bc73e5aecd1d3f373153fd",
+  "jsonSHA256": "4a763c48c6430ee412a4b4bfe9eab7569c1c06d29cf403d914231cf88e4deb57",
+  "gzipSHA256": "ec56ccd24dd05a7862521031506d2c735ef171f08cf9c1e74ff8c556bee57a12"
+}

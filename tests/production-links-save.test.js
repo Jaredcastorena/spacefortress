@@ -1,3 +1,4 @@
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -36,10 +37,10 @@ test('genuine schema91 migrates only its version and preserves exact native cont
   assert.equal(provenance.sourceFingerprint, '9093179474d7fe5e1711fff8af03973d084d331d246f2b6a2f4635b05943227d');
   const old = JSON.parse(raw91), s = deserialize(raw91);
   assert.equal(old.version, 91); assert.equal(old.tick, 3); assert.equal(old.supplyPolicies.orders.length, 1);
-  old.version = VERSION; same(old, s); roundTrip(s);
+  old.version = VERSION; same(old, projectPreHydration(s)); roundTrip(s);
   assert.ok(Object.values(s.sites).every(site => site.tiles.every(t => !t.machine || !Object.hasOwn(t.machine, 'supplyLinks'))));
   step(s, provenance.continuation.ticks);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 91;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 91;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 

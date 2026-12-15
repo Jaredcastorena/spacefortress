@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -84,7 +85,7 @@ test('schema74 validates exact replacement, repair and removal contracts; schema
   const bad=JSON.parse(serialize(f.s));alter(bad.jobs.find(j=>j.id===job.id));assert.throws(()=>deserialize(JSON.stringify(bad)));
  }
  for(const kind of ['repair','remove']){const g=fixture(),r=order(g.s,'surface',11,9,kind);assert.equal(r.ok,true);const bad=JSON.parse(serialize(g.s));bad.jobs.find(j=>j.id===r.job.id).work=bad.jobs.find(j=>j.id===r.job.id).remaining=7;assert.throws(()=>deserialize(JSON.stringify(bad)),/Invalid fuse work/);}
- const legacy=()=>{const old=withLegacyDensityReadings(projectPreGasHeat(createGame(74219,{regionSchema:2})));old.version=73;return old;};
+ const legacy=()=>{const old=withLegacyDensityReadings(projectPreGasHeat(asLegacyPhysiologyFixture(createGame(74219,{regionSchema:2}))));old.version=73;return old;};
  for(const shadow of ['tile','cartridge','build','replacement']){const old=legacy();
   if(shadow==='tile')at(old.sites.surface,11,9).building='fuseBox';
   if(shadow==='cartridge')at(old.sites.surface,11,9).protection={kind:'fuse'};

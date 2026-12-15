@@ -263,7 +263,7 @@ export function updateGasNetworks(s){
     settleGasWork(s,site,t,allocated,plan?.work||0,workDetails(room?roomId(site,room):null,id(site,t),plan,blocked));
    }
   }
-  // The staffed processor claims its share when crew act later in this tick.
+  // Ice processors and standby-controlled workshops claim work in the crew phase.
   closePowerWork(s,site,'iceProcessor');
   refreshAtmosphere(site);
  }

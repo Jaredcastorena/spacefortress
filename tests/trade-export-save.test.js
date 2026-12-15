@@ -1,4 +1,6 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -44,8 +46,10 @@ const fixtureTick = (s, tick) => {
 
 // Persistence fixtures use real orders/reservations with staged delivery and
 // finished work. Natural hauling, work and elapsed-time gates live separately.
-function arrived() {
-  const s = createGame(74219, { regionSchema: 2 });
+function arrived({legacyPhysiology=false} = {}) {
+  const fresh = createGame(74219, { regionSchema: 2 });
+  // Declare historical founder rates before this synthetic fixture advances time.
+  const s = legacyPhysiology ? asLegacyPhysiologyFixture(fresh) : fresh;
   add(depot(s), { ore: 24 }); syncResources(s);
   act(s, 'trade.contact'); fixtureTick(s, s.trade.visitor.arrivesAt);
   updateTrade(s, () => assert.fail('no pending job to cancel'));
@@ -94,10 +98,10 @@ test('genuine schema88 keeps its old visiting cargo, chronicle and original cont
   assert.deepEqual(s.trade, old.trade); assert.deepEqual(s.chronicle, old.chronicle);
   assert.equal(Object.hasOwn(s.trade.visitor, 'catalog'), false);
   assert.deepEqual(s.trade.visitor.stock, { components: 6, cells: 2 });
-  old.version = VERSION; same(s, old); roundTrip(s);
+  old.version = VERSION; same(projectPreHydration(s), old); roundTrip(s);
   step(s, provenance.continuation.ticks);
   assert.equal(s.tick, provenance.continuation.tick);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 88;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 88;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256);
   roundTrip(s);
 });
@@ -239,13 +243,13 @@ test('ice and count-only receipts reject foreign metadata, malformed heat and ab
 });
 
 test('legacy schema guards reject future catalogs, receipts and export orders before migration', () => {
-  const current = arrived(); finish(current, order(current, 'export-ore'));
-  for (const version of [86, 87, 88]) reject(current, s => { s.version = version; });
+  const current = arrived({legacyPhysiology:true}); finish(current, order(current, 'export-ore'));
+  for (const version of [86, 87, 88]) reject(projectPreHydration(current), s => { s.version = version; });
   const classic = deserialize(raw88); finish(classic, order(classic, 'components'));
-  reject(classic, s => { s.version = 88; s.trade.history[0].receipt = {}; });
-  reject(classic, s => { s.version = 88; s.trade.history[0].catalog = 2; });
-  const pending = arrived(); order(pending, 'export-food');
-  reject(pending, s => { s.version = 88; delete s.trade.visitor.catalog; });
+  reject(projectPreHydration(classic), s => { s.version = 88; s.trade.history[0].receipt = {}; });
+  reject(projectPreHydration(classic), s => { s.version = 88; s.trade.history[0].catalog = 2; });
+  const pending = arrived({legacyPhysiology:true}); order(pending, 'export-food');
+  reject(projectPreHydration(pending), s => { s.version = 88; delete s.trade.visitor.catalog; });
   reject(JSON.parse(raw88), s => { s.version = 85; });
   reject(JSON.parse(raw88), s => { s.trade.visitor.stock.alloy = 12; });
   reject(JSON.parse(raw88), s => { s.trade.visitor.received.food = 0; });

@@ -1,6 +1,7 @@
 import { RESOURCES, RECIPES } from './data.js';
 import { validCrewId } from './crew-identity.js';
 import { validItemLots } from './item-lots.js';
+import { validOreLots } from './ore-lots.js';
 
 const object = value => value !== null && ['object', 'function'].includes(typeof value);
 const record = value => value !== null && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -23,7 +24,7 @@ function permittedItems(s) {
     const copy = {};
     for (const key of Reflect.ownKeys(inventory)) {
       const d = field(inventory, key);
-      if (!d.enumerable || !Object.hasOwn(d, 'value') || ![...RESOURCES, '_items', '_food', '_waterHeat', '_iceHeat', '_airHeat'].includes(key)) return;
+      if (!d.enumerable || !Object.hasOwn(d, 'value') || ![...RESOURCES, '_items', '_food', '_ore', '_waterHeat', '_iceHeat', '_airHeat'].includes(key)) return;
       if (RESOURCES.includes(key) && (!Number.isFinite(d.value) || d.value < 0)) return;
       copy[key] = d.value;
     }
@@ -39,7 +40,7 @@ function permittedItems(s) {
       }
       copy._items.push(clean);
     }
-    if (!validItemLots(copy, true)) return;
+    if (!validOreLots(copy) || !validItemLots(copy, true)) return;
     for (const item of values(items)) permitted.set(item, [...chain, inventory, items, item]);
   };
   const siteInfo = new Map();

@@ -1,0 +1,57 @@
+{
+  "schema": 122,
+  "sourceFingerprint": "f7fdb6126b7b52cba02947219e26e789eade52a66b3cc855ec15b366c95ba412",
+  "sourceFileCount": 222,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified checkpoint126 local source snapshot; original native schema122 code.",
+  "createdUTC": "2026-12-06T19:50:10.355Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema122 createGame plus one shared production.power_reserve action. No physical state edits or resource grants. Exactly two native ticks preserve the prior reserve latch continuation.",
+  "commands": [
+    {
+      "id": "production.power_reserve",
+      "args": {
+        "site": "surface",
+        "x": 13,
+        "y": 10,
+        "z": 0,
+        "pauseAt": 85,
+        "resumeAt": 86
+      }
+    }
+  ],
+  "actionTraceSHA256": "da3d049aee7ce8c6eb39b5067d30623aa4a20d40bf305c4222ae1e677ee79811",
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "productionPowerReserve": {
+      "schema": 1,
+      "pauseAt": 85,
+      "resumeAt": 86,
+      "holding": true
+    }
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "productionPowerReserve": {
+      "schema": 1,
+      "pauseAt": 85,
+      "resumeAt": 86,
+      "holding": false
+    },
+    "jsonSHA256": "e23e919f11cf1a6cb1cf6a76a89fc4e39385a591ad8ebda52c5ba51288da0a9e"
+  },
+  "jsonSHA256": "ef8e7ab5b65965d42789ff994ae269e76a8ffb047c007de7bc490b9c331cb748",
+  "gzipSHA256": "8b6f3a76fc81a48ecdb85031147d3e7fe202e5a4b70b40c28493a5878b396b0c",
+  "jsonBytes": 2454000,
+  "gzipBytes": 58239,
+  "limitation": "Initial-state two-tick compatibility oracle with an existing workshop policy; not acquisition, work completion, settlement or endurance acceptance."
+}

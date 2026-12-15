@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -86,7 +87,7 @@ test('genuine schema85 migration preserves all prior state and leaves trade unin
   const old = JSON.parse(raw), s = deserialize(raw);
   assert.equal(old.version, 85); assert.equal(old.tick, 2);
   assert.equal(Object.hasOwn(s, 'trade'), false);
-  old.version = VERSION; same(s, old); same(deserialize(serialize(s)), s);
+  old.version = VERSION; same(projectPreHydration(s), old); same(deserialize(serialize(s)), s);
   const before = serialize(s), rng = s.rng;
   tradeStatus(s); observe(s); createAgentInterface(() => s).definitions();
   assert.equal(serialize(s), before); assert.equal(s.rng, rng);

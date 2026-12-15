@@ -5,12 +5,14 @@ import { dryGasAmount } from './gas-species.js';
 import { initializeLiquidTile } from './liquids.js';
 import { ITEM_RESOURCES, itemResource, validItemLots, takeItemLots } from './item-lots.js';
 import { foodLots, storeLots, takeFoodLots, planFoodSelection } from './food-lots.js';
-import { DEFAULT_CROP, DEFAULT_MEAL } from './food-data.js';
+import { DEFAULT_CROP, DEFAULT_MEAL, DEFAULT_MILLING } from './food-data.js';
 import { DEFAULT_TOOL_RECIPE } from './tool-data.js';
 import { RESOURCES, RECIPES } from './data.js';
 import { shipmentPosition } from './shipment-locations.js';
 import { PACKAGED_RESOURCES } from './packaged-water.js';
+import { validOreLots, mergeOre, splitOre } from './ore-lots.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
+import { depotWithdrawalBudget } from './depot-reserves.js';
 import { withdrawableItemInventory, planItemWithdrawal } from './item-holds.js';
 export const CARRY_CAPACITY = 6;
 export const OUTPUT_CAPACITY = 12;
@@ -27,6 +29,8 @@ function setStockField(inventory, key, value) {
   else inventory[key] = value;
 }
 export function add(inventory, items) {
+  const ore = 'ore' in items || '_ore' in items ? mergeOre(inventory, items) : null;
+  if (!ore && !validOreLots(inventory)) throw new Error('Invalid ore composition.');
   const packages = [];
   for (const kind of PACKAGED_RESOURCES) {
     if (Object.hasOwn(items, kind.resource) || Object.hasOwn(items, kind.heatField)) {
@@ -43,12 +47,19 @@ export function add(inventory, items) {
   }
   const lots = items.food ? [...foodLots(inventory), ...foodLots(items)] : null;
   addCounts(inventory, items);
+  if (ore) setStockField(inventory, '_ore', ore._ore);
   for (const [kind, merged] of packages) setStockField(inventory, kind.heatField, merged[kind.heatField]);
   if (discrete?.length) inventory._items = discrete;
   if (lots) storeLots(inventory, lots);
   return inventory;
 }
 export function extract(inventory, items, selector = false) {
+  // Depot deliveries hand us the carry itself to empty. A separate withdrawal
+  // request may specify a count, never select grades from a mixed stock.
+  if (items !== inventory && (!validOreLots(items) || '_ore' in items)) return null;
+  if (!validOreLots(inventory)) return null;
+  const ore = items.ore ? splitOre(inventory, items.ore) : null;
+  if (items.ore && !ore) return null;
   if (!contains(inventory, items) || planFoodSelection(inventory, items.food || 0, selector) === null) return null;
   const packages = [];
   for (const kind of PACKAGED_RESOURCES) {
@@ -79,6 +90,11 @@ export function extract(inventory, items, selector = false) {
     if (planned._items) inventory._items = planned._items; else delete inventory._items;
   }
   const result = moved.length ? { _items: moved } : {};
+  if (ore) {
+    Object.assign(result, ore[0]);
+    setStockField(inventory, 'ore', ore[1].ore);
+    setStockField(inventory, '_ore', ore[1]._ore);
+  }
   if (items.food) storeLots(result, takeFoodLots(inventory, items.food, selector));
   for (const [kind, movedPacket, remaining] of packages) {
     Object.assign(result, movedPacket);
@@ -86,7 +102,7 @@ export function extract(inventory, items, selector = false) {
     setStockField(inventory, kind.heatField, remaining[kind.heatField]);
   }
   for (const [r, n] of resourceEntries(items)) {
-    if (!n || Object.hasOwn(result, r)) continue; // Thermal parcels already moved with their heat.
+    if (!n || Object.hasOwn(result, r)) continue; // Thermal parcels and ore already moved.
     result[r] = n;
     inventory[r] -= n;
     if (inventory[r] < 1e-10) delete inventory[r];
@@ -95,6 +111,7 @@ export function extract(inventory, items, selector = false) {
 }
 export const take = (inventory, items, selector = false) => extract(inventory, items, selector) !== null;
 export function spill(tile, items) {
+  if (items && !validOreLots(items)) throw new Error('Invalid ore composition.');
   if (quantity(items)) tile.drop = add(tile.drop || {}, items);
 }
 export function initializeStorage(tile) {
@@ -105,7 +122,7 @@ export function initializeStorage(tile) {
     if (!tile.storage) tile.storage = { accepted: [...RESOURCES], priority: 3, limits: {} };
   }
   if (RECIPES[tile.building] && !tile.machine) tile.machine = { input: {}, output: {}, batch: {}, progress: 0, enabled: true, status: 'Waiting for delivery', ...(!(RECIPES[tile.building].lifeSupport || RECIPES[tile.building].automatic) ? { order: { mode: 'continuous', limit: 0, remaining: 0, priority: 1 }, completed: 0 } : {}) };
-  if (tile.machine && ['farm', 'galley', 'toolbench'].includes(tile.building)) tile.machine.recipeId ??= tile.building === 'farm' ? DEFAULT_CROP : tile.building === 'galley' ? DEFAULT_MEAL : DEFAULT_TOOL_RECIPE;
+  if (tile.machine && ['farm', 'galley', 'toolbench', 'grainMill'].includes(tile.building)) tile.machine.recipeId ??= tile.building === 'farm' ? DEFAULT_CROP : tile.building === 'galley' ? DEFAULT_MEAL : tile.building === 'grainMill' ? DEFAULT_MILLING : DEFAULT_TOOL_RECIPE;
 }
 export const stores = (s, siteId='surface') => s.sites[siteId].tiles.filter(t => t.building === 'stockpile' && t.stock);
 export function syncResources(s) {
@@ -115,6 +132,7 @@ export function syncResources(s) {
 }
 // Only unreserved depot stock is spendable. Other owners keep their own inventory.
 export function reserve(s, cost, eligible = () => true, siteId = 'surface') {
+  if (!validOreLots(cost) || '_ore' in cost) return null;
   const depots = stores(s,siteId).filter(eligible), planned = new Map(), sources = [];
   for (const [r, amount] of resourceEntries(cost)) {
     if (!Number.isFinite(amount) || amount < 0) return null;
@@ -123,7 +141,8 @@ export function reserve(s, cost, eligible = () => true, siteId = 'surface') {
       if (!left) break;
       if (!depotWithdrawalAllowed(t, 'stock', r)) continue;
       const available = planned.get(t) ?? t.stock;
-      const n = Math.min(left, withdrawableItemInventory(available)[r] || 0);
+      if (!validOreLots(available)) return null;
+      const n = Math.min(left, withdrawableItemInventory(available)[r] || 0, depotWithdrawalBudget(t, 'stock', r, available));
       if (!n) continue;
       const next = planned.get(t) ?? { ...available };
       const request = planItemWithdrawal(next, { [r]: n });
@@ -135,7 +154,7 @@ export function reserve(s, cost, eligible = () => true, siteId = 'surface') {
     }
     // Summed stock can cover an order exactly even when successive subtraction
     // leaves a rounding remainder (for example 0.05 - 0.03 - 0.02).
-    if (left > 0 && depots.reduce((sum, tile) => sum + (depotWithdrawalAllowed(tile, 'stock', r) ? withdrawableItemInventory(tile.stock)[r] || 0 : 0), 0) < amount) return null;
+    if (left > 0 && depots.reduce((sum, tile) => sum + Math.min(withdrawableItemInventory(tile.stock)[r] || 0, depotWithdrawalBudget(tile, 'stock', r)), 0) < amount) return null;
   }
   for (const [tile, stock] of planned) {
     for (const key of Object.keys(tile.stock)) if (!Object.hasOwn(stock, key)) delete tile.stock[key];

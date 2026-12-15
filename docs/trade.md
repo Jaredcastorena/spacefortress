@@ -1,5 +1,7 @@
 # Visiting merchants
 
+Local checkpoint139 records the delivered [ore composition](ore-composition.md) as `receipt.oreComposition` on graded exports. Fully pooled and historical ore receipts stay empty. Six ore still buys three alloy.
+
 The Tether Exchange supplies a finite cargo on request. Open Trading in the home overview and contact a merchant. An inbound vessel takes 30 ticks to reach the ground shuttle pad, then stays for 240 ticks. If the pad is destroyed, burning or blocked, it can wait for up to 120 extra ticks. Another contact becomes available 300 ticks after departure.
 
 Newly contacted merchants bring six components, two power cells and twelve alloy for buying colony exports. Trading shows what the colony gives and receives, with the remaining stock for each payout.

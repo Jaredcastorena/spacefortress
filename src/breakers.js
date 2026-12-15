@@ -88,7 +88,7 @@ export function validateBreakers(s) {
    if(!settlementSite(s.sites[j.site])||!t||t.terrain!=='floor'||t.building||t.cable!==null||j.work!==def.work||!exact(j.cost,Object.keys(def.cost))||Object.entries(def.cost).some(([k,n])=>j.cost[k]!==n))throw new Error('Invalid breaker construction.');
   }
   if(j.kind==='build'&&j.building==='cable'&&t?.building==='breaker')throw new Error('Cable cannot bypass a breaker contact.');
-  if(t?.building==='breaker'&&['repair','remove'].includes(j.kind)) {
+  if(t?.building==='breaker'&&(j.kind==='remove'||j.kind==='repair'&&j.repairLayer!=='floor')) {
    const repair=j.kind==='repair';
    if(j.building!==null||j.work!==5||!exact(j.cost,repair?['alloy']:[])||(repair&&j.cost.alloy!==1)||(repair&&t.hp>=100))throw new Error('Invalid breaker work order.');
   }

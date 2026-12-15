@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import {withTemperaturePressureReadings,withLegacyDensityReadings,withThermalRoundoff} from './helpers/pressure-migration.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,12 +38,12 @@ test('schema2 planetary generation preserves classic physical state, RNG and inv
 test('planet memberships, map coordinates, route identity and schema boundaries are strict and never repaired',()=>{
  const s=createGame(74219,{regionSchema:2}),planet=Object.keys(s.region.planets)[1],site=s.region.planets[planet].home;
  const edits=[x=>x.version=67,x=>x.region.schema=3,x=>x.region.legacy=true,x=>x.region.planets[planet].home='surface',x=>x.region.planets[planet].map.x=.01,x=>x.region.sites[site].planetId=x.region.sites.surface.planetId,x=>delete x.region.planets[planet],x=>x.region.planets[planet].extra=[],x=>x.region.routes['route-'+site].from=site,x=>delete x.sites[site]];
- for(const edit of edits){let changed=JSON.parse(serialize(s));edit(changed);if(changed.version<VERSION)changed=withLegacyDensityReadings(projectPreGasHeat(changed));const text=JSON.stringify(changed);assert.throws(()=>deserialize(text),/region|site|schema/i);assert.equal(JSON.stringify(changed),text);}
+ for(const edit of edits){let changed=JSON.parse(serialize(s));edit(changed);if(changed.version<VERSION){const oldVersion=changed.version;changed.version=VERSION;changed=withLegacyDensityReadings(projectPreGasHeat(asLegacyPhysiologyFixture(changed)));changed.version=oldVersion;}const text=JSON.stringify(changed);assert.throws(()=>deserialize(text),/region|site|schema/i);assert.equal(JSON.stringify(changed),text);}
  assert.throws(()=>makeRegion(74219,true,2),/schema/);assert.throws(()=>makeRegion(74219,false,99),/schema/);
 });
 
 test('historical projections compare against their matching catalog and reject changed generated worlds',()=>{
- for(const schema of [1,2]){const s=createGame(74219,{regionSchema:schema}),before=serialize(s);const old=projectPreRegion(s,{allowUnvisited:true});assert.equal(Object.keys(old.sites).length,4);assert.equal(old.region,undefined);assert.equal(serialize(s),before);
+ for(const schema of [1,2]){const s=asLegacyPhysiologyFixture(createGame(74219,{regionSchema:schema})),before=serialize(s);const old=projectPreRegion(s,{allowUnvisited:true});assert.equal(Object.keys(old.sites).length,4);assert.equal(old.region,undefined);assert.equal(serialize(s),before);
   const limited=structuredClone(s);limited.sites.surface.tiles.find(t=>t.building==='stockpile').storage.limits.ore=1;const limitedBefore=serialize(limited);assert.throws(()=>projectPreRegion(limited,{allowUnvisited:true}),/depot limits/);assert.equal(serialize(limited),limitedBefore);
   const d=Object.values(s.region.sites).find(d=>d.template);s.sites[d.id].tiles.find(t=>t.terrain==='ore').terrain='floor';assert.throws(()=>projectPreRegion(s,{allowUnvisited:true}),/changed generated site/);
  }

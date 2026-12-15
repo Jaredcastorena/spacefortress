@@ -4,6 +4,14 @@
 
 `Verified` means the stated scoped check has evidence. `Pending` means the release check has not yet been accepted. Historical results do not substitute for current release verification.
 
+## v0.1.16 — colonies and supply routes
+
+The [release checks](../README.md#development-and-tests) run a short selection of JavaScript files across two independent jobs, plus syntax, Python, packaging and local server checks. This includes a real v0.1.15 save, storage, crew needs, shared actions, replay, resource conservation and the new relay, reserve and ice controls. The tests use the same simulation code as the game.
+
+Full regression is available with `npm run test:full` or by selecting **full** under **Actions → Tests → Run workflow**. The longer run includes multi-day colony scenarios and historical compatibility fixtures. It does not deploy. A successful short run says nothing about the cases outside that selection.
+
+For publication, build the browser ZIP from the tagged revision and verify its contents against the Pages export. Check the hosted version and commit, save and reload a fresh colony, and confirm that opening the elements lab leaves the colony unchanged.
+
 ## v0.1.15 — trade, supply and exact-item logistics
 
 This release combines checkpoints83–102 with colony save102, region3 and observation/recording36. It includes packaged thermal supplies, finite trade and exports, supplied remote travel, a persistent chronicle, supply orders, workshop conditions/routes, crew areas and traffic, depot sorting/holds and exact-item relocation/reclamation. [Verification status](verification-status.md) preserves the bounded evidence; the standing two-trip and sustained habitation gates remain open.

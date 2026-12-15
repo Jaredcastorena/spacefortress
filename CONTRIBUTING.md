@@ -17,11 +17,13 @@ You need Python 3 and a current Node.js release. The game has no package install
 python3 tools/serve.py
 ```
 
-Open <http://127.0.0.1:8420>. Run the test suite with:
+Open <http://127.0.0.1:8420>. Run the quick checks with
 
 ```sh
 npm test
 ```
+
+Use `node tools/test.mjs --list` to see the default selection. Run relevant files directly, for example `node tests/auto-heat.test.js`. Run `npm run test:full` for the full JavaScript suite. Every top-level `tests/*.test.js` file joins the full run automatically. Keep the quick selection small and cover new gameplay boundaries with focused cases.
 
 ## Project conventions
 

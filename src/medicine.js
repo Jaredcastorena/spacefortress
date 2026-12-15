@@ -31,7 +31,7 @@ export function treatmentPatient(s, j) {
 }
 export function treatmentReady(s, j, worker) {
   const c = treatmentPatient(s, j);
-  return !!c && worker?.site === j.site && positionOf(worker).z === positionOf(j).z && same(positionOf(c), positionOf(j)) && c.intent?.type === 'medical' && c.oxygen > 0 && c.hunger >= 35 && breathable(roomAt(s.sites[j.site],worker.x,worker.y,worker.z));
+  return !!c && worker?.site === j.site && positionOf(worker).z === positionOf(j).z && same(positionOf(c), positionOf(j)) && c.intent?.type === 'medical' && c.oxygen > 0 && c.hunger >= 35 && c.hydration >= 35 && breathable(roomAt(s.sites[j.site],worker.x,worker.y,worker.z));
 }
 export function completeTreatment(s, j) {
   const c = treatmentPatient(s, j);
@@ -78,7 +78,7 @@ export function medicalRest(s, c, site, pathTo) {
   if (path.length) { advanceCrewRoute(s, c, site, [path.at(-1)]); c.activity = 'Walking to medical cot'; return true; }
   c.energy = Math.min(100, c.energy + .5);
   c.activity = m.treated > 0 ? 'Recovering from treated injuries' : 'Waiting for medical care';
-  if (m.treated > 0 && c.hunger >= 35 && c.oxygen > 0) {
+  if (m.treated > 0 && c.hunger >= 35 && c.hydration > 40 && c.oxygen > 0) {
     const recovered = Math.min(roomBenefit(s, site, c, 'infirmary') ? .15 : .12, m.treated, m.injury, 100 - c.health);
     c.health += recovered; m.injury = Math.max(0, m.injury - recovered); m.treated = Math.max(0, m.treated - recovered);
     if (m.injury < 1e-8) { m.injury = m.treated = 0; m.bed = null; m.cause = null; m.status = 'Recovered'; c.intent = null; remember(s, c, 'recovered', 'Recovered after medical care.', 5); }

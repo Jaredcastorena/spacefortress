@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -38,11 +39,11 @@ test('genuine schema87 loads without invented contact history and preserves its 
   assert.equal(Object.hasOwn(old, 'chronicle'), false);
   assert.equal(s.version, VERSION); assert.equal(Object.hasOwn(s, 'chronicle'), false);
   assert.equal(chronicleStatus(s).total, 0); assert.equal(chronicleStatus(s).startedAt, null);
-  old.version = VERSION; same(s, old); roundTrip(s);
+  old.version = VERSION; same(projectPreHydration(s), old); roundTrip(s);
   step(s, provenance.continuation.ticks);
   assert.equal(s.tick, provenance.continuation.tick);
   assert.equal(Object.hasOwn(s, 'chronicle'), false, 'an earlier contact and merchant arrival do not manufacture a milestone');
-  const normalized = JSON.parse(serialize(s)); normalized.version = 87;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 87;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256);
   roundTrip(s);
 });

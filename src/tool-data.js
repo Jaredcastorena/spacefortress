@@ -1,3 +1,4 @@
+import { LATTICES } from './mineral-laws.js';
 import {MATERIALS} from './material-data.js';
 // Material properties are shared by manufacturing, work, inspection and saves.
 export const TOOL_MATERIALS = Object.freeze(Object.fromEntries(Object.entries(MATERIALS).map(([id,material]) => [id,Object.freeze({name:material.name,...material.tool})])));
@@ -11,12 +12,22 @@ export const toolSupports=(item,kind)=>isTool(item)&&TOOL_KINDS[item.kind].jobs.
 export const toolRecipeAcceptsItem=(recipe,item)=>isTool(item)&&!!(recipe?.repair ? item.condition<100 : recipe?.reclaim && item.material===recipe.material);
 const recipe=(id,name,input,duration,minSkill,extra)=>({id,name,input,output:{tools:1},duration,minSkill,air:40,temperature:[5,40],...extra});
 export const DEFAULT_TOOL_RECIPE='alloy_pick';
-export const TOOL_RECIPES=Object.freeze({
- alloy_pick:recipe('alloy_pick','Alloy mining tool',{alloy:2,components:1},24,0,{material:'alloy',toolKind:'mining_tool'}),
- composite_pick:recipe('composite_pick','Composite mining tool',{alloy:2,components:2},32,3,{material:'composite',toolKind:'mining_tool'}),
- alloy_kit:recipe('alloy_kit','Alloy engineering kit',{alloy:2,components:1},24,0,{material:'alloy',toolKind:'engineering_tool'}),
- composite_kit:recipe('composite_kit','Composite engineering kit',{alloy:2,components:2},32,3,{material:'composite',toolKind:'engineering_tool'}),
- repair_pick:recipe('repair_pick','Repair a worn tool',{tools:1,alloy:1},12,0,{repair:true}),
- reclaim_alloy_tool:recipe('reclaim_alloy_tool','Reclaim an alloy tool',{tools:1},16,0,{reclaim:true,material:'alloy',output:{alloy:1}}),
- reclaim_composite_tool:recipe('reclaim_composite_tool','Reclaim a composite tool',{tools:1},24,3,{reclaim:true,material:'composite',output:{alloy:1,components:1}}),
-});
+function craft(material, suffix, toolKind) {
+ const lattice = LATTICES[material], id = material + '_' + suffix;
+ return [id, recipe(id, lattice.name + ' ' + TOOL_KINDS[toolKind].name,
+   lattice.toolInput, lattice.work, lattice.minSkill,
+   {material, toolKind, temperature:lattice.temperature})];
+}
+function reclaim(material) {
+ const lattice = LATTICES[material], id = 'reclaim_' + material + '_tool';
+ const output = {alloy:1, ...MATERIALS[material].structure.extraCost};
+ return [id, recipe(id, 'Reclaim a' + (material === 'alloy' ? 'n ' : ' ') + lattice.name.toLowerCase() + ' tool',
+   {tools:1}, lattice.work - 8, lattice.minSkill, {reclaim:true, material, output})];
+}
+const materials = Object.keys(LATTICES);
+export const TOOL_RECIPES = Object.freeze(Object.fromEntries([
+ ...materials.map(id => craft(id, 'pick', 'mining_tool')),
+ ...materials.map(id => craft(id, 'kit', 'engineering_tool')),
+ ['repair_pick', recipe('repair_pick','Repair a worn tool',{tools:1,alloy:1},12,0,{repair:true})],
+ ...materials.map(reclaim),
+]));

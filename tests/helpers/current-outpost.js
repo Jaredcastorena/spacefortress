@@ -4,8 +4,8 @@ import { extract, syncResources } from '../../src/inventory.js';
 // Explicit synthetic current-hex mission boundary, never imported from old
 // square saves. Every remote supply and salvage parcel moves from finite home
 // stock. This is fixture setup, not proof of paid launch or remote mining.
-export function currentOutpost(phase='working-pile') {
-  const s=createGame(37042),stock=at(s.sites.surface,8,10).stock;
+export function currentOutpost(phase='working-pile', options) {
+  const s=createGame(37042,options),stock=at(s.sites.surface,8,10).stock;
   const crew=['crew-4','crew-2'];
   const missionPhase=phase==='outbound'?'outbound':phase==='returning'?'returning':'working';
   s.shuttle.supplies=extract(stock,{fuel:1,air:9});

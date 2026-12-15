@@ -1,8 +1,9 @@
 import { TOOL_RECIPES, toolRecipeAcceptsItem } from './tool-data.js';
 import { itemOwners } from './item-lots.js';
 import { planItemWithdrawal } from './item-holds.js';
-import { availableItemInventory } from './inventory-reservations.js';
+import { availableInventory, availableItemInventory } from './inventory-reservations.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
+import { depotWithdrawalPermitted } from './depot-reserves.js';
 import { productionHaulAllowed } from './production-links.js';
 import { extract, quantity, spill } from './inventory.js';
 import { tileAt, tileEntityId, positionOf, sameCell } from './spatial.js';
@@ -51,6 +52,7 @@ export function itemReclamationStatus(s, siteId, x, y, z = 0) {
   result.stage = 'waiting';
   if (!depotWithdrawalAllowed(source.tile,source.kind,'tools')) result.blockedReason = 'Source depot pickup is held';
   else if (!planItemWithdrawal(availableItemInventory(s,siteId,positionOf(source.tile),source.kind,owner.inventory),{tools:1,_items:[{id:m.reclaimItem}]})) result.blockedReason = 'Selected tool pickup is held or claimed';
+  else if (!depotWithdrawalPermitted(source.tile,source.kind,{tools:1},owner.inventory) || availableInventory(s,siteId,positionOf(source.tile),source.kind,'tools') < 1) result.blockedReason = 'Source depot minimum or existing pickup claims retain this tool';
   else if (['drop','output'].includes(source.kind)) result.blockedReason = 'Waiting for ordinary hauling to a cargo depot';
   else if (!productionHaulAllowed(s,siteId,positionOf(source.tile),source.kind,{kind:'input',target:positionOf(tile)})) result.blockedReason = 'Waiting for an allowed workshop supply route';
   else result.blockedReason = productionBlock(s,site,tile) || 'Waiting for selected tool delivery';
@@ -66,12 +68,13 @@ export function orderItemReclamation(s, itemId, siteId, x, y, z = 0) {
   const owners = ownersOf(s,itemId);
   if (owners.length !== 1) return reject('This tool has no unique physical owner.');
   const owner = owners[0], recipe = TOOL_RECIPES[`reclaim_${owner.item.material}_tool`];
-  if (!toolRecipeAcceptsItem(recipe,owner.item)) return reject('Choose an alloy or composite tool.');
+  if (!toolRecipeAcceptsItem(recipe,owner.item)) return reject('Choose a tool made from a recoverable material.');
   const ownInput = owner.location.entity === tileEntityId(siteId,x,y,z) && owner.location.slot === 'machine.input', source = publicSource(site,owner);
   if (!ownInput) {
     if (!source) return reject('Choose public stock at this site or this workshop’s waiting input.');
     if (!depotWithdrawalAllowed(source.tile,source.kind,'tools')) return reject('Release the source depot pickup hold first.');
     if (!planItemWithdrawal(availableItemInventory(s,siteId,positionOf(source.tile),source.kind,owner.inventory),{tools:1,_items:[{id:itemId}]})) return reject('Release this tool’s pickup hold or existing claim first.');
+    if (!depotWithdrawalPermitted(source.tile,source.kind,{tools:1},owner.inventory) || availableInventory(s,siteId,positionOf(source.tile),source.kind,'tools') < 1) return reject('Retain the source depot minimum before selecting this tool.');
   }
   // Complete the input plan before changing any configuration or physical owner.
   const rest = {...m.input}, retained = extract(rest,ownInput ? {tools:1,_items:[{id:itemId}]} : {});

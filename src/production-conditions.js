@@ -3,7 +3,7 @@ import { ITEM_RESOURCES, itemResource } from './item-lots.js';
 import { sameCell, tileAt, tileEntityId } from './spatial.js';
 import { sameInventoryLocation } from './inventory-reservations.js';
 import { emitEvent } from './telemetry.js';
-import { depotWithdrawalAllowed } from './depot-holds.js';
+import { depotWithdrawalBudget } from './depot-reserves.js';
 import { withdrawableItemInventory, planItemWithdrawal } from './item-holds.js';
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -42,6 +42,7 @@ export function productionConditionStock(s, siteId, owner) {
   if (!site) return total;
   const crew = (s.crew || []).filter(c => c.site === siteId && c.health > 0);
   const pickups = crew.filter(c => !c.carry && c.intent);
+  const stockClaims = new Map(), stockEligible = new Map();
   const count = (tile, kind, inventory) => {
     if (!inventory) return;
     const available = kind === 'input' ? { ...inventory } : withdrawableItemInventory(inventory);
@@ -51,7 +52,11 @@ export function productionConditionStock(s, siteId, owner) {
       if (!selected?._items?.length) return;
       const ids = new Set(selected._items.map(item => item.id));
       available._items = (available._items || []).filter(item => !ids.has(item.id));
-      for (const item of selected._items) available[itemResource(item)]--;
+      for (const item of selected._items) {
+        const resource = itemResource(item);
+        available[resource]--;
+        reserved[resource] = (reserved[resource] || 0) + 1;
+      }
     };
     for (const c of pickups) {
       const intent = c.intent;
@@ -67,7 +72,11 @@ export function productionConditionStock(s, siteId, owner) {
         if (resource) reserveItems({ [resource]: 1, _items: [{ id: item.id }] });
       }
     }
-    for (const resource of RESOURCES) if (depotWithdrawalAllowed(tile, kind, resource)) total[resource] += Math.max(0, amount(available, resource) - (reserved[resource] || 0));
+    for (const resource of RESOURCES) {
+      const eligible = Math.max(0, amount(available, resource) - (ITEM_RESOURCES.includes(resource) ? 0 : reserved[resource] || 0));
+      total[resource] += Math.min(eligible, depotWithdrawalBudget(tile, kind, resource, inventory, reserved[resource] || 0));
+    }
+    if (kind === 'stock') { stockClaims.set(tile, reserved); stockEligible.set(tile, available); }
   };
   for (const tile of site.tiles) {
     if (tileAt(site, tile) !== tile) continue;
@@ -78,8 +87,22 @@ export function productionConditionStock(s, siteId, owner) {
     else if (Object.hasOwn(RECIPES, tile.building)) count(tile, 'output', tile.machine?.output);
     if (tile === owner) count(tile, 'input', tile.machine?.input);
   }
+  const arriving = new Map();
   for (const c of crew) if (c.carry && eligibleDestination(siteId, owner, c.delivery)) {
-    for (const resource of RESOURCES) total[resource] += amount(c.carry, resource);
+    const target = c.delivery?.kind === 'stock' && tileAt(site, c.delivery.target);
+    const prior = arriving.get(target) || { physical: {}, eligible: {} }, carriedEligible = withdrawableItemInventory(c.carry);
+    for (const resource of RESOURCES) {
+      const n = amount(c.carry, resource);
+      if (target?.storage?.withdrawalReserves?.[resource]) {
+        const before = { [resource]: amount(target.stock, resource) + amount(prior.physical, resource) };
+        const claimed = stockClaims.get(target)?.[resource] || 0;
+        const eligible = Math.max(0, amount(stockEligible.get(target), resource) - (ITEM_RESOURCES.includes(resource) ? 0 : claimed)) + amount(prior.eligible, resource);
+        total[resource] += Math.min(eligible + amount(carriedEligible, resource), depotWithdrawalBudget(target, 'stock', resource, { [resource]: before[resource] + n }, claimed)) - Math.min(eligible, depotWithdrawalBudget(target, 'stock', resource, before, claimed));
+      } else total[resource] += n;
+      prior.physical[resource] = amount(prior.physical, resource) + n;
+      prior.eligible[resource] = amount(prior.eligible, resource) + amount(carriedEligible, resource);
+    }
+    arriving.set(target, prior);
   }
   return total;
 }

@@ -1,5 +1,10 @@
 # Graphics and local tools
 
+**Current local build** · Checkpoint 142 uses [original SVG sprites](../ASSET_SOURCES.md) on an isometric hex grid. Coordinate transforms, picking and depth sorting live in [the renderer](../src/render.js). The earlier draft below records the original exploration.
+
+## Earlier design
+
+
 Design draft — September 16, 2026. Pixelorama is installed in the user's local applications directory; no tool binaries or external assets were added to the project.
 
 ## Confirmed visual direction and proposed production rules

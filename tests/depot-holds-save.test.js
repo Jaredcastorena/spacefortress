@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -36,10 +37,10 @@ test('genuine schema97 food and item rules migrate version-only and continue exa
   assert.equal(depot(old).storage.foodFilter.minFreshness, 25);
   assert.deepEqual(depot(old).storage.itemFilters.tools.kinds, ['mining_tool']);
   assert.ok(VERSION >= 98); old.version = VERSION;
-  assert.equal(hash(serialize(old)), hash(serialize(s))); roundTrip(s);
+  assert.equal(hash(serialize(old)), hash(serialize(projectPreHydration(s)))); roundTrip(s);
   assert.ok(Object.values(s.sites).every(site => site.tiles.every(t => !t.storage || !Object.hasOwn(t.storage, 'withdrawalHolds'))));
   step(s, 2); assert.equal(s.tick, provenance.continuation.tick); assert.equal(provenance.continuation.ticks, 2);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 97;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 97;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 

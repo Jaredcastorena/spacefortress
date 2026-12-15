@@ -8,9 +8,41 @@ The development build also offers a [supply run](supply-runs.md) that coordinate
 
 Open the surface **Colony** inspector or inspect the shuttle, then expand **Freight & local supplies → Prepare a freight manifest**. Add known resources and positive quantities, then choose **Load manifest aboard**. The draft form has no simulation effect until submitted. A loading job reserves physical local supplies; a worker collects them, carries them to the shuttle and finishes three base work units before they become onboard freight.
 
-The craft must actually be at the surface and idle. Finish or cancel existing terminal work before loading or launching. Freight jobs use ordinary job cancellation and persist during saving; waiting, carried and staged quantities are separate from goods already aboard. Only one terminal job can run at a time.
+For this home-loading step, the craft must actually be at the surface and idle. The local development build also supports [loading local supplies at a remote dock](remote-freight.md) during field work through the same manifest and hauling rules. Finish or cancel existing terminal work before loading or launching. Freight jobs use ordinary job cancellation and persist during saving; waiting, carried and staged quantities are separate from goods already aboard. Only one terminal job can run at a time.
 
 Freight is distinct from [departure service stores](departure-preparation.md). Loading alloy or food as freight does not replace route fuel, protected return fuel, boarding food or paid suit refill. Initial exploration, comet and solar departures select exactly two eligible crew, with no silent substitutes. An already established wreck accepts an explicitly selected one-person service visit; omitting the selection still chooses two. A failed readiness check can delay the departure even after freight loading finishes. Service-mix targets refresh to the current suit refill plus a ten-unit margin when the old target is nearly exhausted; this requests more finite loading work, not free air. See [departure preparation](departure-preparation.md#physical-loading) for the exact rule.
+
+## Loading flight air with cargo
+
+The shuttle has two places to put packaged air. **Freight** goes to the destination. **Service stores** supply the flight. Air in one cannot cover a shortage in the other.
+
+At the idle home shuttle, add cargo to **Prepare a freight manifest**. The **Flight air** section shows how much is already in service stores and how much packaged air can reach the shuttle. It takes locked minimums, holds and pickup claims into account. A [crew supply buffer](depot-reserves.md#crew-supply-buffer) still allows a direct freight order to use public supplies.
+
+| Example shipment | Units of air |
+| --- | ---: |
+| Already in service stores | 9 |
+| Needed to reach the base flight reserve | 1 |
+| Air packed for the destination | 10 |
+| Total the crew must collect | 11 |
+
+Choose **Load manifest and top up flight air** to reserve both amounts in one job. A manifest with 10 air, 4 food, 2 water and 2 alloy fills the standard 18-unit hold. In the example the crew must haul 19 units in all. The extra unit goes to service stores. The ordinary **Load manifest aboard** button reserves only cargo.
+
+The panel checks the air budget. The order rechecks the whole shipment, including other ingredients and routes. A failed request takes nothing. Cancelling a paid order recovers its goods under the usual hauling rules. When loading finishes, the crew split the air and heat of the delivered mix between the two stores.
+
+The option is for manual home loading with a positive cargo request and a shortfall below the base reserve of 10. It leaves crew selection and launch to you. [Departure preparation](departure-preparation.md#physical-loading) can still call for extra air to refill suits. Life support competes for the same home stock. Check the [flight report](verification-status.md#loading-both-air-supplies) for the effects on one colony.
+
+## Planning for suit refills
+
+A crew member may walk outside several times while loading. A full suit when you start packing can be partly empty by the time you order departure.
+
+1. Add cargo to the home freight manifest. Open **Plan for suit refills** and select one or two living crew at the surface.
+2. Estimate how many ticks each person may spend working on suit air. The calculation assumes continuous work outside breathable rooms, with no supply refills. It starts from each person's actual oxygen level. Choose zero ticks to cover just the current refill.
+3. Choose **Air to leave at home**. The number applies to reachable packaged air left after the cargo and service top-up are paid. The preview shows any shortfall. The order checks again before taking supplies.
+4. Choose **Load manifest with suit allowance**. You can review the original plan on the paid order even if the crew's suits change. After loading, choose the actual passengers and request departure. The estimate grants no seats and does not start the trip.
+
+For example, two full suits after 40 ticks of work each would have **96% oxygen** left. Their combined refill uses about 3.81 units of packaged air. Adding the ten-unit flight reserve gives a rounded target of **14**. If the shuttle already has nine, a manifest containing ten air requires a pickup of 15. With 34.648 reachable and a home minimum of 18, the order can proceed and leaves 19.648.
+
+The minimum applies when you place the order. A scrubber, another job or a crew member can use that air afterward. The estimate does not predict route time or guarantee breathable rooms. Actual preflight still checks passengers, fuel, food and suits. More work or a different crew can require a further paid delivery. The [shipment check](verification-status.md#planning-the-wreck-flight) also used shared hauling and Quick seal at home.
 
 ## Unload where the shuttle actually is
 
@@ -74,7 +106,7 @@ A unit of any resource occupies one hold unit; separate mass, volume and contain
 
 ## Actions, persistence and limits
 
-Shared actions are `freight.load({items})`, `freight.unload({site,items?})`, `expedition.return_crew({crewIds})` and the existing `job.cancel({job})`. Omitted unload quantities request all current freight. See the [simulation interface](simulation-interface.md) for strict argument validation, status fields and event recording.
+Shared actions are `freight.load({items,site?,topUpAir?,suitPlan?})`, `freight.unload({site,items?})`, `expedition.return_crew({crewIds})` and the existing `job.cancel({job})`. Omitted unload quantities request all current freight. See the [simulation interface](simulation-interface.md) for strict argument validation, status fields and event recording.
 
 Schema 8 introduced salvage/fitting state; schema 36 used explicit two-person departure selection. Schema 37 added independent freight/import owners and the return roster. Schema 38 now implements the freight job/source vocabulary; the 37→38 migration changes only the version. Migration preserves existing inventories and crew; it does not refill the ship or establish a settlement. Current validation must reject malformed locations, duplicate claims/owners, incompatible mission jobs and hold overflow.
 

@@ -87,8 +87,8 @@ test('native paid kit manufacture improves construction and maintenance, then re
  };
  // Keep default 2,000-record/16MB windows and every original 180-tick stage
  // ceiling. Split long native stages without changing commands or work.
- const wait=(label,p,limit=180)=>{until(s,label,p,limit,()=>{if(s.tick-windowStart>=4&&!p())captureWindow(label);});captureWindow(label);};
- const advance=ticks=>{for(let n=0;n<ticks;n++){step(s);if(s.tick-windowStart>=4)captureWindow('saved continuation');}};
+ const wait=(label,p,limit=180)=>{until(s,label,p,limit,()=>{if(s.tick-windowStart>=2&&!p())captureWindow(label);});captureWindow(label);};
+ const advance=ticks=>{for(let n=0;n<ticks;n++){step(s);if(s.tick-windowStart>=2)captureWindow('saved continuation');}};
  const initial=totalResources(s),place=(x,y,kind,building)=>act(s,'job.order',{site:site.id,x,y,kind,...(building?{building}:{})});
  const construction=place(12,8,'build','toolbench');wait('paid workshop',()=>!s.jobs.some(j=>j.id===construction.job));const bench=tileAt(site,{x:12,y:8,z:0});
  act(s,'production.recipe',{site:site.id,...positionOf(bench),recipe:'alloy_kit'});act(s,'production.order',{site:site.id,...positionOf(bench),mode:'batches',limit:1});

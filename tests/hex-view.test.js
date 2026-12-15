@@ -1,3 +1,5 @@
+import {structureURL} from '../src/vector-art.js';
+import {terrainArt} from '../src/terrain-art.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Renderer, projectTile, projectGround, unprojectTile, projectedBounds, hexDirectionVector, compareHexDepth } from '../src/render.js';
@@ -57,8 +59,10 @@ test('pure hex view: shared edges, six arrow directions and depth match ground g
   }
   const sorted=grid(6).tiles.reverse().sort(compareHexDepth);
   for(let i=1;i<sorted.length;i++)assert.ok(projectTile(sorted[i].x,sorted[i].y)[1]>=projectTile(sorted[i-1].x,sorted[i-1].y)[1]);
-  const {renderer,polygons}=graphics();renderer.hexPrism(20,30,32,'top','left','right');
-  assert.equal(polygons.filter(p=>p[0].length===6).length,1);assert.equal(polygons.filter(p=>p[0].length===4).length,3);
+  const ground=terrainArt('ground',0);
+  const top=ground.match(/<clipPath id="tile"><path d="M([^Z]+)Z"/)[1];
+  assert.deepEqual(top.split(' ').map(pt=>pt.split(',').map(Number)),corners(0,0).map(([u,v])=>projectGround(u,v)));
+  assert.equal(ground.match(/v5L/g).length,3,'three visible side faces');
 });
 
 function scene(){
@@ -116,6 +120,10 @@ test('integrated hex view: room perimeter and remote fence use six neighbors fro
   assert.equal(view.lines.filter(l=>l[4]==='#a5dcc5').length,6);
   const remote=grid(9);t.building='fence';remote.tiles[4*9+4]={...t};
   for(const direction of DIRECTIONS)tileAt(remote,...step(4,4,direction)).building='wall';
-  const {renderer,lines}=graphics(),[x,y]=projectTile(4,4);renderer.structure(t,x,y,s,null,remote);
-  assert.equal(lines.filter(l=>l[4]==='#a4b79d').length,12);
+  const {renderer}=graphics(),[x,y]=projectTile(4,4);
+  const images=[];
+  renderer.ctx.drawImage=image=>images.push(image.src);
+  renderer.structure(t,x,y,s,null,remote);
+  assert.ok(images.includes(structureURL('fence',{variant:63})),'all six connections drawn');
+  assert.ok(!images.includes(structureURL('fence',{variant:0})),'not a free-standing post');
 });

@@ -32,7 +32,7 @@ const order=(s,p,kind,building,material)=>act(s,'job.order',{site:'surface',...p
 const finish=(s,r)=>until(s,()=>!s.jobs.some(j=>j.id===r.job));
 
 test('shared material vocabulary retains tool behavior and computes detached paid structure specifications',()=>{
- assert.deepEqual(TOOL_MATERIALS,{alloy:{name:'Alloy',speed:1.25,wear:1},composite:{name:'Composite',speed:1.5,wear:.5}});
+ assert.deepEqual(TOOL_MATERIALS,{alloy:{name:'Alloy',speed:1.25,wear:1},composite:{name:'Composite',speed:1.5,wear:.5},sunwire:{name:'Sunwire',speed:2,wear:1},frostglass:{name:'Frostglass',speed:1.25,wear:.25}});
  assert.ok(Object.isFrozen(MATERIALS.composite.structure.extraCost));
  for(const [building,alloy,work] of [['floor',1,3],['wall',2,5],['door',3,5]]){
   assert.deepEqual(constructionSpec(building),{cost:{alloy},work,material:'alloy'});
@@ -64,7 +64,7 @@ test('player positional z and agent material arguments select the same paid job 
  const binding=controlBindings(()=>b);assert.equal(binding.order(b,'surface',p.x,p.y,'build','wall',0,'composite').ok,true);
  assert.equal(serialize(a),serialize(b));assert.equal(a.jobs[0].z,0);assert.equal(a.jobs[0].material,'composite');
  const api=createAgentInterface(()=>a);assert.equal(api.definitions().materials.composite.structure.conductivity,.25);
- assert.deepEqual(Object.keys(api.actions().find(x=>x.id==='job.order').parameters.properties),['site','x','y','kind','building','z','material']);
+ assert.deepEqual(Object.keys(api.actions().find(x=>x.id==='job.order').parameters.properties),['site','x','y','kind','building','z','material','repairLayer']);
  for(const args of [{kind:'build',building:'wall',material:'unknown'},{kind:'build',building:'reactor',material:'composite'},{kind:'repair',material:'alloy'}]){
   const before=serialize(a);assert.equal(executeAction(a,'job.order',{site:'surface',x:5,y:7,...args}).ok,false);assert.equal(serialize(a),before);
  }

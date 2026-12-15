@@ -61,23 +61,57 @@ Only suit oxygen and room oxygen change ownership. The existing atmosphere `inje
 
 Exposed floor edges, damaged hull seals and open doors create gas connections. Flow depends on the difference in temperature-adjusted pressure, opening conductance and compartment volume. Transfers use a snapshot of source mixtures and bounded outgoing quantities, preventing negative inventories when several openings drain one room. Connected rooms also exchange mixture at equal pressure, so contamination can spread without a pressure imbalance.
 
-Pressure doors have three inspector controls:
+Select a pressure door to choose its mode. **Quick seal** is available in the local build on ordinary pressure doors. New doors start on **Automatic** and existing saves retain their settings.
 
 | Mode | Crew movement | Gas behavior |
 | --- | --- | --- |
-| Automatic | Opens on entry and departure | Open for three ticks after passage |
+| Automatic | Opens on entry and departure | Each movement resets a three-tick timer |
+| Quick seal | Passable, stays open while occupied | Closes as soon as the last living occupant leaves |
 | Hold open | Passable | Rooms exchange gas continuously |
 | Seal shut | Blocks routes | Intact seals isolate atmosphere |
 
-A doorway occupied by living crew cannot be sealed shut. Broken doors remain open. Broken walls leak but remain movement obstacles until dismantled. A pair of doors and a chamber allows manual isolation. Experimental automatic airlock interlocks and pressure cycling are implemented in v0.1.3: a controller coordinates two doors and real extraction, storage, pumping and refill equipment. Crew keep their work and cargo while waiting; power, gas capacity, contamination and habitat conditions can pause passage. See [pressure-cycling airlocks](airlock-cycling-design.md) for the physical requirements.
+For a crew member who enters on one tick and leaves on the next, Quick seal exposes the room to one gas flow step instead of three. A crew member who stops in the doorway keeps it open. A living creature in the same doorway also holds it open. Only occupants on the same floor and site count. Quick seal uses the ordinary opening size, with the same heat transfer, liquid flow and leakage rules. It cannot recover gas or compensate for damaged seals.
 
-This does not establish an ordinary paid installation. Building the enclosure, commissioning it with finite gas and completing a named parcel roundtrip remain unfinished acceptance work. An ordinary automatic door that opens directly outside still loses habitat gas; a controller or reserve cannot be assumed merely because two doors exist.
+With Quick seal, crew who finish their duties in a doorway try to step aside on their next idle turn. They prefer an unoccupied, warm, breathable floor outside waste storage. An exterior hex must be within suit temperature limits and the worker must have sufficient suit oxygen. Traffic preferences break ties between otherwise suitable neighbors. A step stays on the same deck. Crew avoid fires, standing water, other doors, occupied cells and restricted airlock routes.
+
+Work, carrying, medical care, rescue, explicit shelter orders and recovery take priority. A worker who cannot move stays put. Animals and other occupants still hold the door open. The normal gas flow happens before movement, so even a successful step leaves the cost of that opening intact. See the [measured delivery losses](verification-status.md#clearing-a-quick-seal-door).
+
+**Seal shut** waits for a clear threshold. If someone is in the way, the command is rejected and you must issue it again once the doorway clears. Broken doors remain open. Broken walls leak but remain movement obstacles until dismantled. A pair of doors and a chamber allows manual isolation. Experimental automatic airlock interlocks and pressure cycling are implemented in v0.1.3: a controller coordinates two doors and real extraction, storage, pumping and refill equipment. Crew keep their work and cargo while waiting; power, gas capacity, contamination and habitat conditions can pause passage. See [pressure-cycling airlocks](airlock-cycling-design.md) for the physical requirements.
+
+A [paid assembly example](../tools/paid-airlock-example.mjs) demonstrates construction. The controller owns both door settings until released. Two doors alone provide no automatic recovery or gas reserve.
+
+## Meter breathing mix
+
+Select a life support unit, open **Breathing mix** and enable **Meter breathing mix**. The control starts off. Use it when deliveries come in bursts and the room can tolerate slower pressure recovery.
+
+| Reading | What the scrubber does |
+| --- | --- |
+| Meter off | Follows normal demand, up to 2 units per tick at full condition. |
+| Metered | Uses at most 0.1 per tick at full condition while the room is breathable. |
+| Meter bypassed | When the room is unsafe after recycling, normal demand and the higher cap apply. The meter takes over again when air is breathable. |
+| Meter suspended | [Recycle only](#recycle-only) stops fresh mix entirely. A paused, broken, burning or unpowered unit or a missing room also stops supply. The meter setting stays saved. |
+
+Damage reduces both rates in proportion to remaining condition. The inspector shows the current cap. Each tick the scrubber first filters smoke and recycles exhaled gas, then checks the room again. This can change the applicable rate. The unit still needs delivered breathing mix and a reason to add it. A full room with adequate oxygen can use none. A leak can exceed either rate.
+
+Metering leaves recycling, power demand, input orders and hauling rules unchanged. It can change when a hauler next finds enough free space to deliver. At the metered rate, eight units cover an 80-tick night if conditions remain steady. In [one comparison](verification-status.md#metering-through-the-night), a final delivery of four arrived after sunset. Check the supply route as well as the buffer.
+
+## Recycle only
+
+Select an installed life support unit and expand **Breathing mix**. Turn **Recycle only** on to keep routine air deliveries outside a room served by a tank and vent. Each scrubber has its own switch.
+
+- **On** keeps the 3 kW unit available to convert CO₂ and filter smoke. It stops requesting and using packaged air. Haulers can finish pickups and deliveries already assigned. Buffered air retains its quantity and heat, and the outpost excludes it from usable air reserves.
+- **Off** restores the normal refill policy. The unit can use its stored air again. New and older colonies start with refills allowed.
+- **Pause life support** stops the unit. Resuming preserves the refill setting.
+
+An atmosphere processor following local air demand stops counting new refill requests from this unit. Flight requirements still apply. The switch stays on through a blackout, a disconnected pipe or a falling pressure reading. If the external line cannot keep up, restore refills or supply the line and its power circuit.
+
+In the [cabin comparison](verification-status.md#keeping-air-deliveries-outside), the closed door saved air, but more gas remained in the line when the vent lost power. Check room readings before assigning residents.
 
 ## Supply chain
 
-Life support still draws 3 kW with Critical priority on its connected electrical circuit. While powered, it recycles up to 0.15 exhaled-gas unit per tick into breathable gas, scaled by condition. It can recycle without make-up supplies. Replenishing lost gas requires actual delivered breathing mix in its input buffer.
+Life support still draws 3 kW with Critical priority on its connected electrical circuit. While powered, it recycles up to 0.15 exhaled-gas unit per tick into breathable gas, scaled by condition. It can recycle without make-up supplies. To replace lost gas, deliver breathing mix to the scrubber or use an [external tank and vent](gas-networks.md#external-gas-supply).
 
-Life support requests up to ten units, delivered by existing haulers. At full condition it supplies at most two gas units per tick, limited by its actual delivered input. If oxygen is depleted while pressure is already high, it replaces part of the old mixture and accounts for the displaced gas as vented. Empty supplies, power loss, disabled machinery or missing compartments appear in the inspector.
+By default, life support requests up to ten units, delivered by existing haulers. At full condition it supplies at most two gas units per tick, limited by its actual delivered input. If oxygen is depleted while pressure is already high, it replaces part of the old mixture and accounts for the displaced gas as vented. Empty supplies, power loss, disabled machinery or missing compartments appear in the inspector.
 
 An atmosphere processor consumes one water and produces ten breathing-mix units with 25 units of Production work from an adjacent operator while powered. It draws 4 kW and costs 8 alloy plus 2 components. This recipe abstracts processing water and local volatiles; ambient intake, chemistry, catalysts, waste processing and portable gas containers are not simulated yet. Output must be hauled to storage, then to life support or a gas supply tank. Initial colonies receive 160 stored mix units.
 

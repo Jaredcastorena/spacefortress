@@ -160,7 +160,23 @@ test('malformed freight maps reject before any reservation, event, RNG or ID mut
   const s = createGame(); startRecording(s);
   const invalid = [null, [], {}, 1, 'alloy', { alloy: 0 }, { alloy: -1 }, { alloy: Infinity }, { alloy: NaN },
     { alloy: '1' }, { alloy: null }, { alloy: {} }, { keepsakes: .5 }, { madeUp: 1 },
-    { alloy: 1, _items: [] }, { food: 1, _food: [] }, { alloy: 1, ignored: undefined }, Object.create({ alloy: 1 })];
+    { alloy: 1, _items: [] }, { food: 1, _food: [] }, { alloy: 1, ignored: undefined }, { air: 1, flightAir: 1 }];
+  // Inherited data is refused before JSON cloning. It must never turn into
+  // an empty recorded request or invoke a getter during validation.
+  const unrecorded = recordingStatus(s), original = serialize(s);
+  let reads = 0;
+  for (const items of [Object.create({ alloy: 1 }), Object.defineProperty({}, 'air', {
+    enumerable: true, get() { reads++; return 1; }
+  })]) {
+    for (const id of ['freight.load', 'freight.unload']) {
+      const result = executeAction(s, id, { site: 'surface', items }, 'test');
+      assert.equal(reads, 0);
+      assert.equal(result.ok, false);
+      assert.equal(serialize(s), original);
+      assert.equal(result.message, 'Arguments must be small JSON data.');
+      assert.deepEqual(recordingStatus(s), unrecorded);
+    }
+  }
   for (const items of invalid) {
     rejectedWithoutMutation(s, 'freight.load', { items }, 'invalid_arguments');
     rejectedWithoutMutation(s, 'freight.unload', { site: 'surface', items }, 'invalid_arguments');

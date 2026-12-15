@@ -6,9 +6,10 @@ import { crewPathToPosition as crewPathTo } from './navigation.js';
 import { advanceCrewRoutePositions as advanceCrewRoute } from './crew-traversal.js';
 import { add, extract, spill, quantity } from './inventory.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
+import { availableInventory } from './inventory-reservations.js';
 import { itemWithdrawalAllowed } from './item-holds.js';
 import { cancelHeldItemPickup } from './item-hold-actions.js';
-import { cancelHeldDepotPickup } from './storage.js';
+import { cancelHeldDepotPickup, cancelDisallowedDepotReservePickup } from './storage.js';
 import { ITEM_STYLES, validItemLots, itemOwners, itemResource } from './item-lots.js';
 import { roomAt, breathable } from './atmosphere.js';
 import { thermalSafe } from './thermal.js';
@@ -31,6 +32,7 @@ export function collectPossession(s,c,site,pathTo) {
     for(const t of site.tiles)for(const source of ['stock','drop','output']) {
       const inventory=sourceInventory(t,source);
       if(!depotWithdrawalAllowed(t,source,'keepsakes')||!inventory?._items?.length||!livingAllowed(site,t.x,t.y,t.z)||!breathable(roomAt(site,t.x,t.y,t.z))||!thermalSafe(roomAt(site,t.x,t.y,t.z)))continue;
+      if(source==='stock'&&t.storage?.withdrawalReserves?.keepsakes&&availableInventory(s,site.id,positionOf(t),source,'keepsakes',c)<1)continue;
       if(s.crew.some(o=>o!==c&&o.site===site.id&&o.intent?.type==='haul'&&o.intent.source===source&&sameCell(o.intent.target,shipmentPosition(t))))continue;
       const route=crewPathTo(s, site,c,[positionOf(t)]);if(route===null)continue;
       for(const item of inventory._items)if(itemResource(item)==='keepsakes'&&itemWithdrawalAllowed(item)&&!claimed.has(item.id))options.push({item,t,source,distance:route.length});
@@ -42,6 +44,7 @@ export function collectPossession(s,c,site,pathTo) {
   if(cancelHeldItemPickup(s,c))return true;
   const t=tileAt(site,claim.target),inventory=sourceInventory(t,claim.source),item=inventory?._items?.find(i=>i.id===claim.id),route=crewPathTo(s, site,c,[claim.target]);
   if(!depotWithdrawalAllowed(t,claim.source,'keepsakes')){cancelHeldDepotPickup(s,c);return true;}
+  if(claim.source==='stock'&&t?.storage?.withdrawalReserves?.keepsakes&&availableInventory(s,site.id,claim.target,claim.source,'keepsakes',c)<1){cancelDisallowedDepotReservePickup(s,c);return true;}
   if(!item||route===null||!livingAllowed(site,t.x,t.y,t.z)||!breathable(roomAt(site,t.x,t.y,t.z))||!thermalSafe(roomAt(site,t.x,t.y,t.z))){delete intent.keepsake;emitEvent(s,'item.pickup.cancelled',{entity:claim.id,actor:c.id,reason:'unavailable'});return false;}
   if(route.length){advanceCrewRoute(s,c,site,[route.at(-1)]);c.activity='Collecting a personal keepsake';return true;}
   if(!itemWithdrawalAllowed(item))return true;

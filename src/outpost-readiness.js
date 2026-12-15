@@ -1,3 +1,6 @@
+import { publicMealReserve } from './meals.js';
+import { bunkAccessible } from './housing.js';
+import { hydrationSupplyAllowed } from './hydration.js';
 import { roomOxygenPressure } from './room-pressure.js';
 import { isProtectionDevice } from './power-protection.js';
 import { settlementSite } from './region.js';
@@ -14,7 +17,7 @@ import { impaired, immobile } from './mobility.js';
 import { RESOURCES, RECIPES } from './data.js';
 
 // Commissioning guards in existing game units, not endurance predictions.
-export const OUTPOST_RESERVES = Object.freeze({ foodPerResident: 2, airPerResident: 5, reactorFuel: 1 });
+export const OUTPOST_RESERVES = Object.freeze({ foodPerResident: 2, waterPerResident: 1, airPerResident: 5, reactorFuel: 1 });
 const xy = positionOf;
 const position = t => cellKey(positionOf(t));
 const byPosition = (a, b) => positionOf(a).z - positionOf(b).z || a.y - b.y || a.x - b.x;
@@ -31,7 +34,7 @@ function assignBeds(s, site, crew, beds) {
   function place(c, seen) {
     for (const bed of beds) {
       const key = position(bed);
-      if (seen.has(key) || !reachable(s, site, c, bed)) continue;
+      if (seen.has(key) || (bed.building === 'bunk' && !bunkAccessible(s, c, site, bed.x, bed.y, bed.z)) || !reachable(s, site, c, bed)) continue;
       seen.add(key);
       if (!owner.has(key) || place(owner.get(key), seen)) { owner.set(key, c); return true; }
     }
@@ -48,8 +51,8 @@ function assignBeds(s, site, crew, beds) {
 export function outpostReadiness(s, siteId = 'wreck', crewIds = []) {
   const result = {
     site: siteId, crewIds: [], ready: false, blockers: [], dock: null, rooms: [],
-    bunks: { available: 0, required: 0, assignments: [] },
-    provisions: { available: Object.fromEntries(RESOURCES.map(r => [r, 0])), required: { food: 0, air: 0, fuel: 0, medicine: 0 }, sources: [] },
+    bunks: { installed: 0, available: 0, required: 0, assignments: [] },
+    provisions: { available: Object.fromEntries(RESOURCES.map(r => [r, 0])), required: { food: 0, water: 0, air: 0, fuel: 0, medicine: 0 }, sources: [] },
     power: { circuits: [], output: 0, demand: 0, storedEnergy: 0, reactorDependent: false }, crew: [],
   };
   const site = s.sites?.[siteId], block = (...args) => result.blockers.push(note(...args));
@@ -129,7 +132,8 @@ export function outpostReadiness(s, siteId = 'wreck', crewIds = []) {
     block('habitat_unready', 'A reachable sealed, breathable and warm compartment needs operating life support and climate control.');
   }
   const beds = site.tiles.filter(t => t.building === 'bunk' && working(t) && eligibleRooms.has(byCell.get(position(t))?.entity) && fromDock(t)).sort(byPosition);
-  result.bunks.available = beds.length;
+  result.bunks.installed = beds.length;
+  result.bunks.available = beds.filter(bed => local.some(c => bunkAccessible(s, c, site, bed.x, bed.y, bed.z) && reachable(s, site, c, bed))).length;
   const bedsByCrew = assignBeds(s, site, local, beds);
   for (const c of local) {
     const bed = bedsByCrew.get(c.id), dockReachable = !!dock && reachable(s, site, c, dock);
@@ -137,7 +141,7 @@ export function outpostReadiness(s, siteId = 'wreck', crewIds = []) {
     const details = { id: c.id, dockReachable, bunk: bed ? entity(site, bed) : null, injury: c.medical?.injury || 0, careNeeded, medicalCot: null, caregiver: null };
     result.crew.push(details);
     if (!dockReachable) block('dock_unreachable', 'The proposed resident cannot reach the local dock.', { crew: c.id });
-    if (!bed) block('bunk_unavailable', 'Each proposed resident needs a distinct reachable bunk in an operational safe compartment.', { crew: c.id });
+    if (!bed) block('bunk_unavailable', 'Each proposed resident needs a distinct reachable communal or personally assigned bunk in an operational safe compartment.', { crew: c.id });
     else result.bunks.assignments.push({ crew: c.id, bunk: entity(site, bed), room: byCell.get(position(bed)).entity });
   }
 
@@ -164,7 +168,10 @@ export function outpostReadiness(s, siteId = 'wreck', crewIds = []) {
     if (!accessible(t)) return;
     const items = {};
     for (const resource of allowed) {
-      const n = availableInventory(s, siteId, xy(t), kind, resource);
+      // Match actual personal drinking: public packets only, with safe phase and
+      // temperature. Machine output must reach public storage before it counts.
+      if (resource === 'water' && !hydrationSupplyAllowed(t, kind)) continue;
+      const n = resource === 'food' ? publicMealReserve(s, siteId, t, kind) : availableInventory(s, siteId, xy(t), kind, resource);
       if (n > 0) { items[resource] = n; result.provisions.available[resource] += n; }
     }
     if (Object.keys(items).length) result.provisions.sources.push({ entity: entity(site, t), slot: kind === 'input' || kind === 'output' ? `machine.${kind}` : kind, items });
@@ -174,10 +181,11 @@ export function outpostReadiness(s, siteId = 'wreck', crewIds = []) {
     if (working(t) && t.building === 'dock') stock(t, 'imports');
     stock(t, 'drop');
     if (RECIPES[t.building]) stock(t, 'output');
-    if (t.building === 'scrubber' || t.building === 'gasTank') stock(t, 'input', ['air']);
+    if ((t.building === 'scrubber' && !t.machine?.recycleOnly) || t.building === 'gasTank') stock(t, 'input', ['air']);
     if (reactors.has(t)) stock(t, 'input', ['fuel']);
   }
   result.provisions.required.food = OUTPOST_RESERVES.foodPerResident * crewIds.length;
+  result.provisions.required.water = OUTPOST_RESERVES.waterPerResident * crewIds.length;
   result.provisions.required.air = OUTPOST_RESERVES.airPerResident * crewIds.length;
   result.provisions.required.fuel = result.power.reactorDependent ? OUTPOST_RESERVES.reactorFuel : 0;
 
@@ -198,7 +206,7 @@ export function outpostReadiness(s, siteId = 'wreck', crewIds = []) {
   }
   for (const [resource, required] of Object.entries(result.provisions.required)) {
     const available = result.provisions.available[resource];
-    if (available + 1e-8 < required) block(`${resource}_reserve_low`, `Reachable local ${resource} reserve is below the commissioning minimum.`, { resource, available, required });
+    if (available + 1e-8 < required) block(`${resource}_reserve_low`, `Reachable local ${resource === 'water' ? 'drinkable water' : resource === 'food' ? 'food ready to eat' : resource} reserve is below the commissioning minimum.`, { resource, available, required });
   }
   result.ready = result.blockers.length === 0;
   return result;

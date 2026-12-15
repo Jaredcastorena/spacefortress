@@ -1,0 +1,41 @@
+{
+  "version": 108,
+  "seed": 1111,
+  "tick": 0,
+  "sourceFingerprint": "4b75232554ccfc23346b7ca1609608474517b636122d58f4ce6b68851f6debd6",
+  "sourceFileCount": 205,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint110 runtime. Original-stock colony; existing refinery stock target4 and paired alloy-floor/battery plan at surface12,13,0. No grants, relocation or version relabeling. Two-tick original paid-floor continuation.",
+  "commands": [
+    {
+      "id": "production.order",
+      "args": {
+        "site": "surface",
+        "x": 13,
+        "y": 10,
+        "z": 0,
+        "mode": "stock",
+        "limit": 4
+      }
+    },
+    {
+      "id": "construction.plan",
+      "args": {
+        "site": "surface",
+        "x": 12,
+        "y": 13,
+        "z": 0,
+        "building": "battery",
+        "priority": 3,
+        "foundation": "alloy"
+      }
+    }
+  ],
+  "jsonSHA256": "f1998eb70bac8e663edc345a6c9e13580741b1ab70b15cdb7712e6e99eb6460f",
+  "gzipSHA256": "c86657261eb069a3ec9946f9ecaac5bdb6cb8c80941bc00a2f67454f96b9da2b",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "679e50d18900bca4bade1abba4acde17fe1f145ce51621377e664b4673c89429"
+  }
+}

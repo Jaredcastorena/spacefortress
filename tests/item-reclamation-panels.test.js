@@ -7,6 +7,8 @@ import { initializeStorage } from '../src/inventory.js';
 import { commissionStairwell } from '../src/vertical.js';
 import { controlBindings } from '../src/controls.js';
 import { storageDetails } from '../src/industry-panels.js';
+import { createConstructionPlanView } from '../src/construction-plan-panels.js';
+import { createExtractionOrderDrafts } from '../src/extraction-order-panels.js';
 import { itemReclamationDetails, itemReclamationChoices, createItemReclamationDrafts, itemReclamationFormMatches, readItemReclamationForm, restoreItemReclamationFocus } from '../src/item-reclamation-panels.js';
 
 const tool = (id,extra={}) => ({id,maker:'crew-0',kind:'mining_tool',material:'alloy',quality:2,condition:65,created:0,...extra});
@@ -82,7 +84,7 @@ test('inspector shares exact selection and cancel actions on an installed upper 
   const f=fixture();assert.equal(commissionStairwell(f.s,f.s.sites.surface,{id:'ui-stair',x:10,y:11,z:0,cost:{},worker:null}).ok,true);
   const t=at(f.s.sites.surface,12,10,1);t.building='toolbench';t.hp=100;initializeStorage(t);
   const selected={x:12,y:10,z:1},draft=f.drafts.current(f.s,'surface',12,10,1),target=form(draft,'surface',selected),inspector={contains:()=>true},calls=[],results=[];
-  const bindings=controlBindings(()=>f.s),context={$:()=>inspector,deckView:{matches:()=>true},inspectorView:{},inspectorOwner:f.s,state:f.s,siteId:'surface',selected,itemReclamationDrafts:f.drafts,itemReclamationFormMatches,readItemReclamationForm,document:{activeElement:{blur(){}}},restoreItemReclamationFocus(){},result:r=>results.push(r),orderItemReclamation:(...args)=>{calls.push(['select',...args.slice(1)]);return bindings.orderItemReclamation(...args);},cancelItemReclamation:(...args)=>{calls.push(['cancel',...args.slice(1)]);return bindings.cancelItemReclamation(...args);}};
+  const bindings=controlBindings(()=>f.s),context={createConstructionPlanView,createExtractionOrderDrafts,$:()=>inspector,deckView:{matches:()=>true},inspectorView:{},inspectorOwner:f.s,state:f.s,siteId:'surface',selected,itemReclamationDrafts:f.drafts,itemReclamationFormMatches,readItemReclamationForm,document:{activeElement:{blur(){}}},restoreItemReclamationFocus(){},result:r=>results.push(r),orderItemReclamation:(...args)=>{calls.push(['select',...args.slice(1)]);return bindings.orderItemReclamation(...args);},cancelItemReclamation:(...args)=>{calls.push(['cancel',...args.slice(1)]);return bindings.cancelItemReclamation(...args);}};
   vm.runInNewContext(guardSource+submitSource+clickSource,context);
   inspector.onsubmit({target:{closest:s=>s==='[data-item-reclamation-form]'?target:null},preventDefault(){},submitter:{disabled:false}});
   assert.equal(t.machine.reclaimItem,'item-2');assert.equal(t.machine.order.remaining,1);
@@ -92,7 +94,7 @@ test('inspector shares exact selection and cancel actions on an installed upper 
 
 test('inspector ignores detached, disabled, stale state, site and floor submissions',()=>{
   const f=fixture(),inspector={contains:()=>true},deckView={matches:()=>true},target=form(f.draft),calls=[];
-  const context={$:()=>inspector,deckView,inspectorView:{},inspectorOwner:f.s,state:f.s,siteId:'surface',selected:{x:12,y:10,z:0},itemReclamationDrafts:f.drafts,itemReclamationFormMatches,readItemReclamationForm,orderItemReclamation:(...args)=>{calls.push(args);return {ok:false};},document:{activeElement:{blur(){}}},restoreItemReclamationFocus(){},result(){}};
+  const context={createConstructionPlanView,createExtractionOrderDrafts,$:()=>inspector,deckView,inspectorView:{},inspectorOwner:f.s,state:f.s,siteId:'surface',selected:{x:12,y:10,z:0},itemReclamationDrafts:f.drafts,itemReclamationFormMatches,readItemReclamationForm,orderItemReclamation:(...args)=>{calls.push(args);return {ok:false};},document:{activeElement:{blur(){}}},restoreItemReclamationFocus(){},result(){}};
   vm.createContext(context);vm.runInContext(guardSource+submitSource,context);
   const submit=(disabled=false)=>inspector.onsubmit({target:{closest:s=>s==='[data-item-reclamation-form]'?target:null},submitter:{disabled},preventDefault(){}});
   submit(true);inspector.contains=()=>false;submit();inspector.contains=()=>true;deckView.matches=()=>false;submit();deckView.matches=()=>true;

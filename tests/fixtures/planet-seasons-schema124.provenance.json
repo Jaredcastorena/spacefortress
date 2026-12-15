@@ -1,0 +1,73 @@
+{
+  "schema": 124,
+  "sourceFingerprint": "2b7171e6bc4c60b1edae3a18e8b98cc73b5842db7b9d061883af57d1ea755477",
+  "sourceFileCount": 228,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified final checkpoint128 source including its direct-API admission repair; original native schema124 code.",
+  "createdUTC": "2026-12-06T21:13:43.186Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema124 createGame plus one shared crew.shift day action for crew-0. No physical state edits or resource grants. Exactly two native ticks provide the old-code continuation oracle.",
+  "commands": [
+    {
+      "id": "crew.shift",
+      "args": {
+        "crew": "crew-0",
+        "shift": "day"
+      }
+    }
+  ],
+  "actionTraceSHA256": "304317a3e5d8a1dfb88c53de175a4441d08635abab9192ab81fbc7fcd4866eaa",
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "workShift": "day",
+    "daylightCalendar": {
+      "schema": 2,
+      "mode": "planetary"
+    },
+    "ambient": {
+      "surface": 8,
+      "wreck": -60,
+      "comet": -100,
+      "solar": 90,
+      "outcrop-pd": 8,
+      "derelict-pd": -60,
+      "outcrop-pd-b": 8,
+      "derelict-pd-b": -60
+    }
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "workShift": "day",
+    "daylightCalendar": {
+      "schema": 2,
+      "mode": "planetary"
+    },
+    "ambient": {
+      "surface": 8,
+      "wreck": -60,
+      "comet": -100,
+      "solar": 90,
+      "outcrop-pd": -35,
+      "derelict-pd": -60,
+      "outcrop-pd-b": 8,
+      "derelict-pd-b": -60
+    },
+    "jsonSHA256": "9889a7e484ade73e91f61827db8d3c3d2e6e092763a1f6ced785f9e99373d058"
+  },
+  "jsonSHA256": "3c3d18f1aa7ece3c59a6848692be3e806ed4fc0dd55987e145de09ea8a11b9f7",
+  "gzipSHA256": "2c4f53f5fd579b4182ad9bcce88c52a4c1850c8163a577e67b15f097e1660bbd",
+  "jsonBytes": 2453921,
+  "gzipBytes": 58192,
+  "limitation": "Initial-state two-tick compatibility oracle retaining a local day work shift; not seasonal boundary, operator handoff or endurance acceptance."
+}

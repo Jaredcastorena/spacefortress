@@ -1,3 +1,4 @@
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -61,8 +62,8 @@ test('genuine schema90 preserves its pending native run and continuation without
   assert.equal(provenance.sourceFingerprint, '20fed33d6ffd9872c5f4bd3403fd5613c3b63b74e29958ed5edf9ecd3f910407');
   const old = JSON.parse(raw90), s = deserialize(raw90); assert.equal(old.version, 90); assert.equal(old.tick, 3);
   assert.equal(old.supplyRun.phase, 'loading'); assert.equal(Object.hasOwn(s, 'supplyPolicies'), false);
-  old.version = VERSION; same(old, s); roundTrip(s); step(s, provenance.continuation.ticks);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 90;
+  old.version = VERSION; same(old, projectPreHydration(s)); roundTrip(s); step(s, provenance.continuation.ticks);
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 90;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); assert.equal(Object.hasOwn(s, 'supplyPolicies'), false); roundTrip(s);
 });
 

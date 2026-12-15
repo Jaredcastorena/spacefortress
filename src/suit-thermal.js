@@ -2,6 +2,7 @@ import { GAS_REFERENCE_KELVIN, parcelHeat } from './gas-thermal.js';
 
 // Suits store pure dry oxygen. Gameplay measures the same reserve in points.
 export const SUIT_PER_POINT = .1;
+export const WORK_OXYGEN_PER_TICK = .01;
 const referenceHeat = oxygen => parcelHeat(oxygen, GAS_REFERENCE_KELVIN);
 
 export function validSuitHeat(c) {

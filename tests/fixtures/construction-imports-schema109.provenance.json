@@ -1,0 +1,49 @@
+{
+  "version": 109,
+  "seed": 1121,
+  "tick": 0,
+  "sourceFingerprint": "2cd4c63a8a6f93332de79b22ea528fc4b72da892233d818968c3eb31898c37ae",
+  "sourceFileCount": 206,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint111 runtime. Original-stock colony with enabled fixed-target wreck supply policy and existing refinery construction mode. No grants, relocation or version relabeling. Two-tick original supply-policy continuation.",
+  "commands": [
+    {
+      "id": "supply.policy.configure",
+      "args": {
+        "site": "wreck",
+        "crewIds": [
+          "crew-2",
+          "crew-4"
+        ],
+        "targets": {
+          "alloy": 8,
+          "components": 2
+        },
+        "homeReserve": {
+          "alloy": 4
+        },
+        "interval": 60,
+        "enabled": true
+      }
+    },
+    {
+      "id": "production.order",
+      "args": {
+        "site": "surface",
+        "x": 13,
+        "y": 10,
+        "z": 0,
+        "mode": "construction",
+        "limit": 0
+      }
+    }
+  ],
+  "jsonSHA256": "f135f84947d31119625c1cc23cfada7da9c5f45423e1e81532c41ea8cc8a29dd",
+  "gzipSHA256": "339a026a95e4865e44538feb6720e6ae8071efd7346b29a8c39d7be431a361e8",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "2f939620979b57c89b3badd2c0fdb49721b30612b463a7ca66c561e237dc7077",
+    "supplyPhase": "loading"
+  }
+}

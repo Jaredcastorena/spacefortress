@@ -1,7 +1,7 @@
 import { itemResource } from './item-lots.js';
 import { TOOL_MATERIALS, TOOL_KINDS } from './tool-data.js';
 import { quantity } from './inventory.js';
-import { availableItemInventory } from './inventory-reservations.js';
+import { availableItemInventory, availableInventory } from './inventory-reservations.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
 import { tileAt } from './spatial.js';
 import { itemReclamationStatus } from './item-reclamation.js';
@@ -26,9 +26,9 @@ export function itemReclamationChoices(s,site,target) {
       if (!inventory) continue;
       const available = source === 'input' ? inventory : availableItemInventory(s,site,{x:tile.x,y:tile.y,z:tile.z??0},source,inventory);
       for (const item of inventory._items || []) {
-        if (itemResource(item) !== 'tools' || !['alloy','composite'].includes(item.material)) continue;
+        if (itemResource(item) !== 'tools' || !Object.hasOwn(TOOL_MATERIALS,item.material)) continue;
         const elsewhere = Object.values(s.sites).some(place => place.tiles.some(other => other !== target && other.machine?.reclaimItem === item.id));
-        const reason = batch ? 'Finish the current batch first.' : elsewhere ? 'Selected for reclamation at another workshop.' : source === 'input' ? null : item.withdrawalHold ? 'Release this item’s pickup hold first.' : !depotWithdrawalAllowed(tile,source,'tools') ? 'Release this depot’s supply hold first.' : !available._items?.some(actual => actual.id === item.id) ? 'Already claimed for pickup.' : null;
+        const reason = batch ? 'Finish the current batch first.' : elsewhere ? 'Selected for reclamation at another workshop.' : source === 'input' ? null : item.withdrawalHold ? 'Release this item’s pickup hold first.' : !depotWithdrawalAllowed(tile,source,'tools') ? 'Release this depot’s supply hold first.' : !available._items?.some(actual => actual.id === item.id) ? 'Already claimed for pickup.' : source === 'stock' && tile.storage?.withdrawalReserves?.tools && availableInventory(s,site,{x:tile.x,y:tile.y,z:tile.z??0},source,'tools') < 1 ? 'No surplus above this depot’s minimum is available.' : null;
         choices.push({item,source,tile,reason,location:`${label} ${tile.x}/${tile.y} · floor ${tile.z??0}`,waiting:source === 'drop' || source === 'output'});
       }
     }

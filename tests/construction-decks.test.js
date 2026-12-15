@@ -7,7 +7,7 @@ import {moveCrew} from '../src/atmosphere.js';
 import {initializeStorage,totalResources,syncResources} from '../src/inventory.js';
 import {dropCarriedMaterials} from '../src/construction.js';
 import {executeAction,controlBindings} from '../src/controls.js';
-import {startRecording,exportRecording} from '../src/telemetry.js';
+import {startRecording,exportRecording,recordingStatus} from '../src/telemetry.js';
 import {BUILDINGS} from '../src/data.js';
 import {distance} from '../src/geometry.js';
 const at=(site,x,y,z=0)=>tileAt(site,{x,y,z});
@@ -26,9 +26,11 @@ const order=(s,kind='build',building='floor',z=1)=>executeAction(s,'job.order',{
 function until(f,p,limit=60){for(let n=0;n<limit&&!p();n++){const before=positionOf(f.c);step(f.s);assert.equal(f.c.z,1);assert.ok(distance([before.x,before.y],[f.c.x,f.c.y])<=1);}assert.ok(p(),`Stopped at tick ${f.s.tick}: ${f.c.activity}`);}
 
 test('a worker physically fetches paid materials and builds on its own upper deck',()=>{
- const f=fixture(),{s,site,c,store,ground}=f,before=totalResources(s).alloy;startRecording(s);
+ // Expanded worlds emit more events; retain the complete bounded work trace.
+ const f=fixture(),{s,site,c,store,ground}=f,before=totalResources(s).alloy;startRecording(s,{maxRecords:20000,maxBytes:64000000});
  const result=order(s);assert.equal(result.ok,true,result.message);const j=s.jobs.find(j=>j.id===result.job);assert.equal(j.z,1);assert.ok(j.sources.every(p=>p.z===1));assert.equal(ground.stock.alloy,10);
  until(f,()=>!s.jobs.includes(j));assert.equal(at(site,6,4,1).terrain,'floor');assert.equal(at(site,6,4).terrain,'floor');assert.equal(store.stock.alloy,4-BUILDINGS.floor.cost.alloy);assert.equal(ground.stock.alloy,10);assert.equal(totalResources(s).alloy,before-BUILDINGS.floor.cost.alloy);assert.equal(c.carry,null);
+ assert.equal(recordingStatus(s).active,true,JSON.stringify(recordingStatus(s)));
  for(const id of ['job.created','job.completed'])assert.equal(events(s).find(e=>e.id===id&&e.entity===j.id).target,'tile:surface:6:4:1');
 });
 

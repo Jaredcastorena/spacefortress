@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import {withTemperaturePressureReadings,withLegacyDensityReadings} from './helpers/pressure-migration.js';
 import {TOOL_RECIPES} from '../src/tool-data.js';
 import { VERSION as CURRENT_SAVE_VERSION } from '../src/data.js';
@@ -9,13 +10,13 @@ import { initializeStorage, add, totalResources, syncResources } from '../src/in
 import { refreshPower } from '../src/power.js';
 import { initializeReliability } from '../src/maintenance.js';
 import { typedFood, foodOfKind } from '../src/food-lots.js';
-import { CROPS, MEAL_RECIPES } from '../src/food-data.js';
+import { CROPS, MEAL_RECIPES, MILLING_RECIPES } from '../src/food-data.js';
 import { actionCatalog, createAgentInterface, executeAction } from '../src/controls.js';
 import { observe, startRecording, exportRecording } from '../src/telemetry.js';
 
 // Explicit legacy schema construction: no historical/private colony is replayed.
 function legacy40(waterOnly=false) {
-  const s=withLegacyDensityReadings(projectPreDecks(createGame(701,{regionSchema:2})));s.version=40;s.creatures=s.creatures.filter(a=>a.species!=='glazefoot');
+  const s=withLegacyDensityReadings(projectPreDecks(asLegacyPhysiologyFixture(createGame(701,{regionSchema:2}))));s.version=40;s.creatures=s.creatures.filter(a=>a.species!=='glazefoot');
   const farm=at(s.sites.surface,7,9),galley=at(s.sites.surface,10,10);
   galley.building='galley';initializeStorage(galley);initializeReliability(s);refreshPower(s,s.sites.surface);
   farm.machine.batch=waterOnly?{water:1}:{water:1,fertilizer:.25};farm.machine.progress=11;
@@ -63,7 +64,7 @@ test('new colonies retain two fixed glazefoot founders plus deterministic adult 
 
 test('shared recipe action exposes crop and meal choices, exact requirements and skill observations',()=>{
   const s=createGame(703),farm=at(s.sites.surface,7,9),catalog=actionCatalog(),definition=catalog.find(a=>a.id==='production.recipe');
-  assert.deepEqual(definition.parameters.properties.recipe.enum,[...Object.keys(CROPS).filter(id=>id!=='legacy_crop'),...Object.keys(MEAL_RECIPES),...Object.keys(TOOL_RECIPES)]);
+  assert.deepEqual(definition.parameters.properties.recipe.enum,[...Object.keys(CROPS).filter(id=>id!=='legacy_crop'),...Object.keys(MEAL_RECIPES),...Object.keys(MILLING_RECIPES),...Object.keys(TOOL_RECIPES)]);
   const definitions=createAgentInterface(()=>s).definitions();assert.ok(definitions.livestock.glazefoot);assert.ok(definitions.foodKinds.curd);
   startRecording(s);assert.equal(executeAction(s,'production.recipe',{site:'surface',x:7,y:9,recipe:'sunberry'},'test').ok,true);
   assert.equal(farm.machine.recipeId,'sunberry');const observed=observe(s).entities['tile:surface:7:9'].derived.production;

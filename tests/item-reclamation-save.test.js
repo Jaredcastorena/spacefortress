@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -41,9 +42,9 @@ test('genuine schema101 carried-relocation boundary migrates version-only and ma
   assert.equal(item(old).id, 'item-1'); assert.equal(carrier(old).delivery.kind, 'job'); assert.equal(carrier(old).delivery.job, 'job-7');
   assert.equal(old.jobs.find(j => j.id === 'job-7').relocationItem, 'item-1');
   assert.ok(VERSION >= 102); old.version = VERSION;
-  assert.equal(hash(serialize(s)), hash(serialize(old))); roundTrip(s);
+  assert.equal(hash(serialize(projectPreHydration(s))), hash(serialize(old))); roundTrip(s);
   assert.equal(provenance.continuation.ticks, 2); step(s, 2); assert.equal(s.tick, provenance.continuation.tick);
-  const continued = JSON.parse(serialize(s)); continued.version = 101;
+  const continued = projectPreHydration(JSON.parse(serialize(s))); continued.version = 101;
   assert.equal(hash(JSON.stringify(continued)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 

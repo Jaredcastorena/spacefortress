@@ -1,3 +1,4 @@
+import { crewOffShift } from './crew-shifts.js';
 import { roomCellPosition } from './room-locations.js';
 import { horizontalNeighbors, positionOf, sameCell } from './spatial.js';
 import { crewPathToPosition as crewPathTo } from './navigation.js';
@@ -34,7 +35,7 @@ export function initializeNursing(s) {
   for (const c of s.crew) { c.rescue = null; c.medical.servings = 0; c.medical.feedRetryAt = 0; }
 }
 function capable(c) {
-  return c.health > 0 && Math.abs(c.thermalStress) < 45 && !impaired(c) && c.labors.medicine && c.life.policy !== 'rest' && c.hunger >= 35 && c.energy >= 25 && c.oxygen >= airThreshold(c) && !c.medical.bed;
+  return c.health > 0 && Math.abs(c.thermalStress) < 45 && !impaired(c) && c.labors.medicine && c.life.policy !== 'rest' && c.hunger >= 35 && c.hydration >= 35 && c.energy >= 25 && c.oxygen >= airThreshold(c) && !c.medical.bed;
 }
 function destination(s, p, pathTo) {
   const site = s.sites[p.site];
@@ -76,7 +77,7 @@ export function prepareNursing(s, order, cancelJob, release, pathTo) {
     const target = destination(s, p, pathTo);
     if (!target || sameCell(positionOf(p),target)) continue;
     const site = s.sites[p.site];
-    const helpers = s.crew.filter(c => c.id !== p.id && c.site === p.site && capable(c) && !c.airlockTraversal && !c.rescue && !c.carry && (!c.intent || ['haul', 'leisure', 'salvage'].includes(c.intent.type)))
+    const helpers = s.crew.filter(c => c.id !== p.id && c.site === p.site && capable(c) && !crewOffShift(s,c) && !c.airlockTraversal && !c.rescue && !c.carry && (!c.intent || ['haul', 'leisure', 'salvage'].includes(c.intent.type)))
       .map(c => ({ c, path: crewPathTo(s, site, c, adjacent(p)) })).filter(o => o.path !== null)
       .sort((a, b) => a.path.length - b.path.length || b.c.skills.medicine.level - a.c.skills.medicine.level || a.c.id.localeCompare(b.c.id));
     if (!helpers.length) { p.medical.status = 'Waiting for an available rescuer assigned to medicine'; continue; }
@@ -134,6 +135,7 @@ export function dependentCare(s, c, site, pathTo, release) {
     c.intent = { type: 'medical', target: {...c.medical.bed} };
     medicalRest(s, c, site, pathTo);
     if (c.hunger < 35) c.activity = 'Waiting for a bedside meal';
+    if (c.hydration < 35) c.activity = 'Waiting for bedside water';
     return true;
   }
   c.intent = null; c.activity = 'Unable to walk; needs rescue';

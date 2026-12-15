@@ -1,0 +1,53 @@
+{
+  "schema": 123,
+  "sourceFingerprint": "725135673224abd3f34911c915d5ff2e1b35c1484105e238be460a1576f5a9ff",
+  "sourceFileCount": 225,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified final checkpoint127 source including its typed-food allocation repair; original native schema123 code.",
+  "createdUTC": "2026-12-06T20:43:43.459Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema123 createGame plus one shared depot.reserve action. No physical state edits, resource grants or crew shifts. Exactly two native ticks provide the old-code continuation oracle.",
+  "commands": [
+    {
+      "id": "depot.reserve",
+      "args": {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "resource": "water",
+        "minimum": 20
+      }
+    }
+  ],
+  "actionTraceSHA256": "2b7cfc0599c337aa5b048014eda01dcbdb56b15a7e6fe21b79e727715079fcb4",
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "depotReserves": {
+      "water": 20
+    }
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "depotReserves": {
+      "water": 20
+    },
+    "jsonSHA256": "2b2493bf34cd1d62b1dee00cf0ab5a3f6ba2cd239c436ded7f5fa4e9c5c601b9"
+  },
+  "jsonSHA256": "f3241f875a11aed78d2b21c3221674a8665c8acceeb29645ec78a36b20121e11",
+  "gzipSHA256": "1f8f347c66593e3e5fab46f24caa4dbe9d6712045cbd99f5965954ada7e4fad9",
+  "jsonBytes": 2453937,
+  "gzipBytes": 58197,
+  "limitation": "Initial-state two-tick compatibility oracle retaining an existing depot policy; not operator handoff, acquisition or endurance acceptance."
+}

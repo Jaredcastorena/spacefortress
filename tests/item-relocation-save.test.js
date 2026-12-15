@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -40,9 +41,9 @@ test('genuine schema100 held-output endpoint migrates version-only and matches t
   const old = JSON.parse(raw), s = current();
   assert.equal(old.version, 100); assert.equal(old.tick, 95); assert.equal(old.crew.length, 7);
   assert.equal(workshop(old).machine.output._items[0].id, 'item-1'); assert.equal(workshop(old).machine.output._items[0].withdrawalHold, true);
-  assert.ok(VERSION >= 101); old.version = VERSION; assert.equal(serialize(s), serialize(old)); roundTrip(s);
+  assert.ok(VERSION >= 101); old.version = VERSION; assert.equal(serialize(projectPreHydration(s)), serialize(old)); roundTrip(s);
   assert.equal(provenance.continuation.ticks, 2); step(s, 2); assert.equal(s.tick, provenance.continuation.tick);
-  const continued = JSON.parse(serialize(s)); continued.version = 100;
+  const continued = projectPreHydration(JSON.parse(serialize(s))); continued.version = 100;
   assert.equal(hash(JSON.stringify(continued)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 
@@ -87,13 +88,15 @@ test('job metadata and physical identity are exact, never replacement resources 
   reject(s, v => { v.crew.find(p => p.id === c.id).delivery.target.x++; });
 });
 
-test('held output reservations are admitted only for current relocation jobs', () => {
+test('held output reservations retain hold restrictions when current ordinary output owners are admitted', () => {
   const s = reserved(); validateOriginalItemHolds(s);
   for (const change of [v => { v.version = 100; }, v => { job(v).kind = 'build'; }]) {
     reject(s, change); const copy = structuredClone(s); change(copy); assert.throws(() => validateOriginalItemHolds(copy), /item withdrawal hold/);
   }
   const other = structuredClone(s); job(other).kind = 'build'; delete other.jobs.at(-1).relocationItem;
-  reject(other, () => {});
+  assert.doesNotThrow(() => validateOriginalItemRelocations(other));
+  assert.throws(() => validateOriginalItemHolds(other), /item withdrawal hold/);
+  reject(other, v => { v.version = 128; });
   const old = JSON.parse(raw); old.jobs.push({ kind: 'build', sources: [{ kind: 'output', items: {} }] });
   assert.throws(() => deserialize(serialize(old)), /output source owner/);
 });

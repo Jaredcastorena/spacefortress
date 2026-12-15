@@ -1,0 +1,50 @@
+{
+  "schema": 121,
+  "sourceFingerprint": "4cf2e691e80b562b3d49495f14c984d3bc247a7302c5a399ec46fb79a5be1faf",
+  "sourceFileCount": 219,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified checkpoint125 local source snapshot; original native schema121 code.",
+  "createdUTC": "2026-12-06T19:22:30.748Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema121 createGame only. No state edits, resource grants, or commands. Exactly two native continuation ticks provide the old-code oracle.",
+  "commands": [],
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "banks": [
+      {
+        "site": "surface",
+        "x": 13,
+        "y": 7,
+        "z": 0,
+        "charge": 100
+      }
+    ]
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "banks": [
+      {
+        "site": "surface",
+        "x": 13,
+        "y": 7,
+        "z": 0,
+        "charge": 108
+      }
+    ],
+    "jsonSHA256": "db995c96bb0cb608764f1c4efb7f356ebb2ea9bf74209eeb6074a8c67717380e"
+  },
+  "jsonSHA256": "45e810a7fdeeaad014751818c6204857a4f9a0541145a6bcfe2a880c98491313",
+  "gzipSHA256": "0cc7bf13381189960ca80526bc84834b642f1e9b737724771e9f05b86a33752a",
+  "jsonBytes": 2453903,
+  "gzipBytes": 58175,
+  "limitation": "Initial-state two-tick compatibility oracle, not work completion, settlement or endurance acceptance."
+}

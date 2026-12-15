@@ -35,7 +35,7 @@ export function createSectorSite(s, definition) {
   const creatures=wildlifeFor(world,canonical.sector,tiles).map(animal=>({...animal,id:`${site.id}-${animal.id}`,site:site.id}));
   const existingIds=new Set(s.creatures.map(animal=>animal.id));
   if(creatures.some(animal=>existingIds.has(animal.id)))throw new Error('Native sector wildlife identity is already in use.');
-  const detached={version:s.version,seed:s.seed,tick:s.tick,sites:{[site.id]:site},creatures,crew:[],jobs:[],log:[]};
+  const detached={version:s.version,seed:s.seed,tick:s.tick,region:s.region,daylightCalendar:s.daylightCalendar,...(s.seasonCalendar?{seasonCalendar:s.seasonCalendar}:{}),sectorSites:{...s.sectorSites,[canonical.id]:{planetId:canonical.planetId,x:canonical.sector.x,y:canonical.sector.y}},sites:{[site.id]:site},creatures,crew:[],jobs:[],log:[]};
 
   // There are no built floors or fittings, so rooms, inventories, gas and
   // charge start empty. Atmosphere time must match the live tick immediately.

@@ -1,3 +1,4 @@
+import {structureURL} from '../src/vector-art.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, at } from '../src/simulation.js';
@@ -16,6 +17,7 @@ function graphics() {
   renderer.ctx = new Proxy({}, { get(target, key) { return target[key] ?? (key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}); } });
   Object.assign(renderer, { w: 1440, h: 1000, dpr: 1, zoom: 1, pan: { x: 0, y: 0 }, stars: [], cutaway: true });
   for (const name of ['box', 'diamond', 'hex', 'polygon']) renderer[name] = (...args) => commands.push({ name, args });
+  renderer.ctx.drawImage = (image,x,y,w,h) => commands.push({name:'svg',args:[x,y,w,h],src:image.src});
   renderer.shuttleCraft = (x, y) => crafts.push([x, y]);
   return { renderer, commands, crafts };
 }
@@ -26,9 +28,8 @@ function draw(s, site) {
 }
 function assertBerth(commands, site) {
   const [x, y] = project(terminals[site]);
-  assert.ok(commands.some(({ name, args }) => site === 'surface'
-    ? name === 'box' && args[0] === x && args[1] === y + 3 && args[5] === '#536874'
-    : name === 'hex' && args[0] === x && args[1] === y && args[2] === '#536772'), `${site} permanent berth remains visible`);
+  const art = structureURL(site === 'surface' ? 'shuttle' : 'dock');
+  assert.ok(commands.some(({ name,args,src }) => name === 'svg' && args[0]===x-40 && args[1]===y-60 && src===art), `${site} permanent berth remains visible`);
 }
 
 test('idle and departure preparation draw one surface craft and retain every empty remote berth', () => {
@@ -117,5 +118,5 @@ test('upper drawing uses only its structures, stair landing and declared hit-tes
 test('supply reservations appear on their source floor even when the construction is upstairs',()=>{
  const s=fixture();s.jobs.push({id:'upper-work',site:'surface',x:8,y:8,z:1,kind:'build',building:'wall',materials:{},sources:[{x:6,y:7,z:0,items:{alloy:2}}]});
  const {commands}=draw(s,'surface'),[x,y]=project([6,7]);
- assert.ok(commands.some(c=>c.name==='box'&&c.args[0]===x-18&&c.args[1]===y+6&&c.args[5]==='#d2b9db'));
+ assert.ok(commands.some(c=>c.name==='svg'&&c.args[0]===x-18-13*.7&&c.args[1]===y+6-16*.7&&decodeURIComponent(c.src).includes('#d4afea')));
 });

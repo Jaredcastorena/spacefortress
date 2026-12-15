@@ -2,6 +2,34 @@
 
 SPACEFORTRESS is an early playable colony simulator. Release entries describe completed changes within their stated scope; historical notes retain the verification limits of their original checkpoints.
 
+## v0.1.16 — 2026-12-15
+
+Checkpoints 103–181 connect mining, construction and home life support to repeated shuttle flights. In the [Relay K-07 challenge](docs/relay-supply.md), seven founders must deliver 30 units in an 18-unit shuttle while keeping their own habitat breathable for two nights.
+
+### Build and inspect from the map
+
+- The colony and elements lab have new [SVG artwork](ASSET_SOURCES.md). Search buildings by purpose, jump to a section of a long inspection and use the [keyboard cursor](README.md#controls) to move through all six neighboring hexes. Interrupted taps cancel the order.
+- Designate [areas or repeated extraction jobs](docs/extraction-orders.md). Give several seams the same [stock target](docs/extraction-stock.md) and choose which to mine first. Follow [ore composition](docs/ore-composition.md) through hauling and refining, filter depot deliveries and compare tools on a specific deposit.
+- Experiment with formulas and thermal cycles in the [fictional periodic chart](docs/mineral-laws.md). In the colony, repeated heating and cooling can damage installed floors, walls and doors. Repairs need real supplies.
+- Queue [construction plans](docs/construction-plans.md) with their required floors. Pending work can request [ore](docs/construction-extraction.md), [refined goods](docs/construction-production.md) and [imports](docs/construction-imports.md). Haulers can [help other workers](docs/job-supplies.md), collect [finished output](docs/construction-output.md) and [move and hold bulk resources](docs/resource-relocation.md).
+
+### Keep the colony supplied
+
+- Crew have persistent [species and dietary needs](docs/crew-physiology.md). They drink available water and can receive [water at bedside](docs/hydration.md). Assign [bunks](docs/housing.md) and [shifts](docs/crew-shifts.md). Habitat checks account for what residents can actually reach.
+- Automate [crop tending](docs/cultivation-orders.md), [mill grain](docs/grain-milling.md), [cut lichen for fertilizer](docs/nutrient-recycling.md#cutting-lichen) and build [traps for tibbles](docs/food-and-ecology.md#depot-pest-control). Protect food, water and air with [depot reserves](docs/depot-reserves.md).
+- [Recover water from waste](docs/water-recovery.md) or process mined ice. Ice processors can store spare heat and [melt a prepared batch](docs/water-supply.md#automatic-heating) while the operator works elsewhere. A worker still finishes the batch. Production can [refill specific depots and supply life support](docs/workshop-supplies.md).
+- New frontier planets have [local daylight](docs/planetary-daylight.md) and [seasonal temperatures](docs/planet-seasons.md). Schedule [daylight work and automatic standby](docs/power-networks.md), regulate [reactor charging](docs/reactor-reserve.md), seal pressure doors after crossings and [meter fresh breathing mix](docs/atmosphere.md#meter-breathing-mix).
+
+### Supply and revisit distant sites
+
+- [Supply runs](docs/supply-runs.md) can collect remote goods, carry return freight and pause for construction. [Standing orders](docs/standing-supplies.md) can protect home reserves against flight costs. Loading teams and [home workshops](docs/dispatch-production.md) can prepare the next shipment while the shuttle is away.
+- Budget [flight air and suit refills](docs/expedition-logistics.md), check [destination power](docs/power-networks.md#destination-power) through the night and plan a [two-crew cabin](docs/construction-plans.md#two-crew-cabin) with [external gas supply](docs/gas-networks.md#external-gas-supply). Crews can shelter during debris passes while the construction deadline continues.
+- A [supplied planetary expedition](docs/external-base-loop.md) mined, refined, expanded, exported goods and revisited its base. In a separate [two-night challenge run](docs/verification-status.md#relay-k-07-through-two-nights), two automatic trips filled the unoccupied wreck dock's target. Four water remained in the home depot. [Ice processing during a flight](docs/verification-status.md#ice-heating-during-a-supply-flight) delivered two water in another run. Long-term water replacement and sustained occupation remain open.
+
+### Saves and recordings
+
+Colony saves use schema **161** and [observations and recordings](docs/simulation-interface.md) use **108**. The default region and separate elements lab each stay at schema **3**. The challenge generator uses region **2** for its reproducible opening. Export a backup before upgrading or importing another colony.
+
 ## v0.1.15 — 2026-12-01
 
 Combines checkpoints 83–102 since v0.1.14: physical cargo heat, merchant trade and exports, direct travel and a persistent chronicle, remote supply orders, production and crew policies, depot sorting and holds, and exact item movement and reclamation.
@@ -221,7 +249,7 @@ Verification covers focused mechanics, migrations, finite custody, saved continu
 
 - A compact floor menu and Page Up / Page Down now select installed floors. Map picking, tile inspection, build orders and equipment controls retain the selected floor. Crew selection follows the crew member’s floor; stair landings have artwork and shared hatch controls. Floor changes invalidate held map clicks and stale inspector actions. Warnings and maintenance links navigate to the correct floor; resource and power totals are labeled as all-floor summaries. Viewing a floor does not change simulation state. Save schema55, observation9 and package0.1.4 remain unchanged; this is a local update.
 
-- Paid stair jobs reserve and carry six alloy plus one component, then create an empty upper grid and its landing. Upper floor extension requires paid material, a reachable builder and support immediately below. Schema55 admits up to eight contiguous declared floors, validates link/landing ownership and named references, and migrates genuine schema54 without changing physical state. Remaining vertical systems are pending. Cancellation preserves existing material custody and creates no deck. The renderer filters tiles, actors, work, overlays and impacts to the selected floor. Package remains0.1.4; no hosted release is implied.
+- Paid stair jobs reserve and carry six alloy plus one component, then create an empty upper grid and its landing. Upper floor extension requires paid material, a reachable builder and support immediately below. Schema55 admits up to eight contiguous declared floors, validates link/landing ownership and named references, and migrates genuine schema54 without changing physical state. Remaining vertical systems are pending. Cancellation preserves existing material custody and creates no deck. The renderer filters tiles, actors, work, overlays and impacts to the selected floor. The package was still at v0.1.4 when this checkpoint was recorded.
 
 - job.order now accepts explicit deck targets for basic construction, repair, service and dismantling. Crew can walk horizontally on declared floors; reservations, assignment, delivery, completion, cancellation and boundary occupancy use full positions. Ground calls remain compatible. Other upper work types and upper airlock-controller construction reject explicitly; paid stairs and schema55 now enable connected floors and saves; floor selection is now available locally.
 

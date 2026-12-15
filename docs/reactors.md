@@ -15,6 +15,8 @@ A convenient starter layout is a reactor on floor **12/11** and its radiator out
 
 The lab and colony share the balance constants in `src/reactor-rules.js`: full output is **40 power**, consuming **0.02 fuel** and producing **24 heat** each tick. The colony scales all three by the chosen output and equipment condition. A partial final fuel charge produces only proportional power/heat. Zero output, a paused/broken/burning/tripped reactor, or an empty buffer produces none. Darkness does not stop a fueled reactor.
 
+Local checkpoint130 adds optional [automatic battery reserve control](reactor-reserve.md); configured reactors wait when their connected banks are sufficiently charged and request generation when charge falls. Unconfigured reactors retain the manual behavior below.
+
 Existing circuits distribute generation by load priority, charge banks at their rate limits and curtail unused electrical output. A running isolated reactor still burns fuel and creates heat. Refreshing UI/circuit diagnostics does not consume fuel or advance heat. Operation accrues maintenance wear; existing engineering service and repairs apply. Operating reactors add machinery noise and invalidate quiet living/care/farm room purposes as industrial equipment.
 
 A reactor holds excess core heat, with capacity four above a 20 °C reference. Each tick after ordinary room thermal updates it releases up to `0.5 × (core temperature − room temperature)` into its own compartment, bounded by its actual excess heat. This warms the same room that affects crew, crops and fire. Existing climate units cool the room and therefore help the reactor release heat.

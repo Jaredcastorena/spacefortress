@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -39,9 +40,9 @@ test('genuine configured schema94 work and shelter policies migrate and continue
   assert.equal(old.version, 94); assert.equal(old.tick, 0); assert.equal(area.cells.length, 35);
   assert.deepEqual(old.crew[0].areaPolicy, { workArea: area.id, shelterArea: area.id, sheltering: true, phase: 'requested', reason: null });
   assert.deepEqual(old.crew[1].areaPolicy, { workArea: area.id, shelterArea: null, sheltering: false, phase: 'inactive', reason: null });
-  assert.equal(Object.hasOwn(area, 'traffic'), false); old.version = VERSION; same(old, s); roundTrip(s);
+  assert.equal(Object.hasOwn(area, 'traffic'), false); old.version = VERSION; same(old, projectPreHydration(s)); roundTrip(s);
   step(s, provenance.continuation.ticks);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 94;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 94;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); roundTrip(s);
   assert.ok(s.crewAreas.areas.every(value => !Object.hasOwn(value, 'traffic')));
 });

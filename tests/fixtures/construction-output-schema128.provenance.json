@@ -1,0 +1,120 @@
+{
+  "schema": 128,
+  "sourceFingerprint": "8215eb3503610614755ce701b6038a76878c39c73057dbb335ba636a7d9e8d36",
+  "sourceFileCount": 235,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified final checkpoint132 source; original native schema128 code.",
+  "createdUTC": "2026-12-06T23:14:00.612Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema128 createGame plus one shared extraction.configure stock ore-target3 priority3 action at the first ore-yielding surface cell sorted by deck, row and column. No physical state edits or resource grants. Exactly two native ticks provide the old-code continuation oracle.",
+  "target": {
+    "site": "surface",
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "commands": [
+    {
+      "id": "extraction.configure",
+      "args": {
+        "site": "surface",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "mode": "stock",
+        "stock": {
+          "resource": "ore",
+          "target": 3
+        },
+        "priority": 3
+      }
+    }
+  ],
+  "actionTraceSHA256": "f5b0bf860d1af2ecc8194841b3e50f9570e45a8c31345e061774998735353617",
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "extractionOrders": {
+      "schema": 1,
+      "orders": [
+        {
+          "id": "extraction-order-1",
+          "site": "surface",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "enabled": true,
+          "mode": "stock",
+          "requested": 1,
+          "remaining": 1,
+          "completed": 0,
+          "source": "terrain",
+          "kind": "rock",
+          "priority": 3,
+          "jobId": null,
+          "stopReason": null,
+          "stock": {
+            "resource": "ore",
+            "target": 3
+          }
+        }
+      ]
+    },
+    "mineJobs": []
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "extractionOrders": {
+      "schema": 1,
+      "orders": [
+        {
+          "id": "extraction-order-1",
+          "site": "surface",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "enabled": true,
+          "mode": "stock",
+          "requested": 1,
+          "remaining": 1,
+          "completed": 0,
+          "source": "terrain",
+          "kind": "rock",
+          "priority": 3,
+          "jobId": "job-2",
+          "stopReason": null,
+          "stock": {
+            "resource": "ore",
+            "target": 3
+          }
+        }
+      ]
+    },
+    "mineJobs": [
+      {
+        "id": "job-2",
+        "site": "surface",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "remaining": 7
+      }
+    ],
+    "jsonSHA256": "5e4c0ff3d2ff0804bdf79e783beeec6cb3ff1a573ecb297f9a50a471f60acf13"
+  },
+  "jsonSHA256": "518306fd61d3cd1cb47b5c6833dc999ff673e1ab5c2f84e0a0ecce5a6e6988ec",
+  "gzipSHA256": "89b6782c13f8b44a5e549616737151ebeeb9dc722f500019e17f44707beb12fd",
+  "jsonBytes": 2454777,
+  "gzipBytes": 58319,
+  "limitation": "Initial-state two-tick compatibility oracle retaining a stock extraction order; not direct construction-output supply, mining completion or endurance acceptance."
+}

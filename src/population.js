@@ -1,5 +1,7 @@
+import { initializeHydration } from './hydration.js';
 import { ROLES } from './data.js';
 import { MAX_CREW, validCrewId } from './crew-identity.js';
+import { speciesIdForIndex } from './crew-physiology.js';
 import { initializeCrew } from './crew.js';
 import { initializeCrewLife } from './crew-life.js';
 import { initializeMedicine } from './medicine.js';
@@ -39,13 +41,14 @@ const MESSAGES = {
 const reject = code => ({ ok: false, code, message: MESSAGES[code] });
 const offerNumber = id => typeof id === 'string' && /^recruit-[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id.slice(8))) ? Number(id.slice(8)) : null;
 const target = p => p ? tileEntityId('surface', p.x, p.y, p.z) : null;
+const physiologyIdentity = person => ({ speciesId: person.speciesId, needsProfile: person.needsProfile });
 
 // A private hash derives identities without advancing the simulation's RNG.
 function candidate(s, id) {
   let hash = 2166136261;
   for (const character of `${s.seed}:${id}`) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0;
   const profileIndex = hash % 7;
-  return { name: `${FIRST_NAMES[(hash >>> 4) % FIRST_NAMES.length]} ${LAST_NAMES[(hash >>> 12) % LAST_NAMES.length]}`, role: ROLES[profileIndex], profileIndex, color: COLORS[profileIndex] };
+  return { name: `${FIRST_NAMES[(hash >>> 4) % FIRST_NAMES.length]} ${LAST_NAMES[(hash >>> 12) % LAST_NAMES.length]}`, role: ROLES[profileIndex], profileIndex, color: COLORS[profileIndex], speciesId: speciesIdForIndex(hash >>> 18), needsProfile: 'native' };
 }
 function padBlock(site, landing) {
   const pad = landing && tileAt(site, landing);
@@ -79,12 +82,12 @@ export function contactRecruits(s) {
   if (blocked) return reject(blocked);
   const population = s.population ?? { nextOffer: 1, cooldownUntil: 0, offer: null, arrivals: [], last: null };
   const id = `recruit-${population.nextOffer}`;
-  population.offer = { id, phase: 'offered', created: s.tick, expires: s.tick + RECRUITMENT.offerWindow, accepted: null, arrives: null, deadline: null, landing: null, blocked: null };
+  const person = candidate(s, id);
+  population.offer = { id, phase: 'offered', created: s.tick, expires: s.tick + RECRUITMENT.offerWindow, accepted: null, arrives: null, deadline: null, landing: null, blocked: null, ...physiologyIdentity(person) };
   population.nextOffer++;
   s.population = population;
-  const person = candidate(s, id);
   log(s, `${person.name}, a ${person.role.toLowerCase()}, is seeking a new colony. Review the recruitment contact.`, 'discovery');
-  emitEvent(s, 'population.offer.opened', { offer: id, site: 'surface', target: target(pad.landing), landing: { ...pad.landing }, candidate: person, expires: population.offer.expires });
+  emitEvent(s, 'population.offer.opened', { offer: id, site: 'surface', target: target(pad.landing), landing: { ...pad.landing }, candidate: person, ...physiologyIdentity(person), expires: population.offer.expires });
   return { ok: true, message: 'Recruitment contact opened.' };
 }
 
@@ -95,7 +98,7 @@ export function respondToRecruit(s, offerId, accept) {
   if (!accept) {
     resolve(s, 'declined');
     log(s, 'Recruitment offer declined. Another contact will be available after the cooldown.');
-    emitEvent(s, 'population.offer.declined', { offer: offer.id, site: 'surface', cooldownUntil: s.population.cooldownUntil });
+    emitEvent(s, 'population.offer.declined', { offer: offer.id, site: 'surface', ...physiologyIdentity(offer), cooldownUntil: s.population.cooldownUntil });
     return { ok: true, message: 'Recruitment offer declined.' };
   }
   if (s.crew.length >= MAX_CREW) return reject('roster_full');
@@ -106,7 +109,7 @@ export function respondToRecruit(s, offerId, accept) {
   offer.deadline = offer.arrives + RECRUITMENT.holdingTicks;
   offer.landing = pad.landing;
   log(s, `${candidate(s, offer.id).name} is inbound on an independent ferry. Keep the ground pad clear.`);
-  emitEvent(s, 'population.arrival.accepted', { offer: offer.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, accepted: offer.accepted, arrives: offer.arrives, deadline: offer.deadline });
+  emitEvent(s, 'population.arrival.accepted', { offer: offer.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, ...physiologyIdentity(offer), accepted: offer.accepted, arrives: offer.arrives, deadline: offer.deadline });
   return { ok: true, message: 'Recruit accepted; ferry inbound.' };
 }
 
@@ -114,9 +117,10 @@ function arrivingPerson(s, offer) {
   const profile = candidate(s, offer.id), index = s.crew.length;
   const person = { id: `crew-${index}`, name: profile.name, role: profile.role, color: profile.color, site: 'surface', ...offer.landing, health: 100, hunger: 28, energy: 60, oxygen: 80, job: null, activity: 'Arrived at the colony', skill: 1 + (profile.profileIndex % 3) * .25 };
   initializeCrew(person, profile.profileIndex);
+  Object.assign(person, physiologyIdentity(offer));
   // Initializers own/reset broad fields. Never pass the live colony to them.
   const shell = { crew: [person], sites: {}, jobs: [] };
-  initializeCrewLife(shell); initializeMedicine(shell); initializeNursing(shell);
+  initializeCrewLife(shell); initializeMedicine(shell); initializeNursing(shell); initializeHydration(shell);
   initializeThermal(shell); initializeFood(shell); initializeSanitation(shell);
   initializeHygiene(shell); initializeHousing(shell); initializeComfort(shell); initializePossessions(shell);
   person.housing.preference = ['art', 'quiet', 'company'][profile.profileIndex % 3];
@@ -130,7 +134,7 @@ export function updatePopulation(s) {
     if (s.tick < offer.expires) return;
     resolve(s, 'expired');
     log(s, 'The recruitment contact expired. The candidate continued their journey.');
-    emitEvent(s, 'population.offer.expired', { offer: offer.id, site: 'surface', expires: offer.expires, cooldownUntil: population.cooldownUntil });
+    emitEvent(s, 'population.offer.expired', { offer: offer.id, site: 'surface', ...physiologyIdentity(offer), expires: offer.expires, cooldownUntil: population.cooldownUntil });
     return;
   }
   if (s.tick < offer.arrives) return;
@@ -138,12 +142,12 @@ export function updatePopulation(s) {
   if (blocked !== offer.blocked) {
     offer.blocked = blocked;
     log(s, blocked ? 'Recruit ferry is holding: the planned landing pad is unavailable.' : 'The recruitment landing pad is available again.', blocked ? 'danger' : 'good');
-    emitEvent(s, 'population.arrival.blocked', { offer: offer.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, reason: blocked, deadline: offer.deadline });
+    emitEvent(s, 'population.arrival.blocked', { offer: offer.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, ...physiologyIdentity(offer), reason: blocked, deadline: offer.deadline });
   }
   if (s.tick > offer.deadline || blocked && s.tick >= offer.deadline) {
     resolve(s, 'diverted');
     log(s, 'The recruit ferry diverted after its landing window closed. No crew or cargo arrived.', 'danger');
-    emitEvent(s, 'population.arrival.diverted', { offer: offer.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, reason: blocked || 'holding_expired', deadline: offer.deadline, cooldownUntil: population.cooldownUntil });
+    emitEvent(s, 'population.arrival.diverted', { offer: offer.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, ...physiologyIdentity(offer), reason: blocked || 'holding_expired', deadline: offer.deadline, cooldownUntil: population.cooldownUntil });
     return;
   }
   if (blocked) return;
@@ -156,7 +160,7 @@ export function updatePopulation(s) {
   population.arrivals.push({ offer: offer.id, crew: person.id, tick: s.tick, site: 'surface', ...offer.landing });
   resolve(s, 'arrived', person.id);
   log(s, `${person.name} arrived at the ground pad and joined the crew.`, 'good');
-  emitEvent(s, 'crew.arrived', { offer: offer.id, actor: person.id, entity: person.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, profileIndex: candidate(s, offer.id).profileIndex, cooldownUntil: population.cooldownUntil });
+  emitEvent(s, 'crew.arrived', { offer: offer.id, actor: person.id, entity: person.id, site: 'surface', target: target(offer.landing), landing: { ...offer.landing }, ...physiologyIdentity(person), profileIndex: candidate(s, offer.id).profileIndex, cooldownUntil: population.cooldownUntil });
 }
 
 function homeReadiness(s) {
@@ -179,7 +183,7 @@ export function populationStatus(s) {
   const population = s.population, active = population?.offer, pad = homePad(s);
   const phase = active?.phase || (s.crew.length >= MAX_CREW ? 'full' : s.tick < (population?.cooldownUntil || 0) ? 'cooldown' : 'idle');
   const blocked = active?.phase === 'inbound' ? padBlock(s.sites.surface, active.landing) : active?.phase === 'offered' ? s.crew.length >= MAX_CREW ? 'roster_full' : pad.blocked : contactBlock(s, pad);
-  const offer = active ? { ...active, ...candidate(s, active.id), landing: active.landing ? { ...active.landing } : null } : null;
+  const offer = active ? { ...candidate(s, active.id), ...active, landing: active.landing ? { ...active.landing } : null } : null;
   return { count: s.crew.length, living: s.crew.filter(c => c.health > 0).length, limit: MAX_CREW, phase,
     canContact: contactBlock(s, pad) === null, canAccept: !!(active?.phase === 'offered' && s.tick < active.expires && blocked === null),
     blocked, offer, last: population?.last ? { ...population.last } : null, cooldownUntil: population?.cooldownUntil || 0,
@@ -220,7 +224,7 @@ export function validatePopulation(s) {
   }
   const offer = p.offer;
   if (offer === null) return;
-  if (!exact(offer, ['id', 'phase', 'created', 'expires', 'accepted', 'arrives', 'deadline', 'landing', 'blocked']) || offerNumber(offer.id) !== p.nextOffer - 1 || !['offered', 'inbound'].includes(offer.phase) || !past(offer.created) || !integer(offer.expires) || offer.expires !== offer.created + RECRUITMENT.offerWindow || offer.created < p.cooldownUntil || s.crew.length >= MAX_CREW || priorNumber >= offerNumber(offer.id)) fail('active offer');
+  if (!exact(offer, ['id', 'phase', 'created', 'expires', 'accepted', 'arrives', 'deadline', 'landing', 'blocked', 'speciesId', 'needsProfile']) || offerNumber(offer.id) !== p.nextOffer - 1 || !['offered', 'inbound'].includes(offer.phase) || !past(offer.created) || !integer(offer.expires) || offer.expires !== offer.created + RECRUITMENT.offerWindow || offer.created < p.cooldownUntil || s.crew.length >= MAX_CREW || priorNumber >= offerNumber(offer.id)) fail('active offer');
   if (offer.phase === 'offered') {
     if (s.tick >= offer.expires || ['accepted', 'arrives', 'deadline', 'landing', 'blocked'].some(key => offer[key] !== null)) fail('unaccepted offer');
   } else if (!past(offer.accepted) || offer.accepted < offer.created || offer.accepted >= offer.expires || !integer(offer.arrives) || offer.arrives !== offer.accepted + RECRUITMENT.travelTicks || !integer(offer.deadline) || offer.deadline !== offer.arrives + RECRUITMENT.holdingTicks || s.tick >= offer.deadline || !validCellPosition(s.sites.surface, offer.landing) || offer.landing.z !== 0 || offer.blocked !== null && !PAD_BLOCKS.includes(offer.blocked) || s.tick < offer.arrives && offer.blocked !== null || s.tick >= offer.arrives && offer.blocked === null) fail('inbound flight');

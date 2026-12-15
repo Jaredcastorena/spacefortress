@@ -1,3 +1,4 @@
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -42,10 +43,10 @@ test('genuine schema92 linked refinery migrates only its version and preserves e
   const old = JSON.parse(raw92), s = deserialize(raw92);
   assert.equal(old.version, 92); assert.equal(old.tick, 0);
   assert.deepEqual(owner(old).machine.supplyLinks, { inputs: [{ ...pos(8, 10), kind: 'stock' }], outputs: [pos(8, 10)] });
-  old.version = VERSION; same(old, s); roundTrip(s);
+  old.version = VERSION; same(old, projectPreHydration(s)); roundTrip(s);
   assert.ok(Object.values(s.sites).every(site => site.tiles.every(t => !t.machine || !Object.hasOwn(t.machine, 'productionConditions'))));
   step(s, provenance.continuation.ticks);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 92;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 92;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 

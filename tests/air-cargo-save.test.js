@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -31,7 +32,7 @@ test('genuine schema84 migration preserves every prior value and defaults suit a
   for (const c of s.crew) assert.equal(suitGasStatus(c).heat, parcelHeat(c.oxygen * SUIT_PER_POINT, GAS_REFERENCE_KELVIN));
   old.version = VERSION;
   for (const site of Object.values(old.sites)) Object.assign(site.thermal, { packagingIn: 0, packagingOut: 0 });
-  assertExact(s, old);
+  assertExact(projectPreHydration(s), old);
   assertExact(deserialize(serialize(s)), s);
 });
 

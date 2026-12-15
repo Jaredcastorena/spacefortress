@@ -1,0 +1,259 @@
+{
+  "schema": 120,
+  "sourceFingerprint": "fda58202a9b6ff949b94e6d0f21daece257a8447c2f23c220ffaddb72e0bef7b",
+  "sourceFileCount": 218,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified checkpoint124 local source snapshot; original native schema120 code.",
+  "createdUTC": "2026-12-06T18:49:50.739Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema120 createGame only. No state edits, resource grants, or commands. Two native continuation ticks cross a frontier sunset and provide the old-code oracle.",
+  "commands": [],
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "sites": {
+      "surface": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 0,
+          "daylight": true,
+          "ticksUntilChange": 220,
+          "nextTransition": "sunset"
+        },
+        "ambient": 8
+      },
+      "wreck": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 0,
+          "daylight": true,
+          "ticksUntilChange": 220,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      },
+      "comet": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 0,
+          "daylight": true,
+          "ticksUntilChange": 220,
+          "nextTransition": "sunset"
+        },
+        "ambient": -100
+      },
+      "solar": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 0,
+          "daylight": true,
+          "ticksUntilChange": 220,
+          "nextTransition": "sunset"
+        },
+        "ambient": 90
+      },
+      "outcrop-pd": {
+        "daylight": {
+          "planetId": "planet-a-pd",
+          "mode": "planetary",
+          "period": 360,
+          "daylightTicks": 270,
+          "offset": 269,
+          "phase": 269,
+          "daylight": true,
+          "ticksUntilChange": 1,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      },
+      "derelict-pd": {
+        "daylight": {
+          "planetId": "planet-a-pd",
+          "mode": "planetary",
+          "period": 360,
+          "daylightTicks": 270,
+          "offset": 269,
+          "phase": 269,
+          "daylight": true,
+          "ticksUntilChange": 1,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      },
+      "outcrop-pd-b": {
+        "daylight": {
+          "planetId": "planet-b-pd",
+          "mode": "planetary",
+          "period": 480,
+          "daylightTicks": 360,
+          "offset": 241,
+          "phase": 241,
+          "daylight": true,
+          "ticksUntilChange": 119,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      },
+      "derelict-pd-b": {
+        "daylight": {
+          "planetId": "planet-b-pd",
+          "mode": "planetary",
+          "period": 480,
+          "daylightTicks": 360,
+          "offset": 241,
+          "phase": 241,
+          "daylight": true,
+          "ticksUntilChange": 119,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      }
+    }
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "sites": {
+      "surface": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 2,
+          "daylight": true,
+          "ticksUntilChange": 218,
+          "nextTransition": "sunset"
+        },
+        "ambient": 8
+      },
+      "wreck": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 2,
+          "daylight": true,
+          "ticksUntilChange": 218,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      },
+      "comet": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 2,
+          "daylight": true,
+          "ticksUntilChange": 218,
+          "nextTransition": "sunset"
+        },
+        "ambient": -100
+      },
+      "solar": {
+        "daylight": {
+          "planetId": "home-pd",
+          "mode": "planetary",
+          "period": 300,
+          "daylightTicks": 220,
+          "offset": 0,
+          "phase": 2,
+          "daylight": true,
+          "ticksUntilChange": 218,
+          "nextTransition": "sunset"
+        },
+        "ambient": 90
+      },
+      "outcrop-pd": {
+        "daylight": {
+          "planetId": "planet-a-pd",
+          "mode": "planetary",
+          "period": 360,
+          "daylightTicks": 270,
+          "offset": 269,
+          "phase": 271,
+          "daylight": false,
+          "ticksUntilChange": 89,
+          "nextTransition": "sunrise"
+        },
+        "ambient": -60
+      },
+      "derelict-pd": {
+        "daylight": {
+          "planetId": "planet-a-pd",
+          "mode": "planetary",
+          "period": 360,
+          "daylightTicks": 270,
+          "offset": 269,
+          "phase": 271,
+          "daylight": false,
+          "ticksUntilChange": 89,
+          "nextTransition": "sunrise"
+        },
+        "ambient": -60
+      },
+      "outcrop-pd-b": {
+        "daylight": {
+          "planetId": "planet-b-pd",
+          "mode": "planetary",
+          "period": 480,
+          "daylightTicks": 360,
+          "offset": 241,
+          "phase": 243,
+          "daylight": true,
+          "ticksUntilChange": 117,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      },
+      "derelict-pd-b": {
+        "daylight": {
+          "planetId": "planet-b-pd",
+          "mode": "planetary",
+          "period": 480,
+          "daylightTicks": 360,
+          "offset": 241,
+          "phase": 243,
+          "daylight": true,
+          "ticksUntilChange": 117,
+          "nextTransition": "sunset"
+        },
+        "ambient": -60
+      }
+    },
+    "jsonSHA256": "6664557dfe7a59889e8baf4a0c21930b7c2e53356f68bcbb293170c65ecffc3b"
+  },
+  "jsonSHA256": "fad486f1f522399c9a6176d7587ee3b2f0db10b6cc1e396d02586728c5248798",
+  "gzipSHA256": "58179b379b6aaa40f7ff17415a8ff790efafefab9fa747e096a10f2fd2519210",
+  "jsonBytes": 2454927,
+  "gzipBytes": 58212,
+  "limitation": "Initial-state two-tick compatibility oracle with a frontier sunset, not settlement or endurance acceptance."
+}

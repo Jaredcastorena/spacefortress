@@ -34,8 +34,10 @@ test('player and agent housing actions use identical rules and label sources and
   const a=createGame(),b=createGame();startRecording(a);startRecording(b);
   const result=controlBindings(()=>a).setBunkOwner(a,'surface',12,7,'crew-0');assert.equal(result.ok,true);
   assert.equal(executeAction(b,'housing.assign',{site:'surface',x:12,y:7,crew:'crew-0'}).ok,true);assert.deepEqual(a,b);
-  const log=records(a);assert.equal(log[1].action.source,'player');assert.equal(log[1].action.id,'housing.assign');assert.equal(log[2].command,log[1].sequence);
-  assert.ok(log[2].changes.some(c=>c.entity==='crew-0'&&c.system==='housing'));assert.equal(log[2].result.ok,true);
+  const log=records(a), request=log.find(r=>r.kind==='action.requested'), resultRow=log.find(r=>r.kind==='action.result');
+  assert.equal(request.action.source,'player');assert.equal(request.action.id,'housing.assign');assert.equal(resultRow.command,request.sequence);
+  assert.ok(log.filter(r=>r.command===request.sequence).flatMap(r=>r.changes||[]).some(c=>c.entity==='crew-0'&&c.system==='housing'));assert.equal(resultRow.result.ok,true);
+  const event=log.find(r=>r.event?.id==='housing.assignment.changed');assert.equal(event.command,request.sequence);assert.equal(event.event.entity,'crew-0');
 });
 
 test('invalid actions are recorded as failures and leave simulation state unchanged',()=>{

@@ -1,5 +1,7 @@
 # Ground beds and finite watering
 
+Local checkpoint105 recognizes daylight on canonical natural planetary outcrops, allowing sunberries to grow when their existing light, temperature and water requirements are met. See [remote-base essentials](remote-base-essentials.md).
+
 Status: implemented and verified within the scopes below in the local hex build. It is included in v0.1.3; current local acceptance and hosted release evidence are tracked in [release readiness](release-readiness.md).
 
 ## Planting
@@ -17,7 +19,7 @@ Choose **Water · 0.5 water** in the bed inspector. A worker delivers that amoun
 | Fungal caps | Ground, −40 to 20 °C | 1 | Two raw fungal-cap portions; 10 work |
 | Sunberries | Ground, daylight, 0 to 30 °C | 1.5 | Two raw sunberry portions; 12 work |
 
-During suitable conditions, cultivated beds gain up to three biomass at each 30-tick growth update. They consume water in proportion to actual growth. Dryness, cold and darkness pause growth without discarding progress. This increment has no evaporation or automatic watering.
+During suitable conditions, cultivated beds gain up to three biomass at each 30-tick growth update. They consume water in proportion to actual growth. Dryness, cold and darkness pause growth without discarding progress. There is no bed evaporation. Optional [automatic tending](cultivation-orders.md) can schedule finite watering and harvesting through the same native jobs; unconfigured beds remain manual.
 
 Ground beds away from map edges can also absorb some real floor water during drainage; they do not require an indoor enclosure. The water moves into the bed and cannot simultaneously be lost or pumped elsewhere. Pumps recover water remaining on the floor.
 

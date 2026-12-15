@@ -12,6 +12,8 @@ import { immobile } from './mobility.js';
 import { roomAt, breathable } from './atmosphere.js';
 import { remember, updateMorale } from './crew.js';
 import { isResident } from './outposts.js';
+import { crewOffShift } from './crew-shifts.js';
+import { emitEvent } from './telemetry.js';
 export const PASTIMES = { quiet: 'Quiet reflection', games: 'Pattern games', stories: 'Trading stories' };
 export const LIFE_POLICIES = { balanced: 'Balanced', work: 'Focus on work', rest: 'Off duty' };
 const clamp = (n, low = 0, high = 100) => Math.max(low, Math.min(high, n));
@@ -26,26 +28,47 @@ export function setLifePolicy(s, id, policy) {
   const c = s.crew.find(c => c.id === id);
   if (!c || c.health <= 0 || !(c.site === 'surface' || !!s.sites[c.site] && isResident(s, c.id, c.site)) || !Object.hasOwn(LIFE_POLICIES, policy)) return { ok: false, message: 'Select a living surface crew member or local resident and a valid work routine.' };
   c.life.policy = policy;
-  if (policy === 'work' && c.intent?.type === 'leisure') { cancelCrewTraversal(s,c); c.intent = null; }
+  if (policy === 'work' && c.intent?.type === 'leisure') {
+    if (c.intent.shiftRest) emitEvent(s, 'crew.shift.rest_finished', { entity: c.id, actor: c.id, site: `site:${c.site}`, reason: 'routine_changed' });
+    cancelCrewTraversal(s,c); c.intent = null;
+  }
   if (policy === 'rest' && !c.carry) { cancelCrewTraversal(s,c); const j = s.jobs.find(j => j.id === c.job); if (j) { releaseTransport(s,j,'routine_changed'); j.worker = null; } c.job = null; if (c.intent?.type === 'haul') c.intent = null; }
   return { ok: true };
 }
-export function prepareDowntime(s, release) {
-  for (const c of s.crew) {
-    const site = s.sites[c.site], local = c.site === 'surface' || !!s.sites[c.site] && isResident(s, c.id, c.site);
-    const returning = s.mission?.phase === 'boarding' && s.mission.returnCrew?.includes(c.id);
-    if (!local || !site || returning || c.airlockTraversal || c.health <= 0 || c.medical?.bed || immobile(c) || c.rescue || c.carry || c.intent || (s.departure?.stage === 'boarding' && s.departure.crew.includes(c.id) && c.life.policy !== 'rest')) continue;
-    const life = c.life, j = s.jobs.find(j => j.id === c.job);
-    const voluntaryBreaks = s.crew.filter(other => other.site === c.site && other.intent?.type === 'leisure' && other.life.policy === 'balanced').length;
-    if (life.policy === 'balanced' && (voluntaryBreaks >= 2 || life.nextBreak > s.tick || !site.rooms.some(breathable))) continue;
-    const needs = life.leisure < 25 || life.company < 25 || life.stress >= 80;
-    if (life.policy === 'work' || (life.policy !== 'rest' && !needs) || (life.policy !== 'rest' && j?.priority === 5 && life.stress < 95)) continue;
-    release(s, c); c.intent = { type: 'leisure', target: null, started: s.tick, rested: 0 };
+export function prepareCrewDowntime(s, c, release) {
+  const site = s.sites[c.site], local = c.site === 'surface' || !!s.sites[c.site] && isResident(s, c.id, c.site);
+  const returning = s.mission?.phase === 'boarding' && s.mission.returnCrew?.includes(c.id);
+  const boarding = returning || s.departure?.stage === 'boarding' && s.departure.crew.includes(c.id);
+  const offShift = crewOffShift(s, c), event = { entity: c.id, actor: c.id, site: `site:${c.site}` };
+  if (c.intent?.shiftRest && !c.airlockTraversal && !c.rescue && c.life.policy !== 'rest' && (!offShift || boarding || !site)) {
+    cancelCrewTraversal(s,c); c.intent = null;
+    emitEvent(s, 'crew.shift.rest_finished', { ...event, reason: boarding ? 'boarding' : !site ? 'site_changed' : 'on_duty' });
   }
+  if ((!local && !offShift) || !site || returning || c.airlockTraversal || c.health <= 0 || c.medical?.bed || immobile(c) || c.rescue || c.carry || (boarding && c.life.policy !== 'rest')) return;
+  if (offShift && ['haul', 'equipTool', 'salvage'].includes(c.intent?.type)) {
+    const job = c.job; release(s,c,'shift_ended'); c.intent = null;
+    emitEvent(s, 'crew.shift.work_released', { ...event, job, reason: 'uncollected_pickup' });
+  }
+  if (c.intent) return;
+  const life = c.life, policy = offShift ? 'rest' : life.policy, j = s.jobs.find(j => j.id === c.job);
+  const voluntaryBreaks = s.crew.filter(other => other.site === c.site && other.intent?.type === 'leisure' && !other.intent.shiftRest && other.life.policy === 'balanced').length;
+  if (policy === 'balanced' && (voluntaryBreaks >= 2 || life.nextBreak > s.tick || !site.rooms.some(breathable))) return;
+  const needs = life.leisure < 25 || life.company < 25 || life.stress >= 80;
+  if (policy === 'work' || (policy !== 'rest' && !needs) || (policy !== 'rest' && j?.priority === 5 && life.stress < 95)) return;
+  release(s, c); c.intent = { type: 'leisure', target: null, started: s.tick, rested: 0 };
+  if (offShift && life.policy !== 'rest') {
+    c.intent.shiftRest = true;
+    if (j) emitEvent(s, 'crew.shift.work_released', { ...event, job: j.id, reason: 'shift_ended' });
+    emitEvent(s, 'crew.shift.rest_started', { ...event, shift: c.workShift });
+  }
+}
+export function prepareDowntime(s, release) {
+  for (const c of s.crew) prepareCrewDowntime(s, c, release);
 }
 const commonsNear = (site, t) => site.tiles.some(other => other.building === 'commons' && other.hp > 0 && distance(t, other) <= 1 && roomAt(site,t.x,t.y,t.z) === roomAt(site,other.x,other.y,other.z));
 export function leisure(s, c, site, pathTo) {
   const intent = c.intent; if (intent?.type !== 'leisure') return false;
+  const resting = c.life.policy === 'rest' || crewOffShift(s, c);
   if(collectPossession(s,c,site,pathTo))return true;
   const safe = t => t && livingAllowed(site, t.x, t.y, t.z) && !['wall', 'door'].includes(t.building) && breathable(roomAt(site,t.x,t.y,t.z)) && thermalSafe(roomAt(site,t.x,t.y,t.z));
   const claimed = new Set(s.crew.filter(other => other.id !== c.id && other.site === c.site && other.intent?.type === 'leisure' && other.intent.target).map(other => cellKey(other.intent.target)));
@@ -57,7 +80,7 @@ export function leisure(s, c, site, pathTo) {
     const appeal = t => 2*Number(commonsNear(site,t)) + (comfort.get(roomAt(site,t.x,t.y,t.z)) || 0);
     candidates.sort((a, b) => appeal(b.t) - appeal(a.t) || a.route.length - b.route.length || a.t.y - b.t.y || a.t.x - b.t.x);
     target = candidates[0]?.t;
-    if (!target) { c.activity = 'No reachable safe place for downtime'; if (c.life.policy !== 'rest') { c.intent = null; return false; } return true; }
+    if (!target) { c.activity = 'No reachable safe place for downtime'; if (!resting) { c.intent = null; return false; } return true; }
     intent.target = positionOf(target);
   }
   const route = crewPathTo(s, site, c, [intent.target]);
@@ -67,7 +90,7 @@ export function leisure(s, c, site, pathTo) {
   c.life.leisure = clamp(c.life.leisure + (furnished ? .7 : c.life.pastime === 'quiet' ? .45 : .2));
   c.life.stress = clamp(c.life.stress - (furnished ? .4 : .2)); intent.rested++;
   c.activity = `${PASTIMES[c.life.pastime]}${furnished ? ' at the common table' : ' during a quiet break'}`;
-  if (c.life.policy !== 'rest' && intent.rested >= 30 && c.life.leisure >= 75 && c.life.stress <= 30) {
+  if (!resting && intent.rested >= 30 && c.life.leisure >= 75 && c.life.stress <= 30) {
     c.intent = null; c.life.nextBreak = s.tick + 120; remember(s, c, 'downtime', 'Had time for something I enjoy.', furnished ? 7 : 3);
   }
   return true;

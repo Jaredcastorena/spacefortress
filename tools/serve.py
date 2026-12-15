@@ -47,7 +47,8 @@ class Handler(SimpleHTTPRequestHandler):
             'index.html', 'style.css', 'elements.html', 'elements.css',
         }
         source_asset = len(parts) > 1 and parts[0] == 'src' and parts[-1].endswith('.js')
-        if not (root_asset or source_asset):
+        interface_style = path in {'/src/build-catalog.css', '/src/inspector-nav.css'}
+        if not (root_asset or source_asset or interface_style):
             return None
         candidate = ROOT
         try:

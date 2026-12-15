@@ -1,0 +1,99 @@
+{
+  "schema": 127,
+  "sourceFingerprint": "79b39e79d5d5b0e81c4a05a1cc33d6b9c6886342343b9ba6388396c62db177fb",
+  "sourceFileCount": 234,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified final checkpoint131 source; original native schema127 code.",
+  "createdUTC": "2026-12-06T22:42:50.110Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema127 createGame plus one shared extraction.configure construction priority3 action at the first ore-yielding surface cell sorted by deck, row and column. No physical state edits or resource grants. Exactly two native ticks provide the old-code continuation oracle.",
+  "target": {
+    "site": "surface",
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "commands": [
+    {
+      "id": "extraction.configure",
+      "args": {
+        "site": "surface",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "mode": "construction",
+        "priority": 3
+      }
+    }
+  ],
+  "actionTraceSHA256": "0be8d840f71e0ba6e8f69b6d0220590cf81fb74adffa2ba1f2313dbe5682125d",
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "extractionOrders": {
+      "schema": 1,
+      "orders": [
+        {
+          "id": "extraction-order-1",
+          "site": "surface",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "enabled": true,
+          "mode": "construction",
+          "requested": 1,
+          "remaining": 1,
+          "completed": 0,
+          "source": "terrain",
+          "kind": "rock",
+          "priority": 3,
+          "jobId": null,
+          "stopReason": null
+        }
+      ]
+    },
+    "mineJobs": []
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "extractionOrders": {
+      "schema": 1,
+      "orders": [
+        {
+          "id": "extraction-order-1",
+          "site": "surface",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "enabled": true,
+          "mode": "construction",
+          "requested": 1,
+          "remaining": 1,
+          "completed": 0,
+          "source": "terrain",
+          "kind": "rock",
+          "priority": 3,
+          "jobId": null,
+          "stopReason": null
+        }
+      ]
+    },
+    "mineJobs": [],
+    "jsonSHA256": "0e585fde70f252ae5093a379e9754ea714ff01c88d88d01539a23cd94e66a854"
+  },
+  "jsonSHA256": "70ca9ffea4d9e91d8ca51ab36ea016c1ff91a0f3df624e0e7207db233c565916",
+  "gzipSHA256": "0564bd5f5c9d425b88d2c672c6101ec9e3c45be63ae6c714b53f8f21dcd7d809",
+  "jsonBytes": 2454746,
+  "gzipBytes": 58306,
+  "limitation": "Initial-state two-tick compatibility oracle retaining a construction extraction order; not stock-driven extraction, mining completion or endurance acceptance."
+}

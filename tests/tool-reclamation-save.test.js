@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -44,10 +45,10 @@ test('genuine schema98 paid tool and hold endpoint migrates version-only and con
   assert.equal(depot(old).stock._items[0].id, 'item-1');
   assert.deepEqual(at(old.sites.surface, 12, 9).storage.withdrawalHolds, ['tools']);
   assert.ok(VERSION >= 99); old.version = VERSION;
-  assert.equal(hash(serialize(old)), hash(serialize(s))); roundTrip(s);
+  assert.equal(hash(serialize(old)), hash(serialize(projectPreHydration(s)))); roundTrip(s);
   assert.equal(provenance.continuation.ticks, 2); step(s, 2);
   assert.equal(s.tick, provenance.continuation.tick);
-  const continued = JSON.parse(serialize(s)); continued.version = 98;
+  const continued = projectPreHydration(JSON.parse(serialize(s))); continued.version = 98;
   assert.equal(hash(JSON.stringify(continued)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 

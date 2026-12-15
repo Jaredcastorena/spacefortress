@@ -1,0 +1,28 @@
+{
+  "version": 105,
+  "seed": 1063,
+  "tick": 0,
+  "sourceFingerprint": "778cb0b07306fd777c98da4c36c3d905752189ab6baa390a329b3063c8231c12",
+  "sourceFileCount": 196,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint105 runtime; fresh original-stock colony with one pending native ice mining job at surface 17,14,0. No inventory grants, crew relocation, extraction order metadata or version relabeling. Two-tick original continuation is the oracle.",
+  "commands": [
+    {
+      "id": "job.order",
+      "args": {
+        "site": "surface",
+        "x": 17,
+        "y": 14,
+        "z": 0,
+        "kind": "mine"
+      }
+    }
+  ],
+  "jsonSHA256": "aec3890a89707d4483ed2d211c575dbd7050acddb42a91d6422583973299105c",
+  "gzipSHA256": "0ea5f34268bed0c5849075863e0276679e32b9d5bca9aa3a8473788b4fba9214",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "3cec3a8da7beba80cce0fe8daca592bfd8f31c7864dbdb3d7c98eab9bf0ac97c"
+  }
+}

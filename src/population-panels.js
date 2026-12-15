@@ -1,4 +1,5 @@
 import { populationStatus } from './population.js';
+import { crewPhysiologyDetails } from './crew-panels.js';
 
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const amount = value => Number(value.toFixed(1));
@@ -22,7 +23,7 @@ export function recruitmentDetails(s, siteId = 'surface') {
   }
   return `<details data-panel-key="recruitment" data-recruitment><summary data-recruitment-focus="summary">Recruitment · ${label}</summary>
     <p>${status.living} living · ${status.count} / ${status.limit} roster records</p>
-    ${offer ? `<h3>${esc(offer.name)}</h3><p>${esc(offer.role)}</p>` : '<p>Invite one traveler to join the colony at the home shuttle pad.</p>'}
+    ${offer ? `<h3>${esc(offer.name)}</h3><p>${esc(offer.role)}</p>${crewPhysiologyDetails(offer)}` : '<p>Invite one traveler to join the colony at the home shuttle pad.</p>'}
     ${status.landing ? `<p>Landing pad · ${status.landing.x} / ${status.landing.y} / ${status.landing.z}</p>` : ''}
     ${status.blocked ? `<p data-recruitment-blocked>${esc(blockReasons[status.blocked] || status.blocked)}</p>` : ''}
     ${action}

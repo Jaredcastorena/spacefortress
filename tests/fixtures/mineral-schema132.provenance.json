@@ -1,0 +1,54 @@
+{
+  "schema": 132,
+  "sourceFingerprint": "f239a7a081f071c65d556553288936883c19c91e332e264a6e6b45d440383940",
+  "sourceFileCount": 241,
+  "sourceFingerprintFormat": "SHA-256 of sorted src/*.js records, each relative path, LF, bytes.",
+  "sourceOrigin": "Unmodified checkpoint 137 web build. Both actions through executeAction as agent at tick zero. Continuation from that same build.",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 3
+  },
+  "tick": 0,
+  "actions": [
+    [
+      "construction.plan",
+      {
+        "site": "surface",
+        "x": 12,
+        "y": 10,
+        "z": 0,
+        "building": "wall",
+        "material": "composite"
+      }
+    ],
+    [
+      "depot.item_filter",
+      {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "resource": "tools",
+        "filter": {
+          "kinds": null,
+          "materials": [
+            "alloy",
+            "composite"
+          ],
+          "minQuality": 1,
+          "maxQuality": 4,
+          "minCondition": 0,
+          "maxCondition": 100
+        }
+      }
+    ]
+  ],
+  "actionsSHA256": "ab6697e6c3169b6e6090832b58b5aaf9799b7b5c94a087ab8c5cdbcfbb014007",
+  "jsonSHA256": "3c4d76ac5b3eed935af00b8254b2e2393d224851212e0340a8fa3a8b2304a79e",
+  "gzipSHA256": "7f648eff49b5c3a7528394b13ae44baf08d75edf4c385741ddfb1c09846130ae",
+  "continuation": {
+    "ticks": 1,
+    "tick": 1,
+    "jsonSHA256": "49c99fd34f40b83eea2b9810c6682601d808c25cb9cfe38844b449c0ff39490e"
+  }
+}

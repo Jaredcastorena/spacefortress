@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import { VERSION as CURRENT_SAVE_VERSION } from '../src/data.js';
 import { projectPreDecks } from './helpers/legacy-projection.js';
 import test from 'node:test';
@@ -10,7 +11,27 @@ import { executeAction, actionCatalog, createAgentInterface } from '../src/contr
 import { observe, startRecording, exportRecording, systemFor } from '../src/telemetry.js';
 const checked=s=>{syncResources(s);assert.equal(serialize(deserialize(serialize(s))),serialize(s));};
 const events=s=>exportRecording(s).trim().split('\n').map(JSON.parse).filter(r=>r.kind==='event').map(r=>r.event);
-const until=(s,p,limit)=>{for(let i=0;i<limit&&!p();i++){step(s);checked(s);}assert.ok(p(),`Bounded fixture did not finish by tick ${s.tick}`);};
+const until=(s,p,limit,afterStep=()=>{})=>{for(let i=0;i<limit&&!p();i++){step(s);checked(s);afterStep();}assert.ok(p(),`Bounded fixture did not finish by tick ${s.tick}`);};
+// Keep the default recording limits on large worlds. Capture every tick,
+// including the action and the end of the last partial window.
+function floraRecording(s) {
+  let from=s.tick;
+  const log=[];
+  assert.equal(startRecording(s).active,true);
+  const flush=()=>{
+    const rows=exportRecording(s).trim().split('\n').map(JSON.parse),footer=rows.at(-1);
+    assert.equal(rows[0].initialState.tick,from);
+    assert.ok(footer.active,footer.reason);
+    assert.equal(footer.throughTick,s.tick);
+    assert.equal(rows.filter(r=>r.kind==='simulation.tick').length,s.tick-from);
+    log.push(...rows.filter(r=>r.kind==='event').map(r=>r.event));
+    from=s.tick;
+  };
+  return {
+    checkpoint(){if(s.tick-from===4){flush();assert.equal(startRecording(s).active,true);}},
+    finish(){if(s.tick!==from)flush();return log;},
+  };
+}
 // Explicit test fixture: one existing skilled worker beside a mature patch,
 // other labors paused, and scrubber air physically transferred from the depot.
 function fixture(species='fungalcap'){
@@ -37,11 +58,11 @@ test('shared gather action requires edible mature plants and one exclusive tile 
 });
 
 test('real Production work spills exactly two typed food, then ordinary hauling delivers it',()=>{
-  const f=fixture(),{s,t,c,depot}=f,before=totalResources(s).food;startRecording(s);
+  const f=fixture(),{s,t,c,depot}=f,before=totalResources(s).food, recording=floraRecording(s);
   const result=gather(f);assert.equal(result.ok,true);step(s);assert.ok(result.job.remaining<result.job.work);assert.ok(result.job.remaining>0);assert.equal(t.drop,null);checked(s);
-  until(s,()=>!s.jobs.some(j=>j.id===result.job.id),60);
+  until(s,()=>!s.jobs.some(j=>j.id===result.job.id),60,recording.checkpoint);
   assert.equal(t.flora.fungalcap.biomass,20);assert.equal(t.flora.fungalcap.harvests,1);assert.equal(foodOfKind(t.drop,'fungalcap'),2);assert.equal(totalResources(s).food,before+2);assert.equal(foodOfKind(depot.stock,'fungalcap'),0);
-  const harvest=events(s).find(e=>e.id==='flora.harvested');assert.equal(harvest.actor,c.id);assert.equal(harvest.job,result.job.id);assert.equal(harvest.entity,'flora:surface:10:15:fungalcap');assert.deepEqual(harvest.output,{food:2});assert.equal(harvest.biomassBefore,100);assert.equal(harvest.biomassAfter,20);
+  const harvest=recording.finish().find(e=>e.id==='flora.harvested');assert.equal(harvest.actor,c.id);assert.equal(harvest.job,result.job.id);assert.equal(harvest.entity,'flora:surface:10:15:fungalcap');assert.deepEqual(harvest.output,{food:2});assert.equal(harvest.biomassBefore,100);assert.equal(harvest.biomassAfter,20);
   assert.equal(executeAction(s,'crew.labor',{crew:c.id,labor:'hauling',enabled:true},'test').ok,true);
   until(s,()=>foodOfKind(depot.stock,'fungalcap')===2,80);assert.equal(totalResources(s).food,before+2);assert.equal(t.drop,null);
 });
@@ -70,7 +91,7 @@ test('changed harvest cycles and incompatible ground cancel before work or XP an
 });
 
 function legacy(version){
-  const s=projectPreDecks(createGame(814,{regionSchema:2}));s.version=version;for(const a of s.creatures){delete a.condition;delete a.genetics;delete a.death;}
+  const s=projectPreDecks(asLegacyPhysiologyFixture(createGame(814,{regionSchema:2})));s.version=version;for(const a of s.creatures){delete a.condition;delete a.genetics;delete a.death;}
   for(const site of Object.values(s.sites)){delete site.cultivation;delete site.liquids.absorbed;}
   for(const site of Object.values(s.sites))for(const t of site.tiles){if(t.flora?.lichen)t.lichen=t.flora.lichen.biomass;delete t.flora;if(version===40&&t.machine){delete t.machine.recipeId;delete t.machine.batchRecipeId;}}
   at(s.sites.surface,8,10).lichen=12.5;at(s.sites.surface,6,16).lichen=0;return s;
@@ -92,8 +113,10 @@ test('schema46 rejects malformed flora and forged gathering reservations',()=>{
 });
 
 test('flora observations and recording stay deterministic across partial-work reload',()=>{
-  const f=fixture(),{s,t}=f;gather(f);step(s);checked(s);const clone=deserialize(serialize(s));startRecording(s);step(s,14);step(clone,14);assert.equal(serialize(s),serialize(clone));
-  const state=observe(s),flora=state.entities[`tile:surface:${t.x}:${t.y}`].derived.flora.find(row=>row.species==='fungalcap');assert.equal(flora.foodKind,'fungalcap');assert.equal(flora.stage,'sparse');assert.equal(flora.harvestable,false);assert.equal(systemFor('tile',['flora','fungalcap','biomass']),'flora');assert.ok(events(s).some(e=>e.id==='flora.harvested'));checked(s);
+  const f=fixture(),{s,t}=f;gather(f);step(s);checked(s);const clone=deserialize(serialize(s)), recording=floraRecording(s);
+  for(let n=0;n<14;n++){step(s);recording.checkpoint();}
+  step(clone,14);assert.equal(serialize(s),serialize(clone));
+  const state=observe(s),flora=state.entities[`tile:surface:${t.x}:${t.y}`].derived.flora.find(row=>row.species==='fungalcap');assert.equal(flora.foodKind,'fungalcap');assert.equal(flora.stage,'sparse');assert.equal(flora.harvestable,false);assert.equal(systemFor('tile',['flora','fungalcap','biomass']),'flora');assert.ok(recording.finish().some(e=>e.id==='flora.harvested'));checked(s);
 });
 
 test('bristleback nutrition scales with the actual canonical lichen bite',()=>{

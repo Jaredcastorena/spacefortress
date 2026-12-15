@@ -1,3 +1,4 @@
+import { asLegacyPhysiologyFixture } from './helpers/legacy-physiology-fixture.js';
 import {withTemperaturePressureReadings,withThermalRoundoff} from './helpers/pressure-migration.js';
 import {projectPreRegion} from './helpers/legacy-projection.js';
 import test from 'node:test';import assert from 'node:assert/strict';
@@ -64,7 +65,8 @@ test('chamber stairs and gas riser bypasses cannot be bound or silently accepted
 });
 test('undeclared, mixed-floor and legacy future airlock claims reject without mutating valid state',()=>{
  const f=floorFixture(),before=serialize(f.s);assert.equal(upperCommand(f,'enable',{enabled:false,z:7}).ok,false);assert.equal(serialize(f.s),before);
- for(const mutate of [s=>{s.version=59;},s=>{floorRefs(s).controller.airlock.config.outer.z=0;},s=>{floorRefs(s).controller.airlock.ownedNodes[0].z=0;}]){let s=structuredClone(f.s);mutate(s);if(s.version===59)s=projectPreRegion(s,{allowUnvisited:true});assert.throws(()=>reload(s));}
+ const old=projectPreRegion(asLegacyPhysiologyFixture(f.s),{allowUnvisited:true});old.version=59;assert.throws(()=>reload(old));
+ for(const mutate of [s=>{floorRefs(s).controller.airlock.config.outer.z=0;},s=>{floorRefs(s).controller.airlock.ownedNodes[0].z=0;}]){const s=structuredClone(f.s);mutate(s);assert.throws(()=>reload(s));}
 });
 test('normal delivered construction can install and reload an upper-floor airlock controller',()=>{
  const raw=gunzipSync(readFileSync(new URL('./fixtures/solar-schema58.json.gz',import.meta.url))).toString(),s=deserialize(raw),site=s.sites.surface,p={x:8,y:8,z:1};assert.equal(tileAt(site,p).building,null);

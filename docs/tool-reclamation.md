@@ -6,6 +6,10 @@ The workshop can reclaim a physical tool into raw materials. Select a reclamatio
 | --- | --- | --- | --- | --- |
 | Reclaim an alloy tool | One alloy mining or engineering tool | One alloy | 16 | 0 |
 | Reclaim a composite tool | One composite mining or engineering tool | One alloy and one component | 24 | 3 |
+| Reclaim a Sunwire tool (local) | One Sunwire mining or engineering tool | One alloy and two components | 32 | 4 |
+| Reclaim a Frostglass tool (local) | One Frostglass mining or engineering tool | One alloy and two components | 28 | 4 |
+
+The two local recipes follow the [periodic chart](mineral-laws.md). Reclamation uses the standard 5–40 °C workshop range. The narrower curing windows apply to manufacture.
 
 Reclamation permanently removes the supplied tool. Any valid quality or condition qualifies, including an intact tool. Continuous orders consume every matching tool that can be supplied. Use a limited batch order, workshop supply routes and depot withdrawal holds to control that supply. The later [exact-tool selection](item-reclamation.md) restricts one batch to a chosen identity. Stock-target orders are rejected.
 

@@ -33,7 +33,7 @@ export function roomStatus(s, site, room) {
   const result = { ...designation, ready: false, issues: [], occupants: 0, residents: 0, furnishings: 0, exposed: 0 };
   if (!room) { result.issues.push('No compartment at this location'); return result; }
   result.occupants = s.crew.filter(c => c.health > 0 && c.site === site.id && roomContains(room,c)).length;
-  result.residents = site.id === 'surface' ? s.crew.filter(c => c.health > 0 && c.housing?.bunk && roomContains(room,c.housing.bunk)).length : 0;
+  result.residents = s.crew.filter(c => c.health > 0 && c.housing?.bunk && (c.housing.bunkSite ?? 'surface') === site.id && roomContains(room,c.housing.bunk)).length;
   if (role === 'general') return result;
   if (role === 'conflict') { result.issues.push('Merged compartments have different purposes; choose one to resolve them'); return result; }
   const tiles = roomTiles(site,room);

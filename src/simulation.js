@@ -1,5 +1,22 @@
+import { updateBiofilters } from './pest-control.js';
+import { depotWithdrawalBudget } from './depot-reserves.js';
+import { initializeSeasonCalendar, emitSeasonTransitions } from './planet-seasons.js';
+import { validateOriginalSeasons, validateSeasons } from './season-persistence.js';
+import { validateOriginalReactorReserves, validateReactorReserves } from './reactor-reserve-persistence.js';
+import { validateOriginalJobSupplyAssistance, validateJobSupplyAssistance } from './job-supply-persistence.js';
+import { initializeDaylightCalendar, emitDaylightTransitions } from './daylight.js';
+import { validateOriginalCrewShifts, validateCrewShifts } from './crew-shift-persistence.js';
+import { crewShiftSnapshot, emitCrewShiftTransitions, crewOffShift } from './crew-shifts.js';
+import { validateOriginalCrewBuffers, validateCrewBuffers } from './crew-buffer-persistence.js';
+import { validateOriginalDepotReserves, validateDepotReserves } from './depot-reserve-persistence.js';
+import { updateProductionPowerReserves } from './production-power-reserve.js';
+import { validateOriginalProductionPowerReserve, validateProductionPowerReserves } from './production-power-reserve-persistence.js';
+import { validateOriginalDaylightCalendar, migrateDaylightCalendar, validateDaylightCalendar } from './daylight-persistence.js';
+import { isResourceRelocation, resourceRelocationGoals, resourceRelocationStatus, completeResourceRelocation, resourceRelocationCancelled } from './resource-relocation.js';
+import { validateResourceRelocations, normalizePileHolds } from './resource-relocation-persistence.js';
 import { isItemRelocation, itemRelocationGoals, itemRelocationStatus, completeItemRelocation, relocationCancelled } from './item-relocation.js';
-import { validateOriginalItemRelocations, validateItemRelocations } from './item-relocation-persistence.js';
+import { validateOriginalConstructionOutputs, validateOriginalItemRelocations, validateItemRelocations } from './item-relocation-persistence.js';
+import { recordConstructionOutputReservations } from './construction-output.js';
 import { validateOriginalItemReclamation, validateItemReclamation } from './item-reclamation-persistence.js';
 import { initializeWaterVapor, updateWaterVapor, validateWaterVapor } from './water-vapor.js';
 import { initializeGasWork, legacyGasWorkShadow, validateGasWork } from './gas-compression.js';
@@ -12,19 +29,34 @@ import { seedNaturalLiquids, validateEnvironment } from './environment.js';
 import { prepareSatelliteJob, completeSatelliteJob, validateSatellites } from './satellites.js';
 import { MAX_SAVE_BYTES } from './data.js';
 import { MAX_CREW, validCrewId } from './crew-identity.js';
+import { physiologyStatus } from './crew-physiology.js';
+import { gateOriginalPhysiology, migratePhysiology, validatePhysiology } from './crew-physiology-persistence.js';
 import { onwardStatus, fundOnward } from './onward-travel.js';
 import { validateOnward } from './onward-persistence.js';
-import { validateSupplyRun } from './supply-persistence.js';
-import { validateSupplyPolicies } from './supply-policy-persistence.js';
+import { gateOriginalReturnFreight, validateSupplyRun } from './supply-persistence.js';
+import { gateOriginalSupplyReturns, validateSupplyPolicies } from './supply-policy-persistence.js';
+import { updateExtractionOrders, extractionJobValid, completeExtractionOrder, cancelExtractionOrderJob } from './extraction-orders.js';
+import { updateCultivationOrders, completeCultivationOrder, cancelCultivationOrderJob } from './cultivation-orders.js';
+import { gateOriginalCultivationOrders, validateCultivationOrders } from './cultivation-orders-persistence.js';
+import { validateOriginalGrainMilling } from './grain-milling-persistence.js';
+import { usesRawFood } from './food-processing.js';
+import { constructionPlacement, constructionWorkReady, workPlacement } from './construction-placement.js';
+import { updateConstructionPlans } from './construction-plans.js';
+import { validateConstructionPlans } from './construction-plans-persistence.js';
+import { validateOriginalWaterRecovery } from './water-recovery-persistence.js';
+import { validateOriginalHydration, migrateHydration, validateHydration } from './hydration-persistence.js';
+import { HYDRATION, initializeHydration, decayHydration, drinkingGoals, drinkFromTile, hydrationSupplyAllowed, hydratePatient, hydrationCareReady, completeHydrating, prepareHydrationCare, reconcileHydrationCare } from './hydration.js';
+import { validateExtractionOrders } from './extraction-orders-persistence.js';
 import { validateProductionLinks } from './production-links-persistence.js';
 import { validateProductionConditions } from './production-conditions-persistence.js';
 import { validateCrewAreas } from './crew-areas-persistence.js';
 import { validateDepotItemFilters } from './depot-filter-persistence.js';
-import { validateDepotFoodFilters } from './depot-food-filter-persistence.js';
+import { validateDepotFoodAndOreFilters } from './depot-food-filter-persistence.js';
 import { validateDepotWithdrawalHolds } from './depot-hold-persistence.js';
+import { validateLayerThermal } from './layer-thermal-save.js';
+import { validateOriginalMinerals } from './mineral-persistence.js';
 import { validateOriginalToolReclamation } from './tool-reclamation-persistence.js';
 import { validateOriginalItemHolds } from './item-hold-persistence.js';
-import { availableInventory, hasSelectiveFoodClaim } from './inventory-reservations.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
 import { crewJobAreaStatus, prepareCrewAreaWork, releaseCrewAreaWork, shelterActiveHere } from './crew-areas.js';
 import { syncCrewShelterLocation, deferCrewShelter, actCrewShelter } from './crew-shelter.js';
@@ -34,12 +66,12 @@ import { startSupplyRun as beginSupplyRun, cancelSupplyRun as stopSupplyRun, upd
 import { prepareTradeJob, completeTradeJob, updateTrade, validateTrade } from './trade.js';
 import { updatePopulation, validatePopulation } from './population.js';
 import {MATERIALS} from './material-data.js';
-import {structuralBuilding,constructionSpec,repairSpec,materialId,installMaterial,clearMaterial,dismantleRefund,rejectLegacyMaterials,validateMaterials} from './materials.js';
+import {structuralBuilding,repairSpec,layerRepairAvailable,resetLayerHistory,materialId,installMaterial,clearMaterial,dismantleRefund,rejectLegacyMaterials,validateMaterials} from './materials.js';
 import {makeRegion,generatedLayout,siteDefinition,siteDefinitions,routeDefinition,siteKind,settlementSite,validateRegion,migrateRegion} from './region.js';
 import {TOOL_RECIPES} from './tool-data.js';
 import {workEffort,advanceToolPickup,clearToolPickup,validateToolPickups,rejectLegacyEquipment} from './tools.js';
-import {riserKind,utilityAt,riserPlacement,utilityJobClaims,commissionUtility,utilityWorkReady,completeUtilityWork,configureUtility,validateUtilityState,validateUtilityJobs,UTILITY_WORK} from './utility-links.js';
-import { walkingNeighbors, stairPlacement, stairJobClaims, commissionStairwell, supportedFloor, stairAt, stairWorkBlock, completeStairWork, validateStairJobs, STAIR_WORK } from './vertical.js';
+import {riserKind,utilityAt,commissionUtility,utilityWorkReady,completeUtilityWork,configureUtility,validateUtilityState,validateUtilityJobs,UTILITY_WORK} from './utility-links.js';
+import { walkingNeighbors, commissionStairwell, supportedFloor, stairAt, stairWorkBlock, completeStairWork, validateStairJobs, STAIR_WORK } from './vertical.js';
 import { validateHazardLocations, migrateHazardLocations } from './hazard-locations.js';
 import { validateRoomLocations, migrateRoomLocations, roomCellKey, roomCellPosition, validateDesignationLocations, migrateDesignationLocations } from './room-locations.js';
 import { validateAirlockLocations, migrateAirlockLocations, airlockCells } from './airlock-locations.js';
@@ -47,15 +79,17 @@ import { validateAnimalLocations, migrateAnimalLocations } from './animal-locati
 import { validateCrewLocations, migrateCrewLocations, validCrewPosition } from './crew-locations.js';
 import { positionOf, cellKey, horizontalNeighbors } from './spatial.js';
 import { crewPathToPosition, animalPathToPosition, animalPassablePosition, passablePosition, pathToPosition } from './navigation.js';
+import { stepAsideFromDoor } from './doorway-clearance.js';
+import { debrisHazard, debrisProtection, dueDebrisCover, takeDebrisCover } from './debris-cover.js';
 import { advanceCrewRoutePositions } from './crew-traversal.js';
 import { FLORA, CULTIVATION } from './flora-data.js';
-import { initializeFlora, initializeCultivation, updateFlora, floraId, floraBiomass, consumeLichen, gatheringEligibility, gatheringJobValid, completeGathering, plantingEligibility, wateringEligibility, cultivationJobValid, completePlanting, completeWatering, validateFlora, validateCultivation } from './flora.js';
+import { initializeFlora, initializeCultivation, updateFlora, floraId, floraBiomass, consumeLichen, lichenCutEligibility, lichenJobValid, validSavedLichenCut, completeLichenCut, gatheringEligibility, gatheringJobValid, completeGathering, plantingEligibility, wateringEligibility, cultivationJobValid, completePlanting, completeWatering, validateFlora, validateCultivation } from './flora.js';
 import { initializeAnimalHealth, injureAnimal, updateAnimalHealth, animalTreatmentEligibility, animalTreatmentReady, completeAnimalTreatment, validateAnimalHealth } from './animal-health.js';
 import { animalTraits, initializeAnimalTraits, validateAnimalTraits } from './animal-traits.js';
 import { BUTCHERY, initializeAnimalDeaths, registerAnimalDeath, carcassPosition, dispatchEligibility, dispatchJobValid, butcheryEligibility, discardEligibility, dispatchJob, carcassJob, requestDispatch, requestButchery, requestDiscard, releaseCarcass, reconcileCarcasses, updateCarcasses, actCarcass, completeDispatch, completeCarcass, validateCarcasses } from './animal-carcasses.js';
 import { immobile } from './mobility.js';
 import { isLivestock, livestockDef, VETERINARY } from './livestock-data.js';
-import { CROPS, MEAL_RECIPES, FOOD_KINDS } from './food-data.js';
+import { CROPS, MEAL_RECIPES, FOOD_KINDS, MILLING_RECIPES } from './food-data.js';
 import { GRID, neighbors, distance, tileAt } from './geometry.js';
 import { validateDeckState, migrateDeckZero } from './deck-state.js';
 import { validateShipmentLocations, migrateShipmentLocations, validShipmentPosition } from './shipment-locations.js';
@@ -65,7 +99,7 @@ import { initializeAirlocks, validateAirlocks } from './airlock-persistence.js';
 import { advanceCrewRoute, continueCrewTraversal } from './crew-traversal.js';
 import { suitSupplyGoals, refillSuitFromSupply } from './suit-supply.js';
 import { airlockControlOwner } from './airlock-access.js';
-import { validateFreightState } from './freight-persistence.js';
+import { validateFreightState, validateOriginalRemoteFreight, validateOriginalFlightAir } from './freight-persistence.js';
 import { isFreightJob, freightRequest, reserveFreight, freightOrdered, completeFreight, freightCancellation, freightWorkValid } from './freight.js';
 import { expeditionLaunchBlock, selectExpeditionCrew, expeditionCrewCountAllowed } from './expedition-readiness.js';
 import { validateBreakers } from './breakers.js';
@@ -83,14 +117,15 @@ import { passable, pathTo, crewPathTo, animalPassable, animalPath } from './navi
 export { passable, pathTo } from './navigation.js';
 import { pastureSnapshot, recordPastureChanges, moveAnimal, validatePastures, pastureRegions } from './pastures.js';
 import { initializeHusbandry, animalJob, animalJobValid, animalForJob, assignAnimal, animalPolicy, prepareHusbandry, completeAnimalJob, moveAssignedAnimal, animalCondition, validateHusbandry } from './husbandry.js';
-import { openMeal, eatPortion } from './meals.js';
+import { openMeal, eatPortion, publicMealInventory, publicMealAvailable } from './meals.js';
 import { initializeWater, validateWater } from './water.js';
 import { extractionStatus, extractTile, reserveBlocksBuilding } from './extraction.js';
 import { initializePossessions, validatePossessions, dropPossession } from './possessions.js';
+import { validOreLots } from './ore-lots.js';
 import { validItemLots, itemOwners } from './item-lots.js';
 import { capture, emitEvent, emitItemMovement, tileEntityId, habitatSnapshot, recordHabitatChanges } from './telemetry.js';
 import { initializeComfort, validateComfort, experienceComfort } from './comfort.js';
-import { initializeHousing, reconcileHousing, validateHousing, bunkAccessible, ownsBunk, housingObstruction, rememberHousingSleep } from './housing.js';
+import { initializeHousing, reconcileHousing, validateHousing, gateOriginalHousing, bunkSite, bunkAccessible, ownsBunk, housingObstruction, rememberHousingSleep } from './housing.js';
 import { initializeDesignations, validateDesignations, livingAllowed, roomBenefit } from './rooms.js';
 import { initializeHygiene, hygienePatient, hygieneReady, completeHygiene, prepareHygiene, reconcileHygiene, validateHygiene, HYGIENE_WORK, HYGIENE_RETRY } from './hygiene.js';
 import { initializeSanitation, digestPortion, dropSanitation, updateSanitation, useSanitation, validateSanitation } from './sanitation.js';
@@ -99,9 +134,9 @@ import { validFoodLots, foodAge, foodOfKind, rawFood } from './food-lots.js';
 import { initializeThermal, updateThermal, validateThermal, thermalSafe, thermalExposure } from './thermal.js';
 import { initializeWaterThermal, MELTING_KELVIN } from './water-thermal.js';
 import { validateStorage } from './storage.js';
-import { initializeProduction, productionBlock, operateMachine, validateProduction, recipeFor } from './production.js';
+import { initializeProduction, productionBlock, operateMachine, validateProduction, validateOriginalConstructionProduction, validateOriginalDispatchProduction, validateOriginalWorkshopSupplies, recipeFor } from './production.js';
 import { closePowerWork } from './power-work.js';
-import { releaseRescue, initializeNursing, prepareNursing, reconcileNursing, rescue, dependentCare, feedPatient, completeFeeding, validateNursing } from './nursing.js';
+import { releaseRescue, initializeNursing, prepareNursing, reconcileNursing, rescue, dependentCare, needsNursing, feedPatient, completeFeeding, validateNursing } from './nursing.js';
 import { initializeMedicine, injure, prepareMedicine, treatmentPatient, treatmentReady, completeTreatment, medicalRest, validateMedicine } from './medicine.js';
 import { VERSION, RESOURCES, BUILDINGS, SITES, CREW_NAMES, ROLES, RECIPES, SHUTTLE_FITS } from './data.js';
 import { LABORS, initializeCrew, laborFor, airThreshold, availableForWork, workRate, gainExperience, remember, updateMorale } from './crew.js';
@@ -109,20 +144,20 @@ import { LABORS, initializeCrew, laborFor, airThreshold, availableForWork, workR
 import { packagedIceHeat, validPackagedAir, validPackagedIce, validPackagedWater } from './packaged-water.js';
 import { validSuitHeat } from './suit-thermal.js';
 import { add, addCounts, extract, resourceEntries, take, spill, initializeStorage, stores, syncResources, spend, quantity } from './inventory.js';
-import { updateIndustry, haul, spillStorage, CARRY_CAPACITY, OUTPUT_CAPACITY } from './industry.js';
+import { updateIndustry, priorityAirWork, haul, spillStorage, CARRY_CAPACITY, OUTPUT_CAPACITY } from './industry.js';
 
-import { siteWorkAllowed, reserveConstruction, materialsReady, materialRoute, materialObstruction, fetchMaterials, cancelMaterials, dropCarriedMaterials, reservedAt } from './construction.js';
+import { siteWorkAllowed, reserveConstruction, materialsReady, materialRoute, materialObstruction, fetchMaterials, cancelMaterials, dropCarriedMaterials } from './construction.js';
 
-import { updateRooms, roomAt, initializeAtmosphere, fillRoom, refreshAtmosphere, updateAtmosphere, breathable, breatheBatch, GASES, gasAmount, refreshRoom, SUIT_PER_POINT } from './atmosphere.js';
+import { settleQuickDoors, validatePressureDoors, updateRooms, roomAt, initializeAtmosphere, fillRoom, refreshAtmosphere, updateAtmosphere, breathable, breatheBatch, GASES, gasAmount, refreshRoom, SUIT_PER_POINT } from './atmosphere.js';
 export { updateRooms, roomAt } from './atmosphere.js';
 
-import { isDay, updatePower, refreshPower, initializePower, initializeElectrical, releaseBatteryEnergy, BATTERY_CAPACITY, CELL_CHARGE, CELL_INSTALL_WORK, validatePower } from './power.js';
+import { isDay, updatePower, refreshPower, refreshStandbyPower, initializePower, initializeElectrical, dismantleHeatStore, releaseBatteryEnergy, BATTERY_CAPACITY, CELL_CHARGE, CELL_INSTALL_WORK, validatePower } from './power.js';
 import { initializeReliability, maintainable, completeService, recordOperation, updateDebris, updateHerdWarning, scheduleMaintenance, validateReliability } from './maintenance.js';
 import { initializeShuttle, routeTime, routeFuel, haulSalvage, boardShuttle, returnWalk, dockAt, validateShuttle, returnCrewIds, returnCrewMembers, allReturnTravelersDead } from './expedition.js';
 import { initializeOutpostState, validateOutpostState } from './outpost-persistence.js';
 import { isResident, residentSite, shuttlePresence } from './outposts.js';
 import { initializePreflight, planDeparture, loadingCost, updateDeparture, walkToDeparture, boardingDeparture, tryDeparture, spendReturnFuel, deployKit, validatePreflight } from './preflight.js';
-import { initializeCrewLife, prepareDowntime, leisure, updateCrewLife, validateCrewLife } from './crew-life.js';
+import { initializeCrewLife, prepareDowntime, prepareCrewDowntime, leisure, updateCrewLife, validateCrewLife } from './crew-life.js';
 export { isDay, updatePower } from './power.js';
 
 export const key = (x, y) => `${x},${y}`;
@@ -163,7 +198,7 @@ export function createGame(seed = 74219, {regionSchema=3} = {}) {
   for (const [i, x, y] of [[0, 6, 16], [1, 8, 17], [2, 10, 18]]) { at(ground, x, y).terrain = 'ground'; at(ground, x, y).lichen = 90; s.creatures.push({ id: `grazer-${i}`, species: 'bristleback', site: 'surface', x, y, z: 0, health: 100, fed: 65, age: 0 }); }
   for (const [i, x, y] of [[0, 12, 18], [1, 14, 18]]) { const tile=at(ground,x,y);tile.terrain='ground';tile.building=null;s.creatures.push({id:`glazefoot-${i}`,species:'glazefoot',site:'surface',x,y,z:0,health:100,fed:65,age:0}); }
   s.crew = CREW_NAMES.map((name, i) => ({ id: `crew-${i}`, name, role: ROLES[i], color: ['#dfb06d', '#8dccc3', '#e89577', '#9cb778', '#a6a6de', '#df99ad', '#b4c0c8'][i], site: 'surface', x: 8 + i % 5, y: 9 + Math.floor(i / 5), z: 0, health: 100, hunger: 90, energy: 90, oxygen: 100, job: null, activity: 'Settling in', skill: 1 + (i % 3) * .25 }));
-  s.crew.forEach(initializeCrew); initializeCrewLife(s); initializeMedicine(s); initializeNursing(s);
+  s.crew.forEach(initializeCrew); initializeCrewLife(s); initializeMedicine(s); initializeNursing(s); initializeHydration(s);
   const wreck = s.sites.wreck = createSite('wreck', 18);
   // The exposed wreck and collector platform use joined hex disks; their
   // decks remain decompressed, with continuous routes from the fixed docks.
@@ -180,7 +215,7 @@ export function createGame(seed = 74219, {regionSchema=3} = {}) {
   const solar = s.sites.solar = createSite('solar', 18);
   for (const t of solar.tiles) if (Math.min(distance([t.x,t.y],[6,9]), distance([t.x,t.y],[10,9])) <= 2) t.terrain = 'deck';
   at(solar, 5, 10).building = 'dock'; at(solar, 10, 8).building = 'collector';
-  s.region=makeRegion(seed,false,regionSchema);
+  s.region=makeRegion(seed,false,regionSchema); initializeDaylightCalendar(s); initializeSeasonCalendar(s);
   for(const def of Object.values(s.region.sites))if(!Object.hasOwn(s.sites,def.id)){
     const site=s.sites[def.id]=createSite(def.id,def.size,def.kind),layout=generatedLayout(def);
     for(let i=0;i<site.tiles.length;i++)Object.assign(site.tiles[i],layout[i]);
@@ -212,24 +247,27 @@ function canLeaveAfterStairRemoval(s,site,link){
  const ground=site.tiles.filter(t=>t.z===0&&passablePosition(without,positionOf(t))).map(positionOf);
  return s.crew.filter(c=>c.site===site.id&&c.health>0&&c.z>0).every(c=>crewPathToPosition(s,without,c,ground)!==null)&&s.creatures.filter(a=>a.site===site.id&&a.health>0&&a.z>0).every(a=>animalPathToPosition(without,a,ground)!==null||isLivestock(a)&&pathToPosition(without,a,ground)!==null);
 }
-export function order(s, siteId, x, y, kind, building = null, z = 0, material) {
+export function order(s, siteId, x, y, kind, building = null, z = 0, material, repairLayer) {
+  return placeOrder(s, siteId, x, y, kind, building, z, material, repairLayer);
+}
+function placeOrder(s, siteId, x, y, kind, building, z, material, repairLayer, freight) {
   const site = s.sites[siteId];
   const target={x,y,z},t=shipmentTile(site,target);
   if(material!==undefined&&(kind!=='build'||!structuralBuilding(building)||!Object.hasOwn(MATERIALS,material)))return {ok:false,code:'invalid_material',message:'Choose an alloy or composite habitat floor, hull wall or pressure door.'};
   if (!t) return { ok: false, message: 'Outside the map.' };
+  if (repairLayer !== undefined && (kind !== 'repair' || building !== null || !layerRepairAvailable(t, repairLayer))) {
+    return {ok:false, code:'invalid_repair_layer', message:'Choose a damaged floor, wall or door, or an unbonded layer of alloy.'};
+  }
+  if(kind==='cutLichen' && building!==null)return {ok:false,code:'invalid_cut',message:'Omit the building for lichen cutting.'};
   const utility=riserKind(building)&&kind!=='build'?utilityAt(site,target,riserKind(building)):null;
   if(riserKind(building)&&kind!=='build'&&!utility)return {ok:false,message:'Select an existing utility riser.'};
-  const stair=!riserKind(building)&&['repair','remove'].includes(kind)?stairAt(site,target):null;
+  const stair=repairLayer===undefined&&!riserKind(building)&&['repair','remove'].includes(kind)?stairAt(site,target):null;
   if(!stair&&building==='stairwell'&&kind!=='build')return {ok:false,message:'Select an existing stairwell.'};
   if(stair&&kind==='remove'&&!sameCell(target,stair.lower))return order(s,siteId,stair.lower.x,stair.lower.y,kind,null,stair.lower.z);
-  if(z!==0&&(!['mine','plant','waterPlant','gather','extinguish','animalCare','animalHarvest','animalTreat','animalDispatch','animalButcher','animalDiscard','treat','feed','hygiene','operate','build','remove','repair','repairCable','removeCable','service','repairPipe','removePipe','repairWaterPipe','removeWaterPipe','chargeCell','replaceFuse','launchSatellite'].includes(kind)))return {ok:false,code:'unsupported_deck_work',message:'This work type is not available on this deck yet.'};
+  if(z!==0&&(!['mine','plant','waterPlant','gather','cutLichen','extinguish','animalCare','animalHarvest','animalTreat','animalDispatch','animalButcher','animalDiscard','treat','feed','hydrate','hygiene','operate','build','remove','repair','repairCable','removeCable','service','repairPipe','removePipe','repairWaterPipe','removeWaterPipe','chargeCell','replaceFuse','launchSatellite'].includes(kind)))return {ok:false,code:'unsupported_deck_work',message:'This work type is not available on this deck yet.'};
   if (!siteWorkAllowed(s, siteId) && (s.mission?.site !== siteId || s.mission.phase !== 'working')) return { ok: false, message: 'Resume field work before assigning expedition orders.' };
-  if (s.jobs.some(j => j.site === siteId && sameCell(positionOf(j),target) && (kind==='extinguish'?j.kind==='extinguish':['feed', 'hygiene'].includes(kind) ? j.kind === kind && j.patient === building : !['feed', 'hygiene', 'operate', 'animalCare', 'animalHarvest', 'animalTreat', 'animalLead', 'extinguish'].includes(j.kind)))) return { ok: false, message: 'Work already designated here.' };
-  if(s.jobs.some(j=>j.site===siteId&&stairJobClaims(j,target,site)))return {ok:false,code:'stair_endpoint_reserved',message:'Finish or cancel the stairwell claiming this landing.'};
-  if(s.jobs.some(j=>j.site===siteId&&utilityJobClaims(j,target,site)))return {ok:false,code:'riser_reserved',message:'Finish or cancel the riser work claiming this endpoint.'};
-  if(t.verticalLink&&kind==='build'&&!riserKind(building)&&!['cable','gasPipe','waterPipe'].includes(building))return {ok:false,code:'stair_landing',message:'Keep the stair landing clear.'};
-  if(t.fire&&kind!=='extinguish')return {ok:false,message:'Suppress the fire before working on this tile.'};
-  let cost = {}, work = 5, foodKinds, gathering, cultivation, treatment, tradeOffer;
+  if(kind!=='build'){const ready=workPlacement(s,siteId,target,kind,building);if(!ready.ok)return ready;}
+  let cost = {}, work = 5, flightAir, cargoManifest, foodKinds, gathering, cultivation, treatment, tradeOffer;
   if(utility){
     const ready=utilityWorkReady(s,site,utility,kind);if(!ready.ok)return ready;
     if(kind==='repair'&&utility.hp>=100)return {ok:false,message:'This riser does not need repair.'};
@@ -240,19 +278,8 @@ export function order(s, siteId, x, y, kind, building = null, z = 0, material) {
     building='stairwell';cost={...STAIR_WORK[kind].cost};work=STAIR_WORK[kind].work;
   } else if(kind==='extinguish'){if(!t.fire)return {ok:false,message:'Select an active fire.'};cost={water:FIRE.suppressionWater};work=FIRE.suppressionWork;
   } else if (kind === 'build') {
-    if (!settlementSite(site)) return { ok: false, message: 'Construction requires a settlement-capable site.' };
-    const def = BUILDINGS[building]; if (!def) return { ok: false, message: 'Unknown structure.' };
-    if(riserKind(building)){const ready=riserPlacement(s,site,target,building);if(!ready.ok)return ready;}
-    if(building==='stairwell'){const placement=stairPlacement(s,site,target);if(!placement.ok)return placement;}
-    if(building==='floor'&&z>0&&!supportedFloor(site,target))return {ok:false,code:'unsupported_floor',message:'An upper floor needs a habitat floor or intact wall immediately below.'};
-    if (!riserKind(building) && (building === 'waterPipe' ? ['void','rock'].includes(t.terrain)||t.waterPipe||waterEquipment(t) : building === 'gasPipe' ? ['void','rock'].includes(t.terrain)||t.pipe||gasEquipment(t) : building === 'cable' ? ['void', 'rock'].includes(t.terrain) || t.cable || isProtectionDevice(t) : (!passablePosition(site,target)&&!(building==='floor'&&z>0&&t.terrain==='void')) || t.building || t.drop || quantity(reservedAt(s, siteId, x, y, z)))) return { ok: false, message: 'Clear the tile first.' };
-    if (['gasTank','gasPump','gasVent','gasExtractor','gasReservoir'].includes(building)&&t.pipe) return {ok:false,message:'Dismantle the underlying gas pipe before installing this device.'};
-    if (waterEquipment({building})&&t.waterPipe) return {ok:false,message:'Dismantle the underlying water pipe before installing this device.'};
-    if (isProtectionDevice({building})&&t.cable) return {ok:false,message:'Remove the cable before installing a two-terminal protection device.'};
-    if (reserveBlocksBuilding(t,building)) return { ok: false, message: `Extract the remaining ${t.deposit.resource} before building here.` };
-    if (building === 'floor' && t.terrain === 'floor') return { ok: false, message: 'A floor is already here.' };
-    if (['toolbench','planter','airlockController','breaker','fuseBox','waterReservoir','waterPump','waterIntake','waterOutlet','gasTank','gasVent','gasExtractor','gasReservoir','waterTank','bilgePump','reactor', 'galley', 'iceProcessor', 'artisan', 'sculpture', 'holo', 'sanitary', 'medicalCot', 'medlab', 'commons', 'bunk', 'farm', 'recycler', 'scrubber', 'refinery', 'fabricator', 'atmosphere', 'battery'].includes(building) && t.terrain !== 'floor') return { ok: false, message: 'Place this on a habitat floor.' };
-    const spec=constructionSpec(building,material);cost=spec.cost;work=spec.work;
+    const placement=constructionPlacement(s,siteId,x,y,building,z,material);if(!placement.ok)return placement;
+    cost=placement.cost;work=placement.work;
 
   } else if (dispatchJob({kind})||carcassJob({kind})) {
     const animal=s.creatures.find(a=>a.id===building),eligibility=kind==='animalDispatch'?dispatchEligibility(s,animal):kind==='animalButcher'?butcheryEligibility(s,animal,x,y,z,siteId):discardEligibility(s,animal);
@@ -280,6 +307,10 @@ export function order(s, siteId, x, y, kind, building = null, z = 0, material) {
     if (s.jobs.some(j => j.kind === 'hygiene' && j.patient === building)) return { ok: false, message: 'Hygiene already designated for this patient.' };
     if (!hygienePatient(s, { site: siteId, patient: building, x, y, z })) return { ok: false, message: 'No dependent patient awaiting hygiene here.' };
     work = HYGIENE_WORK;
+  } else if (kind === 'hydrate') {
+    if(s.jobs.some(j=>j.kind==='hydrate'&&j.patient===building))return {ok:false,message:'Water already designated for this patient.'};
+    if(!hydratePatient(s,{site:siteId,patient:building,x,y,z}))return {ok:false,message:'No dependent patient awaiting water here.'};
+    cost={water:HYDRATION.portion};work=HYDRATION.careWork;
   } else if (kind === 'feed') {
     if (!feedPatient(s, { site: siteId, patient: building, x, y, z })) return { ok: false, message: 'No patient waiting for a bedside meal here.' };
     cost = { food: 1 }; work = 8;
@@ -288,9 +319,11 @@ export function order(s, siteId, x, y, kind, building = null, z = 0, material) {
     if (!patient || patient.health <= 0 || patient.site !== siteId || !sameCell(patient.medical.bed,target) || t.building !== 'medicalCot' || t.hp <= 0 || !breathable(roomAt(site, x, y, z)) || patient.medical.injury - patient.medical.treated <= 1e-8) return { ok: false, message: 'No patient awaiting treatment at this cot.' };
     cost = { medicine: 1 }; work = 20;
   } else if (isFreightJob({kind})) {
-    const request = freightRequest(s, siteId, kind, building === null ? undefined : building);
+    const request = freight ?? freightRequest(s, siteId, kind, building === null ? undefined : building);
     if (!request.ok) return request;
     if (request.terminal.x !== x || request.terminal.y !== y) return {ok:false,code:'freight_terminal',message:'Select the actual shuttle terminal.'};
+    flightAir = request.flightAir;
+    if (flightAir) cargoManifest = { ...building };
     cost = request.cost; work = request.work; building = null;
   } else if (kind === 'loadShuttle' || kind === 'unloadShuttle') {
     if (siteId !== 'surface' || t.building !== 'shuttle' || s.mission || (kind === 'loadShuttle' ? !s.departure : s.departure || !quantity(s.shuttle.supplies))) return { ok: false, message: 'Shuttle supply operation unavailable.' };
@@ -322,6 +355,10 @@ export function order(s, siteId, x, y, kind, building = null, z = 0, material) {
     if(!cultivation.ok)return {ok:false,code:cultivation.code,message:cultivation.message};
     cost={...cultivation.cost};work=cultivation.work;
     if(kind==='plant')foodKinds={[cultivation.foodKind]:cost.food};
+  } else if (kind === 'cutLichen') {
+    const cut = lichenCutEligibility(s,site,t);
+    if (!cut.ok) return {ok:false,code:cut.code,message:cut.message};
+    work = cut.work;
   } else if (kind === 'gather') {
     gathering=gatheringEligibility(s,site,t,building);
     if(!gathering.ok)return {ok:false,code:gathering.code,message:gathering.message};
@@ -340,29 +377,36 @@ export function order(s, siteId, x, y, kind, building = null, z = 0, material) {
     const ready=fuseReplacementReady(t);if(!ready.ok)return ready;
     building=null;cost={...FUSE_REPLACEMENT_COST};work=FUSE_REPLACEMENT_WORK;
   } else if (kind === 'chargeCell') {
-    if (siteId !== 'surface') return { ok: false, message: 'Power cells load into surface battery banks.' };
     if (t.building !== 'battery' || !(t.hp > 0)) return { ok: false, message: 'Select a healthy battery bank.' };
     if (BATTERY_CAPACITY - t.charge < CELL_CHARGE - 1e-9) return { ok: false, message: 'This bank needs 100 kJ of free capacity.' };
     cost = { cells: 1 }; work = CELL_INSTALL_WORK;
   } else if (kind === 'remove') {
     if (!t.building || ['shuttle', 'dock', 'collector', 'salvage', 'volatile'].includes(t.building)) return { ok: false, message: 'That structure cannot be dismantled.' };
   } else if (kind === 'repair') {
-    if (!t.building || t.hp >= 100) return { ok: false, message: 'Select a damaged structure.' };
-    const spec=repairSpec(t);cost=spec.cost;work=spec.work;
+    if (repairLayer === undefined && (!t.building || t.hp >= 100)) return { ok: false, message: 'Select a damaged structure.' };
+    const spec=repairSpec(t,repairLayer);cost=spec.cost;work=spec.work;
   } else return { ok: false, message: 'Unknown order.' };
   if(isProtectionDevice(t)&&['repair','remove'].includes(kind))building=null;
   const workers = s.crew.filter(c => c.site === siteId && c.health > 0);
-  if (!workers.some(c => crewPathToPosition(s, site, c, horizontalNeighbors(target)) !== null)) return { ok: false, message: 'No crew can reach that tile. Send an expedition or clear a route.' };
-  const sources = kind === 'unloadCargo' ? reserveFreight(s, x, y, cost) : reserveConstruction(s, siteId, x, y, cost, (current,from,goals)=>crewPathTo(s,current,from,goals), foodKinds?{rawOnly:true,foodKinds}:false,z);
-  if (!sources) return { ok: false, message: 'Not enough reachable supplies in depots or loose piles.' };
+  if(kind==='build'){const ready=constructionWorkReady(s,siteId,target);if(!ready.ok)return ready;}
+  else if (!workers.some(c => crewPathToPosition(s, site, c, horizontalNeighbors(target)) !== null)) return { ok: false, message: 'No crew can reach that tile. Send an expedition or clear a route.' };
+  const sources = kind === 'unloadCargo' ? reserveFreight(s, x, y, cost) : reserveConstruction(s, siteId, x, y, cost, (current,from,goals)=>crewPathTo(s,current,from,goals), foodKinds?{rawOnly:true,foodKinds}:false,z,kind==='hydrate'?hydrationSupplyAllowed:null);
+  if (!sources) return { ok: false, message: 'Not enough reachable supplies for this order.' };
   const job = { id: `job-${s.nextId++}`, site: siteId, x, y, z, kind, building, cost, sources, materials: {}, work, remaining: work, worker: null, priority: 3, blockedReason: null, missingFood: 0, foodSpoiled: 0 };
+  if (flightAir) job.flightAir = flightAir;
+  if (freight?.flightSuitPlan) job.flightSuitPlan = freight.flightSuitPlan;
   if (kind === 'trade') job.tradeVisit = tradeOffer.visitId;
   if(kind==='build'&&structuralBuilding(building))job.material=material??'alloy';
-  if(kind==='repair'&&materialId(t,'structure')!==null)job.material=materialId(t,'structure');
+  if (repairLayer !== undefined) job.repairLayer = repairLayer;
+  if (kind === 'repair' && !utility && !stair) {
+    const installed = materialId(t, repairLayer ?? 'structure');
+    if (installed !== null) job.material = installed;
+  }
   if(utility)job.utilityConnection=utility.id;
   if(stair)job.connection=stair.id;
   if(foodKinds)job.foodKinds=foodKinds;
   if(kind==='animalTreat')job.dose=treatment.dose;
+  if(kind==='cutLichen'){job.plantSpecies='lichen';job.plantGeneration='native';}
   if(kind==='gather'){job.plantSpecies=building;job.plantHarvests=gathering.harvests;job.plantGeneration=gathering.generation;job.building=null;}
   if(kind==='plant'||kind==='waterPlant'){job.plantSpecies=building;job.building=null;if(kind==='waterPlant')job.plantGeneration=cultivation.generation;}
   if(utility){
@@ -377,14 +421,14 @@ export function order(s, siteId, x, y, kind, building = null, z = 0, material) {
   if (animalJob(job)||dispatchJob(job)||carcassJob(job)) {job.animal=building;job.building=null;}
   if(carcassJob(job)){const animal=s.creatures.find(a=>a.id===job.animal);animal.death.reservedBy=job.id;if(kind==='animalButcher')job.phase='collect';}
   if (kind === 'operate') { job.remaining = work - t.machine.progress; job.priority = t.machine.order.priority; }
-  if (['feed', 'hygiene'].includes(kind)) { job.patient = building; job.building = null; job.priority = 5; }
+  if (['feed', 'hydrate', 'hygiene'].includes(kind)) { job.patient = building; job.building = null; job.priority = 5; }
   if (kind === 'treat') { job.patient = building; job.building = null; job.dose = Math.min(25, s.crew.find(c => c.id === building).medical.injury - s.crew.find(c => c.id === building).medical.treated); job.priority = 5; }
   if (kind === 'chargeCell') { job.building = null; job.priority = 5; }
-  s.jobs.push(job); if (isFreightJob(job)) freightOrdered(s, job); emitEvent(s,'job.created',{entity:job.id,target:tileEntityId(siteId,x,y,z),kind,building,cost,...(job.material?{material:job.material}:{}),...(utility?{connection:utility.id}:{}),...(stair?{connection:stair.id}:{}),...(floraJob(job)?{plant:floraId(siteId,x,y,job.plantSpecies,z),plantSpecies:job.plantSpecies,...(job.plantHarvests!==undefined?{plantHarvests:job.plantHarvests}:{}),...(job.plantGeneration!==undefined?{plantGeneration:job.plantGeneration}:{})}:{})}); return { ok: true, job };
+  s.jobs.push(job); if (isFreightJob(job)) freightOrdered(s, job, cargoManifest); emitEvent(s,'job.created',{entity:job.id,target:tileEntityId(siteId,x,y,z),kind,building,cost,...(job.material?{material:job.material}:{}),...(repairLayer?{repairLayer}:{}),...(utility?{connection:utility.id}:{}),...(stair?{connection:stair.id}:{}),...(floraJob(job)?{plant:floraId(siteId,x,y,job.plantSpecies,z),plantSpecies:job.plantSpecies,...(job.plantHarvests!==undefined?{plantHarvests:job.plantHarvests}:{}),...(job.plantGeneration!==undefined?{plantGeneration:job.plantGeneration}:{})}:{})}); recordConstructionOutputReservations(s, job); return { ok: true, job };
 }
-export function loadFreight(s, items) {
-  const request = freightRequest(s, 'surface', 'loadCargo', items);
-  return request.ok ? order(s, 'surface', request.terminal.x, request.terminal.y, 'loadCargo', request.cost) : request;
+export function loadFreight(s, items, siteId = 'surface', topUpAir = false, suitPlan = undefined) {
+  const request = freightRequest(s, siteId, 'loadCargo', items, topUpAir, suitPlan);
+  return request.ok ? placeOrder(s, siteId, request.terminal.x, request.terminal.y, 'loadCargo', items, 0, undefined, undefined, request) : request;
 }
 export function unloadFreight(s, siteId, items = undefined) {
   const request = freightRequest(s, siteId, 'unloadCargo', items);
@@ -392,10 +436,12 @@ export function unloadFreight(s, siteId, items = undefined) {
 }
 const supplyRunOps = { loadFreight, unloadFreight, launch, recall };
 const supplyPolicyOps = { startSupplyRun };
-export function startSupplyRun(s, siteId, crewIds, items) { return beginSupplyRun(s, siteId, crewIds, items, supplyRunOps); }
+export function startSupplyRun(s, siteId, crewIds, items, returnItems = undefined, returnReserve = undefined, buildWait = 0) { return beginSupplyRun(s, siteId, crewIds, items, supplyRunOps, returnItems, returnReserve, buildWait); }
 export function cancelSupplyRun(s) { return stopSupplyRun(s); }
 export function cancelJob(s, id, automatic = false) {
   const j = s.jobs.find(j => j.id === id); if (!j) return;
+  cancelExtractionOrderJob(s, j, automatic);
+  cancelCultivationOrderJob(s, j, automatic);
   if(isFreightJob(j)) freightCancellation(s, j, automatic);
   if(transportJob(j)){releaseTransport(s,j,'cancelled');emitEvent(s,'animal.transport.cancelled',{entity:j.animal,job:j.id,automatic});}
   if(carcassJob(j))releaseCarcass(s,j,s.crew.find(c=>c.id===j.worker),'cancelled');
@@ -405,10 +451,11 @@ export function cancelJob(s, id, automatic = false) {
   if (j.kind === 'operate' && !automatic) { const t = shipmentTile(s.sites[j.site],positionOf(j)); if (t.machine) { t.machine.enabled = false; t.machine.status = 'Paused by player'; refreshPower(s, s.sites[j.site]); } }
   if(animalJob(j)&&j.kind!=='animalTreat'&&!automatic){const a=animalForJob(s,j);if(a)a.husbandry.retryAt=s.tick+120;}
   if (j.kind === 'hygiene' && !automatic) { const p = s.crew.find(c => c.id === j.patient); if (p) p.sanitation.retryAt = s.tick + HYGIENE_RETRY; }
+  if(j.kind==='hydrate'&&!automatic){const p=s.crew.find(c=>c.id===j.patient);if(p)p.medical.hydrateRetryAt=s.tick+HYDRATION.retry;}
   if (j.kind === 'feed' && !automatic) { const p = s.crew.find(c => c.id === j.patient); if (p) p.medical.feedRetryAt = s.tick + 120; }
   if (j.kind === 'treat') { const c = s.crew.find(c => c.id === j.patient); if (c) { if (!automatic) c.medical.retryAt = s.tick + 120; c.medical.bed = null; if (c.intent?.type === 'medical') c.intent = null; } }
   if (j.kind === 'loadShuttle') endDeparture(s,automatic?'loading_invalidated':'loading_cancelled');
-  if (isItemRelocation(j)) relocationCancelled(s, j, automatic); else cancelMaterials(s, j);
+  if (isResourceRelocation(j)) resourceRelocationCancelled(s, j, automatic); else if (isItemRelocation(j)) relocationCancelled(s, j, automatic); else cancelMaterials(s, j);
   for (const c of s.crew) if (c.job === id) { cancelCrewTraversal(s,c); c.job = null; c.activity = 'Order cancelled'; }
   s.jobs = s.jobs.filter(j => j.id !== id);
 }
@@ -437,25 +484,33 @@ export function setJobPriority(s, id, priority) {
   if (!job || ![1, 3, 5].includes(priority)) return { ok: false, message: 'Invalid work priority.' };
   job.priority = priority; if (job.kind === 'operate') shipmentTile(s.sites[job.site],positionOf(job)).machine.order.priority = priority; return { ok: true };
 }
-const floraJob = j => ['gather','plant','waterPlant'].includes(j.kind);
-const floraWorkValid = (s,j) => j.kind==='gather'?gatheringJobValid(s,j):cultivationJobValid(s,j);
+const floraJob = j => ['cutLichen','gather','plant','waterPlant'].includes(j.kind);
+const floraWorkValid = (s,j) => j.kind==='cutLichen'?lichenJobValid(s,j):j.kind==='gather'?gatheringJobValid(s,j):cultivationJobValid(s,j);
 function reconcileExtractionJobs(s) {
-  for(const j of [...s.jobs])if(j.kind==='mine'&&!extractionStatus(shipmentTile(s.sites[j.site],positionOf(j))))cancelJob(s,j.id,true);
+  for(const j of [...s.jobs])if(j.kind==='mine'&&(!extractionJobValid(s,j)||!extractionStatus(shipmentTile(s.sites[j.site],positionOf(j)))))cancelJob(s,j.id,true);
 }
 function reconcileFloraJobs(s) {
   for(const j of [...s.jobs])if(floraJob(j)&&!floraWorkValid(s,j))cancelJob(s,j.id,true);
 }
 function assignJobs(s) {
+  const checkedAir=new Set();
   const returning = new Set(s.mission?.phase === 'boarding' ? returnCrewIds(s) : []);
-  const queued = s.jobs.filter(j => !j.worker).sort((a, b) => b.priority - a.priority || (({ feed: 2, animalCare: 2, hygiene: 1 })[b.kind] || 0) - (({ feed: 2, animalCare: 2, hygiene: 1 })[a.kind] || 0) || Number(a.id.split('-')[1]) - Number(b.id.split('-')[1]));
+  const queued = s.jobs.filter(j => !j.worker).sort((a, b) => b.priority - a.priority || (({ feed: 2, hydrate: 2, animalCare: 2, hygiene: 1 })[b.kind] || 0) - (({ feed: 2, hydrate: 2, animalCare: 2, hygiene: 1 })[a.kind] || 0) || Number(a.id.split('-')[1]) - Number(b.id.split('-')[1]));
   for (const j of queued) {
     if(j.kind==='animalTreat'&&s.jobs.some(other=>other.kind==='animalCare'&&other.animal===j.animal)){j.blockedReason='Waiting for animal feeding';continue;}
     const labor = laborFor(j), site = s.sites[j.site];
+    // Leave assigned workers and the urgent queue intact. Make at most one
+    // additional air pickup per site before distributing ordinary builds.
+    if (j.kind==='build' && j.priority<5 && !checkedAir.has(site.id)) {
+      checkedAir.add(site.id);
+      priorityAirWork(s,site,{assign:true,crewIds:returning.size ? s.crew.filter(c=>!returning.has(c.id)).map(c=>c.id) : undefined});
+    }
+    if (isResourceRelocation(j) && !resourceRelocationGoals(site,j).length) { j.blockedReason=resourceRelocationStatus(s,j).blockedReason; continue; }
     if (isItemRelocation(j) && !itemRelocationGoals(site,j).length) { j.blockedReason=itemRelocationStatus(s,j).blockedReason; continue; }
     const minSkill=j.kind==='operate'?(recipeFor(shipmentTile(site,positionOf(j)))?.minSkill||0):0;
     const enabled = s.crew.filter(c => c.site === j.site && c.health > 0 && c.labors[labor] && (c.skills[labor]?.level||0)>=minSkill);
     const admitted = enabled.filter(c => crewJobAreaStatus(s, c, j).allowed);
-    const free = admitted.filter(c => availableForWork(c) && !c.airlockTraversal && c.id !== j.patient && !boardingDeparture(s, c) && !returning.has(c.id));
+    const free = admitted.filter(c => availableForWork(c,s) && !c.airlockTraversal && c.id !== j.patient && !boardingDeparture(s, c) && !returning.has(c.id));
     const body=carcassJob(j)&&j.phase==='collect'?carcassPosition(s,s.creatures.find(a=>a.id===j.animal)):null;
     const candidates = free.map(c => ({ c, path: body?crewPathToPosition(s,site,c,[positionOf(body)]):transportJob(j)?transportRoute(s,j,c):materialRoute(j, c, site, (current,from,goals)=>crewPathToPosition(s,current,from,goals)) })).filter(a => a.path !== null);
     candidates.sort((a, b) => (workRate(b.c, labor) * 12 + (b.c.favoriteLabor === labor ? 3 : 0) - b.path.length * .25) - (workRate(a.c, labor) * 12 + (a.c.favoriteLabor === labor ? 3 : 0) - a.path.length * .25) || a.c.id.localeCompare(b.c.id));
@@ -465,7 +520,8 @@ function assignJobs(s) {
 }
 function finish(s, c, j) {
   const site = s.sites[j.site], tile = shipmentTile(site,positionOf(j));
-  if(isItemRelocation(j)){const result=completeItemRelocation(s,c,j);if(!result.ok){j.remaining=1;j.blockedReason=result.message;return;}}
+  if(isResourceRelocation(j)){const result=completeResourceRelocation(s,c,j);if(!result.ok){j.remaining=1;j.blockedReason=result.message;return;}}
+  else if(isItemRelocation(j)){const result=completeItemRelocation(s,c,j);if(!result.ok){j.remaining=1;j.blockedReason=result.message;return;}}
   else if(j.utilityConnection){const result=completeUtilityWork(s,site,j);if(!result.ok){j.remaining=1;j.blockedReason=result.message;return;}if(result.refund)spill(tile,result.refund);}
   else if (j.connection) {
     const result=completeStairWork(s,site,j,link=>canLeaveAfterStairRemoval(s,site,link));
@@ -490,13 +546,19 @@ function finish(s, c, j) {
     s.stats.built++; log(s, `${c.name.split(' ')[0]} completed ${BUILDINGS[j.building].name.toLowerCase()}.`, 'good');
   } else if(j.kind==='plant'||j.kind==='waterPlant'){
     if(!(j.kind==='plant'?completePlanting:completeWatering)(s,c,j).ok){cancelJob(s,j.id,true);return;}
+    completeCultivationOrder(s,j);
+  } else if(j.kind==='cutLichen'){
+    if(!completeLichenCut(s,c,j)){cancelJob(s,j.id,true);return;}
   } else if(j.kind==='gather'){
     if(!completeGathering(s,c,j).ok){cancelJob(s,j.id,true);return;}
+    completeCultivationOrder(s,j);
   } else if (j.kind === 'mine') {
+    if(!extractionJobValid(s,j)){cancelJob(s,j.id,true);return;}
     const result=extractTile(tile,site);if(!result){cancelJob(s,j.id,true);return;}
     spill(tile,result.output);
+    completeExtractionOrder(s,j,result);
     const extractedIce = result.iceHeat === undefined ? {} : {iceHeat: result.iceHeat, iceKelvin: result.iceKelvin};
-    emitEvent(s,'resource.extracted',{entity:tileEntityId(j.site,j.x,j.y,j.z),actor:c.id,job:j.id,output:Object.fromEntries(resourceEntries(result.output)),source:result.source,kind:result.kind,...extractedIce,...(result.remaining!==undefined?{remaining:result.remaining}:{})});
+    emitEvent(s,'resource.extracted',{entity:tileEntityId(j.site,j.x,j.y,j.z),actor:c.id,job:j.id,output:Object.fromEntries(resourceEntries(result.output)),source:result.source,kind:result.kind,...(result.assay ? {mineral:result.assay.id,formula:result.assay.formula} : {}),...extractedIce,...(result.remaining!==undefined?{remaining:result.remaining}:{})});
     if(result.remaining===0)emitEvent(s,'deposit.depleted',{entity:tileEntityId(j.site,j.x,j.y,j.z),actor:c.id,resource:result.kind});
     s.stats.mined++; log(s, j.site === 'surface' ? 'Material extracted. Crew will haul it to a cargo depot.' : 'Salvage extracted. Crew must carry it to the shuttle dock.', 'good');
   } else if(j.kind==='extinguish'){extinguish(s,site,tile,'suppressed',c.id,j.id);
@@ -506,6 +568,7 @@ function finish(s, c, j) {
   } else if(j.kind==='animalTreat'){if(!completeAnimalTreatment(s,c,j)){j.remaining=Math.min(1,j.work);j.blockedReason='Waiting for safe animal treatment conditions';return;}
   } else if(animalJob(j)){if(!completeAnimalJob(s,c,j)){j.remaining=Math.min(1,j.work);j.blockedReason='Waiting for compatible animal feed';return;}
   } else if (j.kind === 'hygiene') { completeHygiene(s, j, c);
+  } else if(j.kind==='hydrate'){if(!completeHydrating(s,j,c)){j.remaining=Math.min(1,j.work);j.blockedReason='Waiting for patient and drinkable water';return;}
   } else if (j.kind === 'feed') { completeFeeding(s, j);
   } else if (j.kind === 'treat') { completeTreatment(s, j); log(s, `${c.name.split(' ')[0]} completed medical treatment.`, 'good');
   } else if (isFreightJob(j)) {
@@ -520,7 +583,20 @@ function finish(s, c, j) {
     const previous=s.shuttle.fit;s.shuttle.fit=j.building;
     emitEvent(s,'shuttle.refit.completed',{entity:'colony',site:'site:surface',crewIds:[],actor:c.id,job:j.id,target:tileEntityId(j.site,j.x,j.y,j.z),previous,next:j.building,cost:j.cost,capabilities:{capacity:SHUTTLE_FITS[j.building].capacity,travel:SHUTTLE_FITS[j.building].travel,fuel:SHUTTLE_FITS[j.building].fuel,damage:SHUTTLE_FITS[j.building].damage},tick:s.tick,reason:'supplied_work_completed'});
     log(s, `${SHUTTLE_FITS[j.building].name} installed on the shuttle.`, 'good');
-  } else if (j.kind === 'remove') { const airlockContext=airlockControlOwner(site,tile,'building'); invalidateAirlockPart(s,site,tile,'building'); const refund=dismantleRefund(tile),material=materialId(tile,'structure');spill(tile,refund);if(material!==null)emitEvent(s,'construction.material.removed',{entity:tileEntityId(j.site,j.x,j.y,j.z),actor:c.id,job:j.id,layer:'structure',material,refund:{...refund}});clearMaterial(tile,'structure'); spillStorage(tile); if(gasEquipment(tile))removeGas(s,site,tile,false,airlockContext); if(waterEquipment(tile))removePlumbing(s,site,tile,shipmentTile(site,positionOf(c))); releaseReactorHeat(s,site,tile); delete tile.radiator; delete tile.tank; if (tile.building === 'battery') { releaseBatteryEnergy(site, tile); delete tile.charge; } delete tile.protection; delete tile.powerPriority; delete tile.maintenance; delete tile.climate; delete tile.gateMode; tile.building = null; }
+  } else if (j.kind === 'remove') { const airlockContext=airlockControlOwner(site,tile,'building'); invalidateAirlockPart(s,site,tile,'building'); const refund=dismantleRefund(tile),material=materialId(tile,'structure');spill(tile,refund);if(material!==null)emitEvent(s,'construction.material.removed',{entity:tileEntityId(j.site,j.x,j.y,j.z),actor:c.id,job:j.id,layer:'structure',material,refund:{...refund}});clearMaterial(tile,'structure'); dismantleHeatStore(s,site,tile); spillStorage(tile); if(gasEquipment(tile))removeGas(s,site,tile,false,airlockContext); if(waterEquipment(tile))removePlumbing(s,site,tile,shipmentTile(site,positionOf(c))); releaseReactorHeat(s,site,tile); delete tile.radiator; delete tile.tank; if (tile.building === 'battery') { releaseBatteryEnergy(site, tile); delete tile.charge; } delete tile.protection; delete tile.powerPriority; delete tile.maintenance; delete tile.climate; delete tile.gateMode; if (tile.building === 'door') { delete tile.doorMode; delete tile.doorUntil; } tile.building = null; }
+  else if (j.kind === 'repair' && (j.repairLayer || materialId(tile,'structure') !== null)) {
+    const layer = j.repairLayer ?? 'structure', material = materialId(tile,layer);
+    if (!material || (j.material && material !== j.material)) { cancelJob(s,j.id,true); return; }
+    const event = {entity:tileEntityId(j.site,j.x,j.y,j.z),actor:c.id,job:j.id,layer,material,cost:{...j.cost}};
+    if (layer === 'structure') completeService(s,tile);
+    if (j.repairLayer && !tile.materials?.[layer]) {
+      installMaterial(tile,layer,material);
+      emitEvent(s,'construction.material.installed',{...event,retrofit:true});
+    } else {
+      const reset = resetLayerHistory(tile,layer);
+      if (reset) emitEvent(s,'construction.material.thermal.repaired',{...event,...reset});
+    }
+  }
   else if (j.kind === 'repair' || j.kind === 'service') { if((tile.building==='fence'||tile.building==='pastureGate'&&tile.gateMode==='latched')&&[...s.crew,...s.creatures].some(a=>a.site===j.site&&a.health>0&&sameCell(positionOf(a),positionOf(j))&&(isLivestock(a)||!a.species&&tile.building==='fence'))){j.remaining=1;j.blockedReason='Waiting for occupied boundary tile';return;} completeService(s, tile); }
   else if (j.kind === 'repairWaterPipe') { tile.waterPipe.hp=100; }
   else if (j.kind === 'removeWaterPipe') { const recovery=shipmentTile(site,positionOf(c)); removePlumbing(s,site,tile,recovery,true); spill(recovery,{alloy:.5}); }
@@ -540,10 +616,11 @@ function finish(s, c, j) {
   }
   else if (j.kind === 'chargeCell') {
     if (tile.building !== 'battery' || !(tile.hp > 0) || BATTERY_CAPACITY - tile.charge < CELL_CHARGE - 1e-9) { cancelJob(s, j.id, true); return; }
+    const previous = tile.charge;
     tile.charge += CELL_CHARGE; site.energy.injected += CELL_CHARGE; refreshPower(s, site);
-    emitEvent(s,'power.cell.installed',{entity:tileEntityId(j.site,j.x,j.y,j.z),actor:c.id,job:j.id,cells:1,energy:CELL_CHARGE});
+    emitEvent(s,'power.cell.installed',{entity:tileEntityId(j.site,j.x,j.y,j.z),site:`site:${j.site}`,actor:c.id,job:j.id,cells:1,energy:CELL_CHARGE,previous,next:tile.charge});
   }
-  emitEvent(s,'job.completed',{entity:j.id,actor:c.id,target:tileEntityId(j.site,j.x,j.y,j.z),kind:j.kind,building:j.building,...(j.material?{material:j.material}:{})});
+  emitEvent(s,'job.completed',{entity:j.id,actor:c.id,target:tileEntityId(j.site,j.x,j.y,j.z),kind:j.kind,building:j.building,...(j.material?{material:j.material}:{}),...(j.repairLayer?{repairLayer:j.repairLayer}:{})});
   remember(s, c, 'finished-work', c.favoriteLabor === laborFor(j) ? 'Satisfied by work I enjoy.' : 'Finished useful work for the colony.', c.favoriteLabor === laborFor(j) ? 5 : 2);
   s.jobs = s.jobs.filter(job => job.id !== j.id); c.job = null; c.activity = 'Work complete'; updateRooms(site);
 }
@@ -565,6 +642,8 @@ function setDownBlockedRecoveryCargo(s, c, site, kind) {
   emitItemMovement(s,cargo,c.id,from,to);
   emitEvent(s,'crew.recovery.cargo_set_down',{entity:c.id,site:`site:${site.id}`,tile:tileEntityId(site.id,c.x,c.y,c.z),kind,reason:'recovery_blocked',cargo,from,to});
 }
+function hydrationBoarding(s,c) { return boardingDeparture(s,c)||s.mission?.phase==='boarding'&&!!s.mission.onward&&c.site===s.mission.site&&returnCrewIds(s).includes(c.id); }
+function hydrationRecoveryNeeded(s,c) { return c.intent?.type==='drink'||c.hydration<(hydrationBoarding(s,c)?HYDRATION.boarding:HYDRATION.seek); }
 function recover(s, c, site) {
   // Emergencies may interrupt recovery, but normal work cannot.
   const personalClaim=c.intent?.keepsake?.id;
@@ -572,9 +651,11 @@ function recover(s, c, site) {
   if (criticalAir && c.intent?.type !== 'air') { preserveOpenedMeal(c); release(s, c); c.intent = { type: 'air', target: null }; }
   else if (c.intent?.type === 'air' && c.oxygen >= 90) { c.intent = null; remember(s, c, 'safe-air', 'Reached breathable shelter.', 4); }
   if (!criticalAir && Math.abs(c.thermalStress) >= 45 && c.intent?.type !== 'temperature' && !(c.intent?.type === 'meal' && c.intent.servings > 0)) { release(s, c); c.intent = { type: 'temperature', target: null }; }
-  if (!criticalAir && Math.abs(c.thermalStress) < 45 && c.hunger < 10 && !c.medical.servings && c.intent?.type !== 'meal') { release(s, c); c.intent = { type: 'meal', target: null, servings: 0 }; }
+  if(!criticalAir&&Math.abs(c.thermalStress)<45&&c.hydration<HYDRATION.critical&&c.intent?.type!=='drink'&&!needsNursing(s,c)){preserveOpenedMeal(c);release(s,c);c.intent={type:'drink',target:null};}
+  if (!criticalAir && Math.abs(c.thermalStress) < 45 && c.intent?.type !== 'drink' && c.hunger < 10 && !c.medical.servings && c.intent?.type !== 'meal') { release(s, c); c.intent = { type: 'meal', target: null, servings: 0 }; }
   if (!c.intent || ['haul', 'leisure', 'medical', 'equipTool'].includes(c.intent.type)) {
-    if (!c.medical.servings && c.hunger < (boardingDeparture(s, c) ? 40 : 35)) { release(s, c); c.intent = { type: 'meal', target: null, servings: 0 }; }
+    if(hydrationRecoveryNeeded(s,c)){release(s,c);c.intent={type:'drink',target:null};}
+    else if (!c.medical.servings && c.hunger < (boardingDeparture(s, c) ? 40 : 35)) { release(s, c); c.intent = { type: 'meal', target: null, servings: 0 }; }
     else if (c.energy < (boardingDeparture(s, c) ? 40 : 25)) { release(s, c); c.intent = { type: 'rest', target: null }; }
   }
   if(personalClaim&&c.intent?.keepsake?.id!==personalClaim)emitEvent(s,'item.pickup.cancelled',{entity:personalClaim,actor:c.id,reason:'recovery'});
@@ -601,20 +682,29 @@ function recover(s, c, site) {
     const result = advanceCrewRoutePositions(s,c,site,targets).status; if(result==='blocked')setDownBlockedRecoveryCargo(s,c,site,intent.type); c.activity = result === 'blocked' ? 'No reachable temperate shelter' : result === 'arrived' ? 'Recovering from temperature exposure' : 'Seeking temperate shelter';
     return true;
   }
+  if(intent.type==='drink'){
+    if(c.hydration>=HYDRATION.recovered){c.intent=null;return false;}
+    const goals=drinkingGoals(s,c,site),route=goals.length?crewPathToPosition(s,site,c,goals):null;
+    intent.target=route===null?null:route.length?route.at(-1):positionOf(c);
+    const result=intent.target?advanceCrewRoutePositions(s,c,site,[intent.target]).status:'blocked';
+    const consumed=result==='arrived'&&drinkFromTile(s,c,site,shipmentTile(site,positionOf(c)));
+    if(result==='blocked')setDownBlockedRecoveryCargo(s,c,site,'drink');
+    c.activity=consumed?'Drinking water':result==='blocked'?'Waiting for reachable drinking water':'Seeking drinking water';
+    if(c.hydration>=HYDRATION.recovered)c.intent=null;
+    return true;
+  }
   if (intent.type === 'meal') {
     if (intent.servings > 0) {
       c.activity = 'Eating a meal'; c.hunger = Math.min(100, c.hunger + 10); intent.servings--; digestPortion(c); eatPortion(s,c,intent);
       if (intent.servings === 0) { c.intent = null; remember(s, c, 'good-meal', 'Had a proper meal.', 5); }
       return true;
     }
-    // Selective haul claims promise particular portions, not just a total.
-    // Keep the old meal behavior where there is no such claim.
-    const mealAvailable = (t, kind) => depotWithdrawalAllowed(t,kind,'food') && (t[kind]?.food || 0) >= 1 &&
-      (!hasSelectiveFoodClaim(s,site.id,positionOf(t),kind,c) || availableInventory(s,site.id,positionOf(t),kind,'food',c) >= 1);
-    const foodStores = site.tiles.filter(t => (t.building === 'stockpile' && mealAvailable(t,'stock')) || (t.building === 'dock' && t.hp > 0 && mealAvailable(t,'imports')) || mealAvailable(t,'drop')).map(positionOf);
+    const mealAvailable = (t, slot) => publicMealAvailable(s, site.id, t, slot, c);
+    const foodStores = site.tiles.filter(t => ['stock', 'imports', 'drop'].some(slot => mealAvailable(t, slot))).map(positionOf);
     const carriedMeal = !['job','shuttle'].includes(c.delivery?.kind) && (c.carry?.food || 0) >= 1;
     const result = carriedMeal ? 'arrived' : advanceCrewRoutePositions(s, c, site, foodStores).status;
-    const tile = shipmentTile(site,positionOf(c)), food = carriedMeal ? c.carry : mealAvailable(tile,'stock') ? tile.stock : tile.building === 'dock' && tile.hp > 0 && mealAvailable(tile,'imports') ? tile.imports : mealAvailable(tile,'drop') ? tile.drop : null;
+    const tile = shipmentTile(site,positionOf(c)), slot = carriedMeal ? null : ['stock', 'imports', 'drop'].find(kind => mealAvailable(tile, kind));
+    const food = carriedMeal ? c.carry : slot ? publicMealInventory(tile, slot) : null;
     const ration = result === 'arrived' && food ? extract(food, { food: 1 }) : null;
     if (ration) {
       openMeal(s,c,intent,ration);
@@ -629,7 +719,7 @@ function recover(s, c, site) {
     const valid = p => { const t = shipmentTile(site,p), room = t && roomAt(site,p.x,p.y,p.z); return t?.building === 'bunk' && t.hp > 0 && bunkAccessible(s,c,site,p.x,p.y,p.z) && livingAllowed(site,p.x,p.y,p.z) && breathable(room) && thermalSafe(room) && !claimed.has(cellKey(p)); };
     if (intent.target && !valid(intent.target)) intent.target = null;
     if (!intent.target) {
-      if (c.site === 'surface' && c.housing.bunk && housingObstruction(s,c,(current,from,goals)=>crewPathTo(s,current,from,goals))) remember(s,c,'housing-displaced','Could not use my assigned bunk; had to find another place to rest.',-6);
+      if (c.site === bunkSite(c) && c.housing.bunk && housingObstruction(s,c,(current,from,goals)=>crewPathTo(s,current,from,goals))) remember(s,c,'housing-displaced','Could not use my assigned bunk; had to find another place to rest.',-6);
       const options = site.tiles.filter(t => valid(positionOf(t))).map(t => ({ t, path: crewPathToPosition(s,site,c,[positionOf(t)]) })).filter(v => v.path !== null).sort((a, b) => Number(ownsBunk(c,site.id,b.t.x,b.t.y,b.t.z)) - Number(ownsBunk(c,site.id,a.t.x,a.t.y,a.t.z)) || Number(roomBenefit(s, site, b.t, 'quarters')) - Number(roomBenefit(s, site, a.t, 'quarters')) || a.path.length - b.path.length);
       if (options.length) intent.target = positionOf(options[0].t);
     }
@@ -656,20 +746,21 @@ function finishCrewDeath(s,c) {
   if (!s.chronicle?.deaths?.[c.id]) emitEvent(s,'crew.death.recorded',{entity:c.id,actor:c.id,site:`site:${c.site}`,tile:tileEntityId(c.site,c.x,c.y,c.z),reason:'death_recognized',tick:s.tick});
   log(s,`${c.name} has died.`,'danger');
 }
-function act(s, c, air) {
+function act(s, c, air, approaches) {
   syncCrewShelterLocation(s, c);
   if (c.health <= 0) { if (c.site !== 'transit' && c.activity !== 'Deceased') finishCrewDeath(s,c); return; }
   if (c.site === 'transit') return;
   const plannedPath=(current,from,goals)=>crewPathTo(s,current,from,goals);
   const site = s.sites[c.site], room = roomAt(site,c.x,c.y,c.z);
   updateMorale(s, c);
-  c.hunger = Math.max(0, c.hunger - .05); c.energy = Math.max(0, c.energy - (c.job ? .065 : .03));
+  decayHydration(s,c);
+  c.hunger = Math.max(0, c.hunger - physiologyStatus(c).rates.hungerPerTick); c.energy = Math.max(0, c.energy - (c.job ? .065 : .03));
   const thermalDamage = thermalExposure(c, site, !breathable(room));
   if (thermalDamage) injure(s, c, thermalDamage, c.thermalStress < 0 ? 'cold exposure' : 'heat exposure');
   if (c.medical.servings > 0) { c.hunger = Math.min(100, c.hunger + 10); c.medical.servings--; digestPortion(c); eatPortion(s,c,c.medical); }
   const flame=shipmentTile(site,positionOf(c)).fire;if(flame){injure(s,c,.2+flame.intensity*.01,'fire exposure');emitEvent(s,'fire.exposure',{entity:flame.id,actor:c.id,target:tileEntityId(c.site,c.x,c.y,c.z)});}
-  if (air.unmetOxygen > 0 || c.hunger <= 0) injure(s, c, .5, air.unmetOxygen > 0 ? 'oxygen deprivation' : 'starvation');
-  else if (breathable(room) && thermalSafe(room) && room.air > 60 && c.hunger > 40) c.health = Math.min(100 - c.medical.injury, c.health + .03);
+  if (air.unmetOxygen > 0 || c.hunger <= 0 || c.hydration <= 0) injure(s, c, .5, air.unmetOxygen > 0 ? 'oxygen deprivation' : c.hunger <= 0 ? 'starvation' : 'dehydration');
+  else if (breathable(room) && thermalSafe(room) && room.air > 60 && c.hunger > 40 && c.hydration > 40) c.health = Math.min(100 - c.medical.injury, c.health + .03);
   if (c.health <= 0) { finishCrewDeath(s,c); return; }
   const traversal=continueCrewTraversal(s,c,site);
   if(traversal&&traversal.status!=='blocked'){
@@ -682,12 +773,16 @@ function act(s, c, air) {
   if (dependentCare(s, c, site, plannedPath, release)) {deferCrewShelter(s,c,'care');return;}
   // Returning workers finish or set down local parcels before seeking shelter;
   // otherwise a cancelled load in vacuum could prevent physical boarding forever.
+  if(hydrationBoarding(s,c)&&hydrationRecoveryNeeded(s,c)&&recover(s,c,site)){deferCrewShelter(s,c,'recovery');return;}
   if (s.mission?.phase === 'boarding' && c.site === s.mission.site && returnCrewIds(s).includes(c.id) && c.carry && c.delivery?.kind !== 'shuttle' && haul(s,c,site,plannedPath)) {deferCrewShelter(s,c,'boarding');return;}
   if (c.site !== 'surface' && s.mission?.phase === 'boarding' && boardShuttle(s, c, site, plannedPath)) {deferCrewShelter(s,c,'boarding');return;}
   const sheltering = shelterActiveHere(s,c) && !boardingDeparture(s,c) && !(s.mission?.phase==='boarding' && c.site===s.mission.site && returnCrewIds(s).includes(c.id));
-  if (!sheltering && c.site !== 'surface' && (c.carry || c.intent?.type === 'salvage') && haulSalvage(s, c, site, plannedPath)) return;
-  if (settlementSite(site) && recover(s, c, site)) {deferCrewShelter(s,c,'recovery');return;}
+  if(c.hydration<HYDRATION.critical&&recover(s,c,site)){deferCrewShelter(s,c,'recovery');return;}
+  const cover = !sheltering && dueDebrisCover(s, site, c);
+  if (!sheltering && !cover && c.site !== 'surface' && (c.carry || c.intent?.type === 'salvage' && !crewOffShift(s,c)) && haulSalvage(s, c, site, plannedPath)) return;
+  if ((settlementSite(site)||hydrationRecoveryNeeded(s,c)) && recover(s, c, site)) {deferCrewShelter(s,c,'recovery');return;}
   if (useSanitation(s, c, site, plannedPath, release)) {deferCrewShelter(s,c,'hygiene');return;}
+  if (cover) { takeDebrisCover(s, site, c, cover); return; }
   if (sheltering) {
     if (medicalRest(s,c,site,plannedPath)) {deferCrewShelter(s,c,'medical');return;}
     if (actCrewShelter(s,c,site,release)) return;
@@ -695,6 +790,13 @@ function act(s, c, air) {
   if (c.carry && haul(s, c, site, plannedPath)) return;
   if (medicalRest(s, c, site, plannedPath)) {deferCrewShelter(s,c,'medical');return;}
   if (boardingDeparture(s, c)) { deferCrewShelter(s,c,'boarding');if (c.intent?.type === 'leisure') c.intent = null; walkToDeparture(s, c, plannedPath); return; }
+  // Recovery can finish during act, after the tick's initial duty preparation.
+  // Recheck before any new pickup or work while retaining earlier custody paths.
+  if (crewOffShift(s,c)) {
+    prepareCrewDowntime(s,c,release);
+    if (!leisure(s,c,site,plannedPath)) c.activity = 'Off duty until the next local shift';
+    return;
+  }
   if(advanceToolPickup(s,c))return;
   if (leisure(s, c, site, plannedPath)) return;
   const j = s.jobs.find(j => j.id === c.job);
@@ -707,6 +809,7 @@ function act(s, c, air) {
     if(animalJob(j)&&!animalJobValid(s,j)){cancelJob(s,j.id,true);return;}
     if(dispatchJob(j)&&!dispatchJobValid(s,j)){cancelJob(s,j.id,true);return;}
     if (j.kind === 'hygiene' && !hygienePatient(s, j)) { cancelJob(s, j.id, true); return; }
+    if(j.kind==='hydrate'&&!hydratePatient(s,j)){cancelJob(s,j.id,true);return;}
     if (j.kind === 'feed' && !feedPatient(s, j)) { cancelJob(s, j.id, true); return; }
     if (j.kind === 'treat' && !treatmentPatient(s, j)) { cancelJob(s, j.id); return; }
     if (!c.labors[labor]) { release(s, c); return; }
@@ -715,13 +818,15 @@ function act(s, c, air) {
     if (j.kind === 'operate') { operateMachine(s, c, j, site, plannedPath); return; }
     if(j.kind==='animalTreat'&&s.jobs.some(other=>other.kind==='animalCare'&&other.animal===j.animal)){release(s,c);c.activity=j.blockedReason='Waiting for animal feeding';return;}
     if(j.kind==='build'&&reserveBlocksBuilding(shipmentTile(site,positionOf(j)),j.building)){c.activity=j.blockedReason='Clear the mineral reserve before construction';return;}
+    if (isResourceRelocation(j) && !resourceRelocationGoals(site,j).length) { c.activity=j.blockedReason=resourceRelocationStatus(s,j).blockedReason; return; }
     if (isItemRelocation(j) && !itemRelocationGoals(site,j).length) { c.activity=j.blockedReason=itemRelocationStatus(s,j).blockedReason; return; }
     if (!materialsReady(j)) { fetchMaterials(s, c, j, site, plannedPath); return; }
-    c.activity = isItemRelocation(j)?'Placing selected item on hold':j.kind==='trade'?'Exchanging cargo with merchant':j.kind==='launchSatellite'?'Preparing a survey satellite':j.kind==='replaceFuse'?'Replacing a spent fuse':j.kind==='chargeCell'?'Installing a power cell':dispatchJob(j)?'Slaughtering livestock for meat':j.kind==='plant'?`Planting ${FLORA[j.plantSpecies].name.toLowerCase()}`:j.kind==='waterPlant'?`Watering ${FLORA[j.plantSpecies].name.toLowerCase()}`:j.kind==='gather'?`Gathering ${FLORA[j.plantSpecies].name.toLowerCase()}`:j.kind==='extinguish'?'Suppressing a fire':animalJob(j) ? (j.kind==='animalTreat'?'Treating animal injuries':j.kind==='animalCare'?`Feeding and handling ${livestockDef(animalForJob(s,j)).name.toLowerCase()}`:`Collecting ${livestockDef(animalForJob(s,j)).productName.toLowerCase()}`) : j.kind === 'hygiene' ? 'Providing bedside hygiene' : j.kind === 'feed' ? 'Serving a bedside meal' : j.kind === 'treat' ? 'Treating injuries' : j.kind === 'loadCargo' ? 'Loading freight' : j.kind === 'unloadCargo' ? 'Unloading freight' : j.kind === 'loadShuttle' ? 'Loading shuttle stores' : j.kind === 'unloadShuttle' ? 'Unloading shuttle stores' : j.kind === 'refit' ? `Installing ${SHUTTLE_FITS[j.building].name.toLowerCase()}` : j.kind === 'build' ? `Building ${BUILDINGS[j.building].name.toLowerCase()}` : j.kind === 'mine' ? 'Extracting material' : `${j.kind === 'service' ? 'Servicing' : ['repair', 'repairCable'].includes(j.kind) ? 'Repairing' : 'Dismantling'} ${j.kind.endsWith('Cable') ? 'cable' : 'structure'}`;
-    const result = advanceCrewRoutePositions(s,c,site,isItemRelocation(j)?itemRelocationGoals(site,j):horizontalNeighbors(positionOf(j))).status;
+    c.activity = isResourceRelocation(j)?'Placing selected supplies on hold':isItemRelocation(j)?'Placing selected item on hold':j.kind==='trade'?'Exchanging cargo with merchant':j.kind==='launchSatellite'?'Preparing a survey satellite':j.kind==='replaceFuse'?'Replacing a spent fuse':j.kind==='chargeCell'?'Installing a power cell':dispatchJob(j)?'Slaughtering livestock for meat':j.kind==='plant'?`Planting ${FLORA[j.plantSpecies].name.toLowerCase()}`:j.kind==='waterPlant'?`Watering ${FLORA[j.plantSpecies].name.toLowerCase()}`:j.kind==='cutLichen'?'Cutting lichen for recycling':j.kind==='gather'?`Gathering ${FLORA[j.plantSpecies].name.toLowerCase()}`:j.kind==='extinguish'?'Suppressing a fire':animalJob(j) ? (j.kind==='animalTreat'?'Treating animal injuries':j.kind==='animalCare'?`Feeding and handling ${livestockDef(animalForJob(s,j)).name.toLowerCase()}`:`Collecting ${livestockDef(animalForJob(s,j)).productName.toLowerCase()}`) : j.kind === 'hydrate' ? 'Providing bedside water' : j.kind === 'hygiene' ? 'Providing bedside hygiene' : j.kind === 'feed' ? 'Serving a bedside meal' : j.kind === 'treat' ? 'Treating injuries' : j.kind === 'loadCargo' ? 'Loading freight' : j.kind === 'unloadCargo' ? 'Unloading freight' : j.kind === 'loadShuttle' ? 'Loading shuttle stores' : j.kind === 'unloadShuttle' ? 'Unloading shuttle stores' : j.kind === 'refit' ? `Installing ${SHUTTLE_FITS[j.building].name.toLowerCase()}` : j.kind === 'build' ? `Building ${BUILDINGS[j.building].name.toLowerCase()}` : j.kind === 'mine' ? 'Extracting material' : `${j.kind === 'service' ? 'Servicing' : ['repair', 'repairCable'].includes(j.kind) ? 'Repairing' : 'Dismantling'} ${j.kind.endsWith('Cable') ? 'cable' : 'structure'}`;
+    const result = advanceCrewRoutePositions(s,c,site,isResourceRelocation(j)?resourceRelocationGoals(site,j):isItemRelocation(j)?itemRelocationGoals(site,j):horizontalNeighbors(positionOf(j))).status;
     if(result==='arrived'&&animalJob(j)){const a=animalForJob(s,j);if(!sameCell(positionOf(a),positionOf(j))){c.activity=j.blockedReason='Waiting for animal at the post';return;}}
     if(result==='arrived'&&dispatchJob(j)){const a=s.creatures.find(a=>a.id===j.animal);if(!sameCell(positionOf(a),positionOf(j))){c.activity=j.blockedReason='Waiting for animal at the post';return;}}
     if(result==='arrived'&&j.kind==='animalTreat'&&!animalTreatmentReady(s,j)){c.activity=j.blockedReason='Waiting for safe animal treatment conditions';return;}
+    if(result==='arrived'&&j.kind==='hydrate'&&!hydrationCareReady(s,j,c)){c.activity=j.blockedReason='Waiting for patient and drinkable water';return;}
     if (result === 'arrived' && j.kind === 'hygiene' && !hygieneReady(s, j, c)) { c.activity = j.blockedReason = 'Waiting for patient and safe hygiene conditions'; return; }
     if (result === 'arrived' && j.kind === 'treat' && !treatmentReady(s, j, c)) { c.activity = j.blockedReason = 'Waiting for patient and safe treatment conditions'; return; }
     if (result === 'arrived') { j.blockedReason = null; const effort = workEffort(s,c,j,workRate(c,labor)); j.remaining -= effort; gainExperience(c, labor, effort); if (j.remaining <= 0) finish(s, c, j); }
@@ -730,8 +835,9 @@ function act(s, c, air) {
     return;
   }
   c.job = null;
-  if (settlementSite(site) && haul(s, c, site, plannedPath)) return;
+  if (settlementSite(site) && haul(s, c, site, plannedPath, approaches)) return;
   if (c.site !== 'surface' && haulSalvage(s, c, site, plannedPath)) return;
+  if (stepAsideFromDoor(s, site, c)) return;
   c.activity = c.site === 'surface' ? 'Available for assigned work' : 'Awaiting expedition orders';
 }
 export function launchSurveyedSector(s, planetId, x, y, crewIds = undefined) {
@@ -800,7 +906,8 @@ export function recall(s,reason='player') {
   // crew jobs or plans; rejected recall must not partly cancel an expedition.
   if(previous==='outbound'&&!spendReturnFuel(s))return {ok:false,message:'Return fuel unavailable.'};
   // Preserve the initiating safety reason before recall cancels terminal work.
-  if (reason === 'safety_margin' && s.supplyRun?.site === m.site && s.supplyRun.deliveredAt === null) interruptSupplyRun(s, 'safety_recall');
+  if (reason === 'safety_margin' && s.supplyRun?.site === m.site &&
+      ((!s.supplyRun.pickupTrip && s.supplyRun.deliveredAt === null) || s.supplyRun.returnFreight?.loadedAt === null)) interruptSupplyRun(s, 'safety_recall');
   if (reason !== 'onward') delete m.onward;
   const travelerJobs=new Set(travelers.map(c=>c.job).filter(Boolean));
   const residentsRemain=s.crew.some(c=>c.health>0&&c.site===m.site&&!ids.includes(c.id)&&isResident(s,c.id,m.site));
@@ -825,14 +932,16 @@ function updateFieldHazards(s, m) {
 function updateWreckHazards(s) {
   for(const site of Object.values(s.sites)) {
     if(siteKind(site)!=='wreck')continue;
-    const definition=siteDefinition(s,site.id),hazard=definition?.debris||{period:65,damage:4};
+    const definition=siteDefinition(s,site.id),hazard=debrisHazard(s,site);
     if(s.tick%hazard.period!==0)continue;
     const presence=shuttlePresence(s,site.id);let exposed=0;
     for(const c of s.crew.filter(c=>c.site===site.id&&c.health>0)) {
-      const room=roomAt(site,c.x,c.y,c.z),tile=shipmentTile(site,positionOf(c));
-      const sheltered=tile.terrain==='floor'&&room?.sealed&&room.leakArea<=1e-8;
-      const docked=presence.usable&&sameCell(positionOf(c),positionOf(presence.terminal));
-      if(sheltered||docked)continue;
+      const cover = debrisProtection(site, presence, c);
+      if (cover) {
+        if (s.debrisCover) emitEvent(s,'wreck.debris.sheltered',{entity:c.id,site:'site:'+site.id,
+          target:tileEntityId(site.id,c.x,c.y,c.z),reason:cover,pass:s.tick});
+        continue;
+      }
       const shield=presence.present&&returnCrewIds(s).includes(c.id)?SHUTTLE_FITS[s.mission.fit].damage:1,damage=hazard.damage*shield;
       injure(s,c,damage,'debris impact');exposed++;
       emitEvent(s,'wreck.debris.exposure',{entity:c.id,site:`site:${site.id}`,target:tileEntityId(site.id,c.x,c.y,c.z),damage,reason:'outside_shelter'});
@@ -847,9 +956,10 @@ function localRecoveryAvailable(s, c) {
   const goals = safeRooms.flatMap(r => r.cells.map(k => roomCellPosition(r,k)));
   if (!goals.length || crewPathToPosition(s,site,c,goals) === null) return false;
   if (c.hunger < 25) {
-    const food = site.tiles.filter(t => depotWithdrawalAllowed(t,'stock','food') && (t.stock?.food || 0) >= 1 || (t.drop?.food || 0) >= 1 || t.building === 'dock' && t.hp > 0 && (t.imports?.food || 0) >= 1).map(positionOf);
+    const food = site.tiles.filter(t => depotWithdrawalBudget(t,'stock','food') >= 1 || depotWithdrawalAllowed(t,'drop','food') && (t.drop?.food || 0) >= 1 || t.building === 'dock' && t.hp > 0 && (t.imports?.food || 0) >= 1).map(positionOf);
     if (!food.length || crewPathToPosition(s,site,c,food) === null) return false;
   }
+  if(c.hydration<25&&!drinkingGoals(s,c,site).length)return false;
   return true;
 }
 function updateMission(s) {
@@ -920,7 +1030,9 @@ function updateMission(s) {
       }
       if (m.cargo.components && !s.flags.tibblesIntroduced) {
         s.flags.tibblesIntroduced = true;
-        s.creatures.push({ id: `tibble-${s.nextId++}`, species: 'tibble', site: 'surface', x: 8, y: 10, z: 0, health: 100, fed: 30, age: 0 });
+        const pestId = `tibble-${s.nextId++}`;
+        s.creatures.push({ id: pestId, species: 'tibble', site: 'surface', x: 8, y: 10, z: 0, health: 100, fed: 30, age: 0 });
+        emitEvent(s,'pest.arrived',{entity:pestId,target:tileEntityId('surface',8,10),origin:'site:'+m.site});
         log(s, 'A pale seed-mite crawled out of the recovered cargo. Food stores are at risk. Build a biofilter trap near the depot.', 'danger');
       }
       s.stats.returned++; s.stats.solarCells += m.cargo.cells || 0;
@@ -931,7 +1043,7 @@ function updateMission(s) {
     return;
   }
   const crew = returnCrewMembers(s);
-  if (crew.some(c => c.health < 40 || (c.oxygen < airThreshold(c) || c.energy < 25 || c.hunger < 25) && !localRecoveryAvailable(s,c)) || (m.site === 'comet' && s.tick + routeTime(s, 'comet') + returnWalk(s, (current,from,goals)=>crewPathTo(s,current,from,goals)) + 5 >= s.comet.leaves)) { log(s, 'Automatic recall: expedition safety margin reached.', 'danger'); recall(s,'safety_margin'); return; }
+  if (crew.some(c => c.health < 40 || (c.oxygen < airThreshold(c) || c.energy < 25 || c.hunger < 25 || c.hydration < 25) && !localRecoveryAvailable(s,c)) || (m.site === 'comet' && s.tick + routeTime(s, 'comet') + returnWalk(s, (current,from,goals)=>crewPathTo(s,current,from,goals)) + 5 >= s.comet.leaves)) { log(s, 'Automatic recall: expedition safety margin reached.', 'danger'); recall(s,'safety_margin'); return; }
 
 }
 function homeHabitatRoom(site, room) {
@@ -948,8 +1060,11 @@ export function step(s, ticks = 1) {
   for (let n = 0; n < ticks; n++) {
     reconcileCarcasses(s,cancelJob);capture(s, 'external');
     const pastureBefore=pastureSnapshot(s), habitatBefore=habitatSnapshot(s);
-    s.tick++; updateTrade(s, cancelJob); updatePopulation(s); reconcileHousing(s); const site = s.sites.surface; updateDebris(s); flowPlumbing(s); flowLiquids(s);
+    let shiftBefore = crewShiftSnapshot(s);
+    s.tick++; emitSeasonTransitions(s, s.tick - 1); emitDaylightTransitions(s, s.tick - 1); updateTrade(s, cancelJob); updatePopulation(s); reconcileHousing(s); const site = s.sites.surface; updateDebris(s); flowPlumbing(s); flowLiquids(s);
+    shiftBefore = emitCrewShiftTransitions(s, shiftBefore);
     prepareAirlocks(s);
+    updateProductionPowerReserves(s);
     const operating = Object.values(s.sites).map(current => [current, updatePower(s, current)]);
     gateAirlocks(s);
     pumpLiquids(s); operatePlumbing(s); updateGasNetworks(s); updateAtmosphere(s); updateThermal(s); updateWaterVapor(s); updateReactorCooling(s); updateFire(s); reconcileAirlocks(s); prepareFire(s,order,cancelJob); updateCarcasses(s);updateFood(s, (current,from,goals)=>crewPathTo(s,current,from,goals)); updateSanitation(s);
@@ -960,12 +1075,16 @@ export function step(s, ticks = 1) {
     updateDeparture(s, order, release);
     prepareMedicine(s, order, cancelJob, release, (current,from,goals)=>crewPathTo(s,current,from,goals));
     prepareNursing(s, order, cancelJob, release, (current,from,goals)=>crewPathTo(s,current,from,goals));
+    prepareHydrationCare(s,order,cancelJob,release);
     prepareHygiene(s, order, cancelJob, release);
     reconcileTransport(s,cancelJob);reconcileCarcasses(s,cancelJob);
     prepareHusbandry(s,order,cancelJob);
     prepareDowntime(s, release);
     reconcileFloraJobs(s);reconcileExtractionJobs(s);
     prepareCrewAreaWork(s, release);
+    updateExtractionOrders(s, {order, cancelJob});
+    updateCultivationOrders(s, {order, cancelJob});
+    updateConstructionPlans(s, {order});
     assignJobs(s);
     const breathing = new Map();
     let habitatSuitAssistance = false;
@@ -978,11 +1097,19 @@ export function step(s, ticks = 1) {
       if (allocation.suitOxygen > 0 || allocation.refillOxygen > 0 || allocation.unmetOxygen > 0)
         emitEvent(s, 'crew.air.allocated', { entity: id, actor: id, site: `site:${current.id}`, ...allocation });
     }
-    for (const c of s.crew) act(s, c, breathing.get(c.id));
+    // No saved reservations. Only shuttle-only teams use this walking
+    // limit, preserving the behavior of existing global assistance.
+    const approaches = s.jobSupplyScope === 'shuttle' ? new Map() : null;
+    for (const c of s.crew) {
+      const scheduledRest = !!c.intent?.shiftRest;
+      act(s, c, breathing.get(c.id), approaches);
+      if (scheduledRest && !c.intent?.shiftRest) emitEvent(s, 'crew.shift.rest_finished', {
+        entity: c.id, actor: c.id, site: `site:${c.site}`, reason: 'activity_changed', nextIntent: c.intent?.type ?? null });
+    }
     for (const [current] of operating) closePowerWork(s, current);
     reconcileAirlocks(s);
     updateWreckHazards(s); updateMission(s);
-    reconcileNursing(s, cancelJob); reconcileHygiene(s, cancelJob);
+    reconcileNursing(s, cancelJob); reconcileHygiene(s, cancelJob); reconcileHydrationCare(s,cancelJob);
     updateDeparture(s, order, release); tryDeparture(s, log);
     reconcileTransport(s,cancelJob);
     updateEcology(s);reconcileCarcasses(s,cancelJob);
@@ -992,7 +1119,11 @@ export function step(s, ticks = 1) {
     prepareFire(s,order,cancelJob);
     updateCrewLife(s); reconcileHousing(s); reconcileAirlocks(s);
     updateHerdWarning(s);
-    for (const current of Object.values(s.sites)) { refreshAtmosphere(current); refreshPower(s, current); }
+    for (const current of Object.values(s.sites)) {
+      settleQuickDoors(s, current);
+      refreshAtmosphere(current);
+      refreshPower(s, current);
+    }
     const unsafe = site.rooms.some(r => homeHabitatRoom(site, r) && !breathable(r));
     const airWarning = unsafe || habitatSuitAssistance;
     if (airWarning !== !!s.flags.airWarning) {
@@ -1005,6 +1136,7 @@ export function step(s, ticks = 1) {
     if (thermalDanger !== !!s.flags.thermalWarning) { s.flags.thermalWarning = thermalDanger; log(s, thermalDanger ? 'Habitat temperature is unsafe. Check climate units, power and hull seals.' : 'Habitat temperature is safe again.', thermalDanger ? 'danger' : 'good'); }
     updateSupplyRun(s, supplyRunOps);
     updateSupplyPolicies(s, supplyPolicyOps);
+    refreshStandbyPower(s);
     syncResources(s);
     if (s.tick === 95) { s.anomaly = { id: 'dead-channel', title: 'The voice on channel zero', description: 'An obsolete rescue beacon is repeating your landing clearance. The recording is dated eleven years from now. A narrow-band echo might reveal a supply cache—or something could be listening.', resolved: false }; log(s, 'Unregistered transmission on a dead rescue frequency. Review the signal in colony status.', 'discovery'); }
     if (s.tick === s.comet.arrives) { s.sites.comet.explored = true; log(s, 'The Wayfarer enters range. A brief window to harvest ice and volatiles.', 'discovery'); }
@@ -1013,6 +1145,7 @@ export function step(s, ticks = 1) {
     if (s.tick % 300 === 0) log(s, 'Sunrise. Solar generation restored.', 'good');
     s.objectives = { build: s.stats.built > 0, extract: s.stats.mined > 0, salvage: !!s.flags.salvageReturned, advanced: site.tiles.some(t => t.building === 'advanced'), solar: s.stats.solarCells > 0 };
     recordPastureChanges(s,pastureBefore); recordHabitatChanges(s,habitatBefore);
+    emitCrewShiftTransitions(s, shiftBefore);
     capture(s, 'simulation.tick');
   }
 }
@@ -1055,10 +1188,7 @@ function updateEcology(s) {
     }
   }
   updateBreeding(s,positions);
-  if (s.tick % 10 === 0) for (const site of Object.values(s.sites)) for (const trap of site.tiles.filter(t => t.building === 'trap' && t.hp > 0)) {
-    const pest = s.creatures.find(c => c.species === 'tibble' && c.site === site.id && c.z === trap.z && c.health>0 && distance([c.x,c.y],[trap.x,trap.y]) <= 6);
-    if (pest && spend(s, { food: .25 }, t => t.z === trap.z && distance([t.x,t.y],[trap.x,trap.y]) <= 6 && pathToPosition(site, t, [positionOf(trap)]) !== null, site.id)) { s.creatures = s.creatures.filter(c => c.id !== pest.id); s.stats.trapped++;emitEvent(s,'pest.captured',{entity:pest.id,target:tileEntityId(site.id,trap.x,trap.y,trap.z),food:.25}); log(s, 'Biofilter trap secured a tibble. Cargo infestation reduced.', 'good'); }
-  }
+  updateBiofilters(s, log);
   updateFlora(s);
 }
 export function resolveSignal(s, investigate) {
@@ -1069,10 +1199,11 @@ export function resolveSignal(s, investigate) {
   else log(s, 'Channel zero isolated. For a moment, the receiver continued speaking without power.');
   return { ok: true };
 }
-export function dischargeCell(s, x = null, y = null, z = 0) {
+export function dischargeCell(s, x = null, y = null, z = 0, siteId = 'surface') {
   if (z == null) z = 0;
   if ((x == null) !== (y == null)) return { ok: false, message: 'Provide both bank coordinates, or neither.' };
-  const site = s.sites.surface;
+  const site = s.sites[siteId];
+  if (!site) return { ok: false, message: 'Select an existing colony site.' };
   const banks = site.tiles.filter(t => t.building === 'battery' && t.hp > 0 && (x == null || (t.x === x && t.y === y && t.z === z)));
   const open = banks.filter(t => BATTERY_CAPACITY - t.charge >= CELL_CHARGE - 1e-9 && !s.jobs.some(j => j.kind === 'chargeCell' && j.site === site.id && sameCell(positionOf(j), positionOf(t))));
   open.sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
@@ -1098,19 +1229,22 @@ function legacyMeatShadow(value){
   if(['bristlemeat','glazemeat'].includes(value.kind)||['bristlecap_braise','sunberry_glaze_roast'].includes(value.recipeId)||['bristlecap_braise','sunberry_glaze_roast'].includes(value.batchRecipeId))return true;
   return Object.values(value).some(legacyMeatShadow);
 }
-// Requests, resource totals and the unpackaged thermal ledger cannot own parcel heat.
+// Only physical inventories may own ore composition or parcel heat.
 // Check the decoded objects so even a shadow written with an escaped JSON key is rejected.
-function validatePackagedHeatOwners(s) {
+function validateParcelOwners(s) {
   const pending = [s];
   let owners, ledgers;
   while (pending.length) {
     const value = pending.pop();
     const water = Object.hasOwn(value, '_waterHeat'), ice = Object.hasOwn(value, '_iceHeat'), air = Object.hasOwn(value, '_airHeat');
-    if (water || ice || air) {
+    const ore = Object.hasOwn(value, '_ore');
+    if (water || ice || air || ore) {
+      if (ore && s.version < 134) throw new Error('Legacy save contains ore composition.');
       if (water && s.version < 83) throw new Error('Legacy save contains packaged water heat.');
       if (ice && s.version < 84) throw new Error('Legacy save contains packaged ice heat.');
       if (air && s.version < 85) throw new Error('Legacy save contains packaged air heat.');
       owners ??= new Set(itemOwners(s).map(owner => owner.inventory));
+      if (ore && (!owners.has(value) || !validOreLots(value))) throw new Error('Invalid ore composition or inventory owner.');
       if (water && (!owners.has(value) || !validPackagedWater(value))) throw new Error('Invalid packaged water heat or inventory owner.');
       if (ice && (!owners.has(value) || !validPackagedIce(value))) throw new Error('Invalid packaged ice heat or inventory owner.');
       if (air && (!owners.has(value) || !validPackagedAir(value))) throw new Error('Invalid packaged air heat or inventory owner.');
@@ -1137,24 +1271,59 @@ export function deserialize(text) {
   if (!Number.isInteger(s?.version) || s.version < 40 || s.version > VERSION || s.grid !== GRID) throw new Error(`Unsupported save topology: schemas 40–${VERSION} require grid hex-odd-q-v1.`);
   if ( !Number.isSafeInteger(s.tick) || s.tick < 0 || !Number.isInteger(s.rng) || !Number.isSafeInteger(s.nextId)) throw new Error('Unsupported or invalid save.');
   if (!s.sites || !Array.isArray(s.crew) || s.crew.length < 7 || s.crew.length > MAX_CREW || (s.version < 72 && s.crew.length !== 7) || !Array.isArray(s.jobs) || !Array.isArray(s.log) || !s.stats || !s.comet || !s.flags || !s.objectives) throw new Error('Incomplete save.');
+  validateLayerThermal(s, s.version);
+  if (s.version < 137 && Object.values(s.sites).some(site =>
+    Array.isArray(site?.incidents) && site.incidents.some(i => ['thermal_shock', 'thermal_fatigue'].includes(i?.cause)))) {
+    throw new Error('Unexpected thermal fracture in legacy incident history.');
+  }
+  validateOriginalMinerals(s);
+  const originalVersion = s.version;
+  if(originalVersion<153 && s.jobs.some(j=>j?.kind==='cutLichen'))throw new Error('Legacy save contains a lichen cutting order.');
+  validateOriginalJobSupplyAssistance(s, originalVersion);
+  validateOriginalConstructionOutputs(s, originalVersion);
+  validateOriginalReactorReserves(s, originalVersion);
+  validateOriginalSeasons(s, originalVersion);
+  validateOriginalCrewShifts(s, originalVersion);
+  validateOriginalDepotReserves(s, originalVersion);
+  validateOriginalCrewBuffers(s, originalVersion);
+  validateOriginalProductionPowerReserve(s, originalVersion);
+  validateOriginalDaylightCalendar(s, originalVersion);
+  validateOriginalGrainMilling(s);
+  gateOriginalCultivationOrders(s, s.version);
+  gateOriginalHousing(s, s.version);
+  gateOriginalPhysiology(s, originalVersion);
+  gateOriginalReturnFreight(s, s.version);
+  gateOriginalSupplyReturns(s, s.version);
+  validateOriginalHydration(s);migrateHydration(s);
   const legacyIce = s.version < 84;
   validateTrade(s);
   validateOnward(s);
   validateSupplyRun(s);
+  validateOriginalRemoteFreight(s);
+  validateOriginalFlightAir(s, originalVersion);
+  if (s.version < 105 && s.jobs.some(j => j?.kind === 'chargeCell' && j.site !== 'surface')) throw new Error('Remote power-cell installation is not valid in this older save.');
   validateSupplyPolicies(s);
+  validateExtractionOrders(s); validateCultivationOrders(s);
+  validateConstructionPlans(s);
   validateProductionLinks(s);
+  validateOriginalWaterRecovery(s);
+  validateOriginalConstructionProduction(s);
+  validateOriginalDispatchProduction(s);
+  validateOriginalWorkshopSupplies(s);
   validateProductionConditions(s);
   validateCrewAreas(s);
   validateDepotItemFilters(s);
-  validateDepotFoodFilters(s);
+  validateDepotFoodAndOreFilters(s);
   validateDepotWithdrawalHolds(s);
   validateOriginalToolReclamation(s);
   validateOriginalItemHolds(s);
+  validateResourceRelocations(s);
+  normalizePileHolds(s);
   validateOriginalItemRelocations(s);
   validateOriginalItemReclamation(s);
   validateChronicle(s);
   const legacyPackaging = s.version < 85;
-  validatePackagedHeatOwners(s);
+  validateParcelOwners(s);
   if(legacyCompression&&legacyGasWorkShadow(s))throw new Error('Legacy save contains gas compression state.');
   if(s.version<76&&(s.region?.schema===3||Object.hasOwn(s,'satellites')||s.jobs.some(j=>j.kind==='launchSatellite')||Object.values(s.sites).some(site=>Object.hasOwn(site.liquids||{},'initial')||site.tiles?.some(t=>['biome','temperatureOffset','basin','initialWater'].some(k=>Object.hasOwn(t,k))))))throw new Error('Legacy procedural environment or satellite state.');
   if(s.version<77&&(Object.hasOwn(s,'sectorSites')||(Array.isArray(s.creatures)&&s.creatures.some(c=>c&&Object.hasOwn(c,'site')&&c.site!=='surface'))))throw new Error('Legacy sector or off-site wildlife state.');
@@ -1162,11 +1331,17 @@ export function deserialize(text) {
   if(legacyWaterHeat&&Object.values(s.sites).some(site=>['waterInitial','waterLoaded','waterRemoved'].some(k=>Object.hasOwn(site.thermal||{},k))||site.tiles?.some(t=>Object.hasOwn(t,'liquidHeat')||[t.waterPipe,t.waterStore].some(n=>n&&Object.hasOwn(n,'heat')))))throw new Error('Legacy save contains water thermal state.');
   if(legacyWaterVapor&&Object.values(s.sites).some(site=>Object.hasOwn(site,'vapor')||site.tiles?.some(t=>[t.pipe,t.gasStore].some(n=>n&&(Object.hasOwn(n,'condensate')||Object.hasOwn(n.gas||{},'vapor'))))||[...(site.rooms||[]).map(r=>r.gas),site.atmosphere?.vented,site.atmosphere?.injected,...['loaded','extracted','delivered','vented'].map(k=>site.gasNetwork?.[k])].some(g=>g&&Object.hasOwn(g,'vapor'))))throw new Error('Legacy save contains water vapor state.');
   if(s.version<72&&Object.hasOwn(s,'population'))throw new Error('Legacy population state.');
+  migrateDaylightCalendar(s, originalVersion);
+  migratePhysiology(s, originalVersion);
   if(s.version<64&&s.resources){if((s.resources.tools||0)!==0)throw new Error('Legacy tools.');s.resources.tools=0;}
   for (const r of RESOURCES) if (!Number.isFinite(s.resources?.[r]) || s.resources[r] < 0) throw new Error('Invalid resources.');
   if(s.version<65&&Object.values(s.sites).some(site=>!['surface','comet'].includes(site.id)&&site.tiles?.some(t=>t.deposit?.resource==='ice')))throw new Error('Legacy ice reserve site.');
   if(s.version<68&&Object.hasOwn(s,'region')&&s.region?.schema!==1)throw new Error('Legacy planetary region schema.');
   if(s.version>=65)validateRegion(s);
+  validateDaylightCalendar(s);
+  validateSeasons(s);
+  validateReactorReserves(s);
+  validateJobSupplyAssistance(s);
   for (const id of Object.keys(siteDefinitions(s))) {
     const site = s.sites[id], size = s.version>=65 ? siteDefinition(s,id).size : id === 'surface' ? 26 : 18;
     if (site?.id !== id || site.size !== size || site.tiles?.length !== size ** 2 * (s.version>=55?site.levels?.length:1) || !Array.isArray(site.rooms) || !site.power) throw new Error('Invalid site.');
@@ -1249,7 +1424,7 @@ export function deserialize(text) {
   if (s.mission && (!siteDefinition(s,s.mission.site)?.fuel || !['outbound', 'working', 'boarding', 'returning'].includes(s.mission.phase) || !Array.isArray(s.mission.crew) || !expeditionCrewCountAllowed(s,s.mission.site,s.mission.crew.length) || new Set(s.mission.crew).size !== s.mission.crew.length || !s.mission.crew.every(id => ids.has(id)) || !Number.isFinite(s.mission.remaining) || !s.mission.cargo)) throw new Error('Invalid expedition.');
   const amount = v => Number.isFinite(v) && v >= 0;
   const percent = v => amount(v) && v <= 100;
-  const inventory = v => v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([r, n]) => r === '_food' || r === '_items' || r === '_waterHeat' || r === '_iceHeat' || r === '_airHeat' || (RESOURCES.includes(r) && amount(n))) && validFoodLots(v) && validItemLots(v) && validPackagedWater(v) && validPackagedIce(v) && validPackagedAir(v);
+  const inventory = v => v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([r, n]) => r === '_food' || r === '_items' || r === '_waterHeat' || r === '_iceHeat' || r === '_airHeat' || r === '_ore' || (RESOURCES.includes(r) && amount(n))) && validOreLots(v) && validFoodLots(v) && validItemLots(v) && validPackagedWater(v) && validPackagedIce(v) && validPackagedAir(v);
   validateOutpostState(s);
   if (!Number.isSafeInteger(s.comet.arrives) || !Number.isSafeInteger(s.comet.leaves) || s.comet.leaves <= s.comet.arrives || !Object.values(s.stats).every(amount)) throw new Error('Invalid simulation counters.');
   for (const site of Object.values(s.sites)) {
@@ -1266,7 +1441,7 @@ export function deserialize(text) {
       const derived = { ...r, ...(legacyRoomPressure?{heat:undefined}:{}) }; refreshRoom(derived);
       if (!['pressure', 'oxygenFraction', 'co2Fraction', 'air'].every(k => close(r[k], derived[k]))) throw new Error('Room readings do not match stored gas and heat.');
     }
-    for (const t of site.tiles) if (t.building === 'door' && (!['auto', 'open', 'closed'].includes(t.doorMode) || !Number.isSafeInteger(t.doorUntil) || t.doorUntil < 0 || t.doorUntil > s.tick + 3)) throw new Error('Invalid pressure door.');
+    validatePressureDoors(s,site,originalVersion);
     const topology = { ...site, thermal: { ...site.thermal }, rooms: [], atmosphere: { ...atmosphere, vented: { ...atmosphere.vented } } }; updateRooms(topology);
     const signature = r => `${r.z}:`+[...r.cells].sort().join(';');
     const expected = new Map(topology.rooms.map(r => [signature(r), r]));
@@ -1280,13 +1455,16 @@ export function deserialize(text) {
       if (!RECIPES[t.building]) { if (m !== undefined) throw new Error('Inventory attached to a missing machine.'); continue; }
       if(!recipe||!selected)throw new Error('Invalid production recipe.');
       if (!m || !inventory(m.input) || !inventory(m.output) || !inventory(m.batch) || typeof m.enabled !== 'boolean' || typeof m.status !== 'string' || m.status.length > 120 || !Number.isFinite(m.progress) || m.progress < 0 || m.progress > recipe.duration) throw new Error('Invalid machine state.');
-      if (m.progress === recipe.duration && (legacyIce || t.building !== 'iceProcessor' || !m.batch.ice || packagedIceHeat(m.batch) >= m.batch.ice * MELTING_KELVIN)) throw new Error('Invalid completed machine progress.');
+      const preparedIce = !legacyIce && t.building === 'iceProcessor' && m.batch.ice > 0 && m.progress === recipe.duration;
+      const readyIce = preparedIce && packagedIceHeat(m.batch) >= m.batch.ice * MELTING_KELVIN;
+      if ((m.progress === recipe.duration && !preparedIce) || readyIce !== (m.iceAwaitingUnload === true))
+        throw new Error('Invalid completed machine progress.');
       if (resourceEntries(m.input).some(([r, n]) => !selected.input[r] || n > selected.input[r] * 2) || resourceEntries(m.output).some(([r]) => t.building === 'toolbench' ? !Object.values(TOOL_RECIPES).some(candidate => candidate.output[r]) : !recipe.output[r]) || quantity(m.output) > OUTPUT_CAPACITY) throw new Error('Invalid machine buffers.');
       if (m.legacyCrop !== undefined && (m.legacyCrop !== true || t.building !== 'farm' || m.batch.water !== 1 || resourceEntries(m.batch).some(([r, n]) => r !== 'water' && n))) throw new Error('Invalid legacy crop.');
       const batchInput = m.legacyCrop ? { water: 1 } : recipe.input;
       if (quantity(m.batch) ? RESOURCES.some(r => (m.batch[r] || 0) !== (batchInput[r] || 0)) : m.progress !== 0) throw new Error('Invalid production batch.');
       if (quantity(m.batch)&&recipe.foodKinds&&Object.entries(recipe.foodKinds).some(([kind,n])=>Math.abs(foodOfKind(m.batch,kind)-n)>1e-8))throw new Error('Invalid production ingredients.');
-      if(quantity(m.batch)&&t.building==='galley'&&Math.abs(rawFood(m.batch)-(m.batch.food||0))>1e-8)throw new Error('Prepared food cannot be a raw ingredient.');
+      if(quantity(m.batch)&&usesRawFood(recipe)&&Math.abs(rawFood(m.batch)-(m.batch.food||0))>1e-8)throw new Error('Prepared food cannot be a raw ingredient.');
       if ((recipe.lifeSupport || recipe.automatic) && quantity(m.batch)) throw new Error('Life support does not hold a production batch.');
     }
   }
@@ -1299,7 +1477,7 @@ export function deserialize(text) {
     if(delivery?.recipeId===undefined)return true;
     if(delivery.kind!=='input'||!validShipmentPosition(s.sites[siteId],delivery.target))return false;
     // A destination may have been dismantled since pickup; hauling recovers the physical cargo.
-    return delivery.recipeId!=='legacy_crop'&&(Object.hasOwn(CROPS,delivery.recipeId)||Object.hasOwn(MEAL_RECIPES,delivery.recipeId)||Object.hasOwn(TOOL_RECIPES,delivery.recipeId));
+    return delivery.recipeId!=='legacy_crop'&&(Object.hasOwn(CROPS,delivery.recipeId)||Object.hasOwn(MEAL_RECIPES,delivery.recipeId)||Object.hasOwn(MILLING_RECIPES,delivery.recipeId)||Object.hasOwn(TOOL_RECIPES,delivery.recipeId));
   };
   for (const c of s.crew) {
     if(c.delivery&&!validDeliveryRecipe(c.delivery,c.site))throw new Error('Invalid shipment recipe.');
@@ -1312,10 +1490,10 @@ export function deserialize(text) {
         if (c.carry || c.job || !returnCrewIds(s).includes(c.id) || s.mission?.phase !== 'working' || c.site !== s.mission.site || !validShipmentPosition(s.sites[c.site],intent.target) || !inventory(intent.items) || quantity(intent.items) <= 0 || quantity(intent.items) > CARRY_CAPACITY) throw new Error('Invalid salvage pickup.');
         continue;
       }
-      if (!intent || !['air', 'rest', 'meal', 'haul', 'leisure', 'medical', 'temperature', 'sanitation', 'equipTool'].includes(intent.type) || c.site === 'transit' || c.job || (intent.target !== null && !(intent.type === 'haul' ? validShipmentPosition(s.sites[c.site],intent.target) : validCrewPosition(s.sites[c.site],intent.target))) || (intent.type === 'haul' && !intent.target) || (intent.type === 'meal' && (!Number.isInteger(intent.servings) || intent.servings < 0 || intent.servings > 8))) throw new Error('Invalid crew intention.');
+      if (!intent || !['air', 'rest', 'meal', 'drink', 'haul', 'leisure', 'medical', 'temperature', 'sanitation', 'equipTool'].includes(intent.type) || c.site === 'transit' || c.job || (intent.target !== null && !(intent.type === 'haul' ? validShipmentPosition(s.sites[c.site],intent.target) : validCrewPosition(s.sites[c.site],intent.target))) || (intent.type === 'haul' && !intent.target) || (intent.type === 'meal' && (!Number.isInteger(intent.servings) || intent.servings < 0 || intent.servings > 8))) throw new Error('Invalid crew intention.');
       if(intent.type==='haul'&&(!validDeliveryRecipe(intent.destination,c.site)||(intent.recipeId!==undefined&&intent.recipeId!==intent.destination?.recipeId)||(intent.foodKinds!==undefined&&!validKinds(intent.foodKinds,intent.items?.food||0))))throw new Error('Invalid food pickup claim.');
       if(intent.type==='haul'&&intent.foodKinds!==undefined){
-        const recipe=Object.hasOwn(MEAL_RECIPES,intent.recipeId)?MEAL_RECIPES[intent.recipeId]:null;
+        const recipe=Object.hasOwn(MEAL_RECIPES,intent.recipeId)?MEAL_RECIPES[intent.recipeId]:Object.hasOwn(MILLING_RECIPES,intent.recipeId)?MILLING_RECIPES[intent.recipeId]:null;
         if(!recipe||intent.destination.kind!=='input'||intent.items.food>recipe.input.food*2+1e-8||recipe.foodKinds&&Object.entries(intent.foodKinds).some(([kind,n])=>!recipe.foodKinds[kind]||n>recipe.foodKinds[kind]*2+1e-8))throw new Error('Pickup ingredients do not match the claimed recipe.');
       }
       if (intent.type === 'rest' && intent.target) { const k = `${c.site}/${cellKey(intent.target)}`; if (claimedBeds.has(k)) throw new Error('Bunk reserved twice.'); claimedBeds.add(k); }
@@ -1328,23 +1506,25 @@ export function deserialize(text) {
   if (s.jobs.length > 2000) throw new Error('Too many orders.');
   for (const j of s.jobs) {
     if (![1, 3, 5].includes(j.priority) || (j.blockedReason !== null && typeof j.blockedReason !== 'string')) throw new Error('Invalid job priority.');
-    if (typeof j.id !== 'string' || !/^job-\d+$/.test(j.id) || jobs.has(j.id) || !s.sites[j.site] || !Number.isInteger(j.x) || !Number.isInteger(j.y) || !inside(s.sites[j.site], j.x, j.y) || !['build', 'mine', 'gather', 'plant', 'waterPlant', 'remove', 'repair', 'service', 'refit', 'loadShuttle', 'unloadShuttle', 'loadCargo', 'unloadCargo', 'repairWaterPipe', 'removeWaterPipe', 'repairPipe', 'removePipe', 'repairCable', 'removeCable', 'treat', 'feed', 'hygiene', 'operate', 'animalDispatch','animalButcher','animalDiscard','animalCare', 'animalHarvest', 'animalTreat', 'animalLead', 'extinguish', 'chargeCell', 'replaceFuse', 'launchSatellite', 'trade', 'relocateItem'].includes(j.kind) || !inventory(j.cost) || !amount(j.remaining) || !amount(j.work) || j.work === 0 || j.remaining > j.work || (j.kind === 'build' && !BUILDINGS[j.building]) || (j.worker && !ids.has(j.worker))) throw new Error('Invalid work order.');
-    const k = isItemRelocation(j) ? `relocation/${j.id}` : ['feed', 'hygiene'].includes(j.kind) ? `${j.kind}/${j.patient}` : `${['operate','extinguish'].includes(j.kind) ? j.kind+'/' : ''}${j.site}/${cellKey(positionOf(j))}`;
+    if (typeof j.id !== 'string' || !/^job-\d+$/.test(j.id) || jobs.has(j.id) || !s.sites[j.site] || !Number.isInteger(j.x) || !Number.isInteger(j.y) || !inside(s.sites[j.site], j.x, j.y) || !['build', 'mine', 'gather', 'cutLichen', 'plant', 'waterPlant', 'remove', 'repair', 'service', 'refit', 'loadShuttle', 'unloadShuttle', 'loadCargo', 'unloadCargo', 'repairWaterPipe', 'removeWaterPipe', 'repairPipe', 'removePipe', 'repairCable', 'removeCable', 'treat', 'feed', 'hydrate', 'hygiene', 'operate', 'animalDispatch','animalButcher','animalDiscard','animalCare', 'animalHarvest', 'animalTreat', 'animalLead', 'extinguish', 'chargeCell', 'replaceFuse', 'launchSatellite', 'trade', 'relocateItem', 'relocateResource'].includes(j.kind) || !inventory(j.cost) || !amount(j.remaining) || !amount(j.work) || j.work === 0 || j.remaining > j.work || (j.kind === 'build' && !BUILDINGS[j.building]) || (j.worker && !ids.has(j.worker))) throw new Error('Invalid work order.');
+    const k = (isItemRelocation(j) || isResourceRelocation(j)) ? `relocation/${j.id}` : ['feed', 'hydrate', 'hygiene'].includes(j.kind) ? `${j.kind}/${j.patient}` : `${['operate','extinguish'].includes(j.kind) ? j.kind+'/' : ''}${j.site}/${cellKey(positionOf(j))}`;
     const claims=reserved.get(k)||[],prior=claims[0];
     if(claims.length&&!(claims.length===1&&prior.animal===j.animal&&['animalCare','animalTreat'].includes(j.kind)&&['animalCare','animalTreat'].includes(prior.kind)&&prior.kind!==j.kind))throw new Error('Duplicate tile reservation.');
     reserved.set(k,[...claims,j]);jobs.add(j.id);
     if (j.worker && !s.crew.some(c=>c.id===j.worker&&c.job===j.id&&c.site===j.site)) throw new Error('Invalid worker reservation.');
-    if (!inventory(j.materials) || !Array.isArray(j.sources) || !j.sources.every(source => validShipmentPosition(s.sites[j.site],{x:source.x,y:source.y,z:source.z}) && (source.kind === 'output' ? isItemRelocation(j) : ['stock', 'drop', 'imports', 'freight'].includes(source.kind)) && inventory(source.items))) throw new Error('Invalid material reservation.');
+    if (!inventory(j.materials) || !Array.isArray(j.sources) || !j.sources.every(source => validShipmentPosition(s.sites[j.site],{x:source.x,y:source.y,z:source.z}) && (source.kind === 'output' ? (s.version >= 129 || isItemRelocation(j) || isResourceRelocation(j)) : ['stock', 'drop', 'imports', 'freight'].includes(source.kind)) && inventory(source.items))) throw new Error('Invalid material reservation.');
     const ingredients=j.kind==='animalCare'?livestockDef(s.creatures.find(c=>c.id===j.animal))?.feedKinds:j.kind==='plant'&&Object.hasOwn(FLORA,j.plantSpecies)&&FLORA[j.plantSpecies].foodKind?{[FLORA[j.plantSpecies].foodKind]:CULTIVATION.plantFood}:null;
     if(ingredients?(!validKinds(j.foodKinds,j.cost.food||0)||Object.keys(j.foodKinds).length!==Object.keys(ingredients).length||Object.entries(ingredients).some(([kind,n])=>j.foodKinds[kind]!==n)):j.foodKinds!==undefined)throw new Error('Invalid typed ingredient reservation.');
     if(ingredients){
       const parcels=[j.materials,...j.sources.map(source=>source.items),...s.crew.filter(c=>c.delivery?.kind==='job'&&c.delivery.job===j.id).map(c=>c.carry)];
       if(parcels.some(inv=>Math.abs(Object.keys(ingredients).reduce((n,kind)=>n+foodOfKind(inv,kind),0)-(inv?.food||0))>1e-8)||Object.entries(ingredients).some(([kind,n])=>parcels.reduce((total,inv)=>total+foodOfKind(inv,kind),0)>n+1e-8))throw new Error('Reserved food contains incompatible ingredients.');
     }
-    if(j.kind==='chargeCell'&&(j.site!=='surface'||j.building!==null||Object.keys(j.cost).length!==1||j.cost.cells!==1||j.work!==CELL_INSTALL_WORK||j.missingFood!==0||j.foodSpoiled!==0))throw new Error('Invalid paid power-cell installation.');
+    if(j.kind==='chargeCell'&&(j.building!==null||Object.keys(j.cost).length!==1||j.cost.cells!==1||j.work!==CELL_INSTALL_WORK||j.missingFood!==0||j.foodSpoiled!==0))throw new Error('Invalid paid power-cell installation.');
     if(j.kind==='build'&&j.building==='stairwell'){const def=BUILDINGS.stairwell;if(j.work!==def.work||Object.keys(j.cost).length!==Object.keys(def.cost).length||Object.entries(def.cost).some(([r,n])=>j.cost[r]!==n))throw new Error('Invalid paid stairwell order.');}
     if(j.kind==='operate'&&j.worker){const c=s.crew.find(c=>c.id===j.worker),recipe=recipeFor(shipmentTile(s.sites[j.site],positionOf(j)));if((c.skills.production?.level||0)<(recipe?.minSkill||0))throw new Error('Production operator lacks recipe skill.');}
-    if(j.kind==='gather'){
+    if(j.kind==='cutLichen'){
+      if(!validSavedLichenCut(s,j))throw new Error('Invalid lichen cutting order.');
+    }else if(j.kind==='gather'){
       if(!Object.hasOwn(FLORA,j.plantSpecies)||!FLORA[j.plantSpecies].foodKind||!Number.isSafeInteger(j.plantHarvests)||j.plantHarvests<0||j.building!==null||j.work!==FLORA[j.plantSpecies].work||Object.keys(j.cost).length||Object.keys(j.materials).length||j.sources.length||j.missingFood!==0||j.foodSpoiled!==0||!gatheringJobValid(s,j))throw new Error('Invalid gathering order.');
     }else if(j.kind==='plant'||j.kind==='waterPlant'){
       const resource=j.kind==='plant'?'food':'water',cost=j.kind==='plant'?CULTIVATION.plantFood:CULTIVATION.waterDose,work=j.kind==='plant'?CULTIVATION.plantWork:CULTIVATION.waterWork;
@@ -1355,6 +1535,7 @@ export function deserialize(text) {
     if (j.remaining < j.work && !materialsReady(j) && !(j.foodSpoiled > 0 && RESOURCES.filter(r => r !== 'food').every(r => (j.materials[r] || 0) >= (j.cost[r] || 0)))) throw new Error('Work performed without delivered materials.');
     if (RESOURCES.some(r => Math.abs((reservedItems[r] || 0) + (r === 'food' ? j.missingFood : 0) - (j.cost[r] || 0)) > 1e-8)) throw new Error('Material reservation does not match order.');
   }
+  validateResourceRelocations(s);
   validateItemRelocations(s);
   validateItemReclamation(s);
   validateMaterials(s);
@@ -1375,9 +1556,20 @@ export function deserialize(text) {
   if (!Array.isArray(s.creatures) || s.creatures.length > 100 || !s.creatures.every(c => c && typeof c.id === 'string' && (isLivestock(c)||c.species==='tibble') && settlementSite(s.sites[c.site]) && Number.isInteger(c.x) && Number.isInteger(c.y) && inside(s.sites[c.site], c.x, c.y) && percent(c.health) && percent(c.fed) && amount(c.age))) throw new Error('Invalid wildlife.');
   if (s.anomaly !== null && (typeof s.anomaly.title !== 'string' || typeof s.anomaly.description !== 'string' || typeof s.anomaly.resolved !== 'boolean')) throw new Error('Invalid signal.');
   if (s.log.length > 60 || !s.log.every(e => amount(e.tick) && typeof e.message === 'string' && e.message.length < 4000)) throw new Error('Invalid event log.');
-  validateAnimalHealth(s); validateFlora(s); validateCultivation(s); validateAirlocks(s); validateFreightState(s); validateBreakers(s); validateFuses(s); validateFuseWork(s); validateSatellites(s); validateEnvironment(s); validatePlumbing(s,{legacyHeat:legacyWaterHeat}); validateGasNetworks(s,{legacyHeat:legacyGasHeat}); validateLiquids(s); validateWaterVapor(s); validateReactors(s); validateFire(s); validateTransport(s); validateHusbandry(s); validateBreeding(s); validateAnimalTraits(s); validateCarcasses(s); validatePastures(s); validateWater(s); validateHousing(s); validateComfort(s); validatePossessions(s);validateToolPickups(s); validateDesignations(s); validateHygiene(s); validateSanitation(s); validateFood(s); validateThermal(s,{legacyHeat:legacyGasHeat,legacyWaterHeat,legacyCompression,legacyPackaging}); validateStorage(s); validateProduction(s); validateMedicine(s); validateNursing(s); validateCrewLife(s); validateShuttle(s); validatePreflight(s);
-  validateReliability(s); validatePopulation(s);
-  for (const site of Object.values(s.sites))validatePower(legacySolarModel?{...s,version:58}:legacyWaterPhases?{...s,version:79}:s,site);
+  validateAnimalHealth(s); validateFlora(s); validateCultivation(s); validateAirlocks(s); validateFreightState(s); validateBreakers(s); validateFuses(s); validateFuseWork(s); validateSatellites(s); validateEnvironment(s); validatePlumbing(s,{legacyHeat:legacyWaterHeat}); validateGasNetworks(s,{legacyHeat:legacyGasHeat}); validateLiquids(s); validateWaterVapor(s); validateReactors(s); validateFire(s); validateTransport(s); validateHusbandry(s); validateBreeding(s); validateAnimalTraits(s); validateCarcasses(s); validatePastures(s); validateWater(s); validateHousing(s); validateComfort(s); validatePossessions(s);validateToolPickups(s); validateDesignations(s); validateHygiene(s); validateSanitation(s); validateFood(s); validateThermal(s,{legacyHeat:legacyGasHeat,legacyWaterHeat,legacyCompression,legacyPackaging}); validateStorage(s); validateDepotReserves(s); validateCrewBuffers(s); validateProduction(s); validateProductionPowerReserves(s); validateMedicine(s); validateNursing(s); validateHydration(s); validateCrewLife(s); validateCrewShifts(s); validateShuttle(s); validatePreflight(s);
+  validateReliability(s); validatePopulation(s); validatePhysiology(s); validateExtractionOrders(s); validateCultivationOrders(s); validateConstructionPlans(s);
+  // Validate the saved standby and heater previews under their own rules
+  // before a new flight forecast can change the surface power requests.
+  const legacyService = originalVersion >= 138 && originalVersion < 141 &&
+    ['loading', 'preparing'].includes(s.supplyRun?.phase) &&
+    s.sites.surface.tiles.some(t => t.machine?.productionStandby || t.machine?.surplusHeat);
+  const powerState = legacySolarModel ? {...s,version:58} : legacyWaterPhases ? {...s,version:79} :
+    legacyService ? {...s,version:originalVersion} : s;
+  for (const site of Object.values(s.sites)) validatePower(powerState,site);
+  if (legacyService) {
+    refreshPower(s,s.sites.surface,false);
+    validatePower(s,s.sites.surface);
+  }
   const recorded = s.resources; syncResources(s);
   if (RESOURCES.some(r => Math.abs(recorded[r] - s.resources[r]) > 1e-9)) throw new Error('Depot totals do not match stored materials.');
   if(legacyGasHeat)initializeGasHeat(s,{legacy:true});

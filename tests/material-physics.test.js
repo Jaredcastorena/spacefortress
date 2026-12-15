@@ -5,6 +5,8 @@ import {tileAt} from '../src/spatial.js';
 import {updateRooms,roomAt} from '../src/atmosphere.js';
 import {initializeThermal,updateThermal,validateThermal,HEAT_CAPACITY} from '../src/thermal.js';
 import {installMaterial} from '../src/materials.js';
+import {LATTICES} from '../src/mineral-laws.js';
+import {advanceThermalCycle,startThermalCycle} from '../src/thermal-cycle.js';
 import {damage} from '../src/maintenance.js';
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 // Synthetic enclosed cells isolate conductivity, without construction grants
@@ -38,8 +40,39 @@ for(const state of ['intact','damaged','open','broken'])test(`composite ${state}
  const difference=['open','broken'].includes(state)?0:32*.015*.75;close(b.lower.heat-a.lower.heat,difference);
 });
 
+test('a failed upper slab moves extra heat between rooms without exchanging gas or losing energy',()=>{
+ const intact=fixture(),failed=fixture();
+ for(const f of [intact,failed]){
+  installMaterial(f.slab,'floor','alloy');
+  temperature(f,f.lower,40);
+  temperature(f,f.upper,0);
+ }
+ const history=advanceThermalCycle(LATTICES.alloy,startThermalCycle(0),200);
+ assert.equal(history.reason,'shock');
+ failed.slab.layerThermal={floor:{temperature:20,history}};
+ tick(intact);tick(failed);
+ close(intact.lower.heat-failed.lower.heat,40*.2);
+ close(failed.upper.heat-intact.upper.heat,40*.2);
+});
+
 test('material resistance affects only structure damage and leaves cable damage and floor ownership independent',()=>{
  const f=fixture();f.wall.terrain='floor';installMaterial(f.wall,'floor','composite');installMaterial(f.wall,'structure','composite');f.wall.cable={hp:100,enabled:true};
  damage(f.s,f.site,f.wall,'structure',20,'debris');assert.equal(f.wall.hp,88);assert.equal(f.wall.cable.hp,100);
  damage(f.s,f.site,f.wall,'cable',20,'debris');assert.equal(f.wall.cable.hp,80);assert.equal(f.wall.hp,88);assert.deepEqual(f.wall.materials,{floor:'composite',structure:'composite'});
 });
+
+for (const [material, conduction, damageRate] of [['sunwire',3,1], ['frostglass',.1,1/3]]) {
+ test(material + ' transmits the predicted heat and structure damage', () => {
+  const reference = fixture(), sample = fixture();
+  installMaterial(sample.slab,'floor',material);
+  installMaterial(sample.wall,'structure',material);
+  for (const f of [reference,sample]) {
+   temperature(f,f.lower,40);
+   temperature(f,f.upper,0);
+   tick(f);
+  }
+  close(sample.upper.heat-reference.upper.heat, 40*.015*(conduction-1));
+  damage(sample.s,sample.site,sample.wall,'structure',30,'debris');
+  close(sample.wall.hp,100-30*damageRate);
+ });
+}

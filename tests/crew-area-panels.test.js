@@ -1,6 +1,8 @@
 import test from 'node:test';
+import {createMapCursor,pastTapThreshold} from '../src/map-input.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { createGame, serialize } from '../src/simulation.js';
 import { executeAction } from '../src/controls.js';
 import { createCrewAreaView, crewAreaEditor, crewAreaDetails, restoreCrewAreaFocus } from '../src/crew-area-panels.js';
@@ -77,6 +79,17 @@ test('draft names and crew choices remain private while focus falls back after r
   let focused;const control=key=>({dataset:{areaFocus:key},focus:()=>{focused=key;}}),root={querySelectorAll:()=>[control('summary'),control('name')]};
   restoreCrewAreaFocus(root,'name');assert.equal(focused,'name');restoreCrewAreaFocus(root,'remove');assert.equal(focused,'summary');
   assert.match(app,/paintCrewArea\(state, painting\.area, \[\{ x: pos\.x, y: pos\.y, z: pos\.z \}\], painting\.add\)/);
-  assert.match(app,/const click = !pointer\.moved/);assert.match(app,/e\.key === 'Escape' && crewAreaView\.paint/);
+  // Reuse the map-event VM boundary: a drag pans, while a primary click paints once.
+  const handlers={},paints=[],world={focus(){},setPointerCapture(){},addEventListener:(name,callback)=>handlers[name]=callback},renderer={pan:{x:0,y:0},screenToTile:(x,y)=>({x,y,z:0})};
+  const context={$:()=>world,state:s,siteId:'surface',mode:'inspect',building:null,buildMaterial:'alloy',deckView:{capture:()=>({site:'surface',z:0,revision:0}),matches:()=>true,z:0},renderer,
+    pastTapThreshold,mapCursor:createMapCursor(renderer,{}),
+    extractionAreaView:{begin:()=>false,cancel(){}},refreshExtractionArea(){},result(){},refresh(){},resourceRelocationPicker:{current:()=>null},itemRelocationPicker:{current:()=>null},
+    crewAreaView:{paint:()=>({area:'draft-area',add:true})},paintCrewArea:(state,area,cells,add)=>{paints.push({area,cells:Array.from(cells,cell=>({...cell})),add});return {ok:true};}};
+  const start=app.indexOf('let pointer = null;'),end=app.indexOf("$('inspector').addEventListener('keydown'",start);vm.runInNewContext(app.slice(start,end),context);
+  const event=(x,y,button=0)=>({pointerId:1,isPrimary:true,offsetX:x,offsetY:y,button});
+  handlers.pointerdown(event(4,10));handlers.pointermove(event(24,30));handlers.pointerup(event(24,30));assert.deepEqual(renderer.pan,{x:20,y:20});assert.equal(paints.length,0);
+  handlers.pointerdown(event(4,10));handlers.pointerup(event(4,10));handlers.pointerup(event(4,10));assert.deepEqual(paints,[{area:'draft-area',cells:[{x:4,y:10,z:0}],add:true}]);
+  handlers.pointerdown(event(4,10,2));handlers.pointerup(event(4,10,2));assert.equal(paints.length,1);
+  assert.match(app,/e\.key === 'Escape' && crewAreaView\.paint/);
   assert.match(app,/form:not\(\[data-simulation-action\]\)/);
 });

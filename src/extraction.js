@@ -1,3 +1,5 @@
+import { assayedOre } from './ore-lots.js';
+import { assayOre } from './mineral-laws.js';
 import { temperatureAt } from './thermal.js';
 import { KELVIN_ZERO } from './thermal-units.js';
 import { ICE_HEAT_CAPACITY, MELTING_KELVIN, WATER_LATENT_HEAT } from './water-thermal.js';
@@ -25,6 +27,7 @@ function planExtraction(tile) {
 }
 export function extractionStatus(tile, site) {
   const result = planExtraction(tile);
+  if (site && result?.output.ore) result.assay = assayOre(site.id, tile, result.source);
   if (site && result?.output.ice) {
     // An exposed seam yields solid ice even when the surrounding tile is warm.
     const ambient = temperatureAt(site, tile.x, tile.y, tile.z ?? 0) + KELVIN_ZERO;
@@ -37,6 +40,7 @@ export function extractionStatus(tile, site) {
 }
 export function extractTile(tile, site) {
   const result=extractionStatus(tile, site);if(!result)return null;
+  if (result.assay) result.output = assayedOre(result.assay.id, result.output.ore);
   if (result.iceHeat !== undefined) Object.assign(result.output, packagedIce(result.output.ice, result.iceHeat));
   if(result.source==='deposit'){tile.deposit.remaining-=result.output[result.kind];result.remaining=tile.deposit.remaining;}
   else if(result.source==='building')tile.building=null;

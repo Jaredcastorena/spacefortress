@@ -1,0 +1,56 @@
+{
+  "schema": 135,
+  "sourceFingerprint": "c3bd0b19c37be4de7d1e2653ef43d6fd0f102f0bdee03e50c1ca7973710e578c",
+  "sourceFileCount": 247,
+  "sourceFingerprintFormat": "SHA-256 of sorted src/*.js records, each relative path, LF, bytes.",
+  "sourceOrigin": "Unmodified checkpoint 140 web build. One depot ore filter and two extraction orders through executeAction as agent at tick zero.",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 3
+  },
+  "initialSHA256": "bbd2faa4c425dc76f99dbaa7d94e0b3dce1c2b1f61d12ad3ba54bc06bc7ce292",
+  "tick": 0,
+  "actions": [
+    [
+      "depot.ore_filter",
+      {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "filter": "miststone"
+      }
+    ],
+    [
+      "extraction.configure",
+      {
+        "site": "surface",
+        "x": 4,
+        "y": 10,
+        "z": 0,
+        "mode": "stock",
+        "stock": {
+          "resource": "ore",
+          "target": 11
+        }
+      }
+    ],
+    [
+      "extraction.configure",
+      {
+        "site": "surface",
+        "x": 17,
+        "y": 14,
+        "z": 0,
+        "mode": "stock",
+        "stock": {
+          "resource": "ice",
+          "target": 6
+        }
+      }
+    ]
+  ],
+  "actionsSHA256": "853320d94c72d3b6d84e869bbde5e6acd46e94c0016a64537b730f8298fc68c9",
+  "jsonSHA256": "1718dcb0950fe9f3c0123d8d583016b6dc71107c5dc5f404495e5f405a0def04",
+  "gzipSHA256": "b839f364258abcd1a7dba74fe6232e38f167d2336fc287f12c69745bf88abba7"
+}

@@ -1,0 +1,14 @@
+{
+  "schema": 117,
+  "producer": "Checkpoint120 runtime ae98ae660093e89d63cec84e9bf976cda95c0a21ab565cc76b65cdbf659e3b17",
+  "scope": "Prepared personal-meal boundary; not an ordinary colony journey.",
+  "preparation": [
+    "createGame()",
+    "crew-0 placed at surface depot 8,10,0; hunger20 and empty meal intent",
+    "original producer validates the save",
+    "step twice; original producer validates continuation"
+  ],
+  "sha256": "48be1c8e903ce8703b84dc8eadc28907a3c8c83d00bcf83570df1ba094575a8d",
+  "nextSha256": "b81e8c4ac84d21ccad9cb64e037b0f49c156de60138ba60b1f92af38272eaf7f",
+  "nextTick": 2
+}

@@ -1,5 +1,218 @@
 # Structured simulation interface and recordings
 
+Save 161 and observation/recording 108 add [Automatic heating](water-supply.md#automatic-heating). Send `production.auto_heat` with `site`, `x`, `y`, optional `z` and boolean `enabled`. The ice processor stores `machine.autoHeat` only when enabled. The independent `machine.iceAwaitingUnload` flag marks a fully prepared batch melted outside an operator stroke. Both flags are sparse true. Existing saves open with the switch off.
+
+When either flag is set, `derived.autoHeat` reports the phase, remaining heat and labor, rated power and status. Changes use `auto_heat`. Events `production.auto_heat.configured`, `production.auto_heat.released`, `production.auto_heat.applied` and `production.ice.ready` identify the setting, operator handoff, electrical input and completed melt. Only `production.batch.completed` records the resulting water. Follow `inventory.transferred` to verify delivery.
+
+Save 160 and observation/recording 107 add [flight cost protection](standing-supplies.md#protect-home-reserves-from-flight-costs). Pass optional boolean `protectServiceReserve` to `supply.policy.configure`. The order stores true only when enabled. Older orders keep cargo-only limits. Existing trips and manual supply runs are unaffected.
+
+For a protected policy, `preview.serviceReserve` and `supply.policy.checked.serviceReserve` report resources with both a positive home minimum and an outstanding service cost. Each entry includes `minimum`, `service`, `required`, `reachable` and `missing`. The map is empty when no flight costs overlap a minimum. The booking check can return `service_reserve` when a payable flight would breach the floor. Existing empty-load, capacity and `departure_supplies` checks still take precedence. The supply policy observation uses `supply_policies` changes. A workshop planning a future flight counts the higher of this route’s applicable floor and the shared replenishment target.
+
+Observation/recording 106 adds [stock source priority](extraction-stock.md#prioritize-one-seam) without changing save 159. `extraction.configure` and `extraction.area` retain their arguments. Use `priority` 5, 3 or 1 for High, Normal or Low. Priority now also orders eligible sources inside a matching site, resource, mineral and target group. Reconfigure one cell to change its priority. Area commands preserve existing orders.
+
+Stock orders expose `derived.stockSources` alongside `stockDemand`. The fields `selected`, `active`, `ready`, `depleted`, `bestPriority` (null when none are ready), `higherReady` and `candidate` describe that group and the inspected order. Ready counts idle candidates before testing demand. A covered order can be ready and still report `waiting_stock`. Changes use `extraction_orders`. On stock jobs, `extraction.order.scheduled` adds `stockSelection` with `priority`, `readyAtStart` and `higherAtStart` from the beginning of the scheduling pass. The event’s `stockDemand` reflects previous admissions in that pass. Use order IDs and the stopped, scheduled and completed events to follow a handoff.
+
+Save 159 and observation/recording 105 add [Meter breathing mix](atmosphere.md#meter-breathing-mix). Use `life_support.meter_air` with `{site,x,y,z?,enabled}` for a scrubber. The boolean switch persists as `machine.meteredAir: true` only while selected. It can coexist with `recycleOnly`. Older saves start with metering off. Equipment under airlock control rejects the switch.
+
+On the scrubber, `derived.lifeSupport` adds `meteredAir`, `meterState` (off, limited, bypass or suspended) and `maxAirPerTick`. The last value reports the current ceiling before stock and room demand. Readings and switch deltas use `life_support`. A real change emits `life_support.meter.changed` with entity, previous and next selections, stored air and tick. With metering selected, `atmosphere.supplied` includes the three meter fields as used after filtering and recycling. Use its amount and heat to measure actual supply. A later observation can already show a different state.
+
+Save 158 and observation/recording 104 add [Daylight only](power-networks.md#daylight-only-work). The shared action `production.daylight` takes `{site, x, y, z?, enabled}`. A powered staffed workshop stores `machine.daylightOnly: true` while the schedule is active. Disabling the schedule removes the field. Earlier saves retain their previous behavior.
+
+On a configured workshop, `derived.productionDaylight` reports `enabled`, `daylight`, `holding`, `nextTransition`, `ticksUntilChange` and `ratedKW`. The holding flag describes the schedule alone. Look at power allocation and production eligibility for actual operation. Changes use `production_daylight`. Edits emit `production.daylight.configured`. A boundary crossing emits `production.daylight.changed` per configured workshop with its planet, transition, local state and time to the next change. Actual energy use and work remain separate records.
+
+Save 157 and observation/recording 103 add [Refill a depot](workshop-supplies.md#refill-a-depot). A player or local agent selects a single output through `production.links` and chooses the `depotSupply` mode of `production.order`. For example, with an installed ice processor at (9, 8) and a cargo depot at (12, 9), the following orders request two extra water. The link action replaces both lists. Here the processor may collect ice from any suitable source.
+
+```js
+const producer = { site: 'surface', x: 9, y: 8, z: 0 };
+const depot = { x: 12, y: 9, z: 0 };
+const links = api.act('production.links', { ...producer, inputs: null, outputs: [depot] });
+if (links.ok) api.act('production.order', { ...producer, mode: 'depotSupply', limit: 2 });
+```
+
+The `depotSupply` definition maps producer buildings to resources. The order accepts an integer limit from 0 to 1000. The existing order field persists the mode and extra quantity. Earlier saves retain their orders and reject the new mode in older versions.
+
+Read `derived.production.depotSupply` on the producer. Changes use `depot_supply`. The report identifies `resource` and `depot`. Its `required` quantity adds `minimum`, `crew`, `extra` and `requests`. Coverage adds `available` after claims, `transit`, `output` and `promised`. The positive difference is `shortfall`. The amount requested now is `missing`, bounded by `space` and zero when blocked. Check `blocked` first for `choose_depot`, `missing_depot`, `withdrawal_hold`, `not_accepted` or `full`. A missing or unselected destination has no measured inventory. Existing batch, transfer, consumption and supply events record physical changes.
+
+Observation/recording 102 adds a [dedicated air depot](workshop-supplies.md#a-dedicated-air-depot). Save 156 is unchanged. Use `production.order` mode `air` with `production.links`. The processor's single output position and the scrubber's single input position must match, including floor. Give the input link `kind: "stock"`. The order also works away from home.
+
+The `lifeSupportSupply` definition is now schema 2. A processor with exactly one output link exposes `derived.production.lifeSupportSupply.route`. Deltas use `life_support_route`. The route has the depot entity ID in `depot`, qualifying refill demand in `requests`, haulable stock in `available` and any unfilled depot reserve plus crew buffer in `minimumGap`. The fields `transit`, `output` and `promised` distinguish deliveries to storage, unclaimed finished output and planned yields. `missing` gives the additional producible quantity for this route, limited by depot space. `blocked` is null, `missing_depot`, `withdrawal_hold`, `not_accepted` or `full`. Read the parent `missing` for total production demand. Use `inventory.transferred` and `atmosphere.supplied` to distinguish predictions from actual deliveries and injection.
+
+Save 156 and observation/recording 101 add [suit allowances](expedition-logistics.md#planning-for-suit-refills) to `freight.load`. For a surface load with `topUpAir: true`, optionally supply a `suitPlan`. Its three fields are required. The crew list contains one or two distinct living people at home. Exposure is a whole number from 0 to 600 ticks per person. The home minimum is a number from 0 to 1000.
+
+```js
+const items = { air: 10, food: 4, water: 2, alloy: 2 };
+const suitPlan = { crewIds: ['crew-0', 'crew-6'], exposureTicks: 40, homeAirMinimum: 18 };
+const quote = api.previewFlightSuits(items, suitPlan);
+if (quote.ok && quote.shortfall === 0 && quote.topUp > 0) {
+  api.act('freight.load', { items, topUpAir: true, suitPlan });
+}
+```
+
+A valid quote gives `oxygen`, `projectedOxygen`, `refillNow`, `refillProjected`, `currentTarget`, `target` and the home freight budget. Compare `homeAirAfter` with `homeAirMinimum`. The `shortfall` includes this minimum. An air quote can succeed when capacity, a busy berth or other resources will block the order. Read the action result. The preview never reserves goods.
+
+The stored `job.flightSuitPlan` carries the submitted fields and the ordered list of oxygen readings taken at admission. The active plan is visible at `site:surface.derived.flightAir.suitPlan`. The event `freight.suit_air.reserved` identifies the job, crew, exposure, levels, projected and current costs, stock aboard, service share, cargo air and total pickup. Changes use `flight_service`. Older saves reject a plan. An existing base-only job keeps its original target.
+
+Save 155 and observation/recording 100 add an optional Boolean `topUpAir` to [manual home loading](expedition-logistics.md#loading-flight-air-with-cargo). A request such as `freight.load({items:{air:10,food:4,water:2,alloy:2},topUpAir:true})` reserves cargo and the shortfall to 10 service air together. The default is false. The flag applies only at home. The ordinary freight limit still applies to the manifest.
+
+While the home shuttle is usable, `site:surface.derived.flightAir` reports `target`, `aboard`, `inProgress`, `topUp`, `reachable`, `cargoAir`, `required` and `shortfall`. The observation uses an empty draft. Add the air in your draft to `topUp` and compare the result with `reachable`. The interface shows this combined estimate. Other materials and access are rechecked at admission.
+
+An active combined order stores `job.flightAir` as the service share of `job.cost.air`. It creates no extra inventory owner. Older saves reject this field. The system label is `flight_service`. The event `freight.ordered` reports the original cargo and a separate `flightAir`. Pickup and staging report the actual combined parcels. Completion emits `shuttle.supplies.loaded` with reason `freight_air_top_up` and `freight.loaded` for the respective quantities and heat.
+
+Save 154 and observation/recording 99 add the [crew supply buffer](depot-reserves.md#crew-supply-buffer). Both control paths use `supply.crew_buffer` with `{site,x,y,z,count}`. Omit `z` for deck zero. An integer from 1 to 64 configures this stockpile or dock. Zero removes the setting. Repeating a count leaves state unchanged.
+
+An enabled tile stores `crewBuffer` and exposes `derived.crewBuffer` with `count`, `maximum`, `source` (`stock` or `imports`) and `resources`. Each of `food`, `water` and `air` reports numeric `target`, `available` and `haulable`. Changes use system `crew_buffer`. The event `supply.crew_buffer.changed` reports the tile, source and previous and new counts (`before` and `after`). A released claim emits `supply.crew_buffer.pickup_cancelled` with crew, source, requested items and reason (`buffer_changed` or `pickup_recheck`). Saves predating 154 load with the buffer off and reject an injected field.
+
+Save 153 and observation/recording 98 add [lichen cutting](nutrient-recycling.md#cutting-lichen). Use `job.order` with `{site,x,y,z,kind:"cutLichen"}` and omit the building. The local agent API exposes `definitions().lichenCut`. A lichen entry in the tile’s `derived.flora` includes `cut` with plant eligibility, message, code, minimum biomass, biomass cost, work and waste output. Ordinary field authority, access and competing jobs still apply. Lichen stays ineligible for food gathering.
+
+A pending job stores the native plant identity and remaining Production work. The live patch supplies the biomass. `flora.lichen.cut` records plant, tile, worker, job, biomass before and after, amount cut and waste deposited. A stage change is a second observation of the same cut. Grazing can invalidate unfinished work and produce an automatic `job.cancelled`. Follow `inventory.transferred` for actual shipments and `production.batch.started` and `production.batch.completed` for processing.
+
+Observation/recording 97 adds [depot pest control](food-and-ecology.md#depot-pest-control). Colony save 152 stays unchanged. Where relevant, read `entities["site:"+site].derived.pestControl`. This snapshot includes live `pests`, `exposedFood`, `coveredFood`, `readyTraps`, `pending`, individual `traps`, `status`, `message` and an optional `proposal`. Each trap reports its coordinates, accessible `bait` in food units, `inRange` pest count and condition (`ready`, `broken` or `no_bait`). Bait is shared. Avoid summing it across traps.
+
+For a ready offer, send `construction.trap.plan` with exactly `{site, proposal: report.proposal.key}`. The same command is available through `planTrap`. A changed offer returns `trap_changed`. Read again before issuing a new command. The plan uses the ordinary construction queue and can exist before any tibble arrives. No payment or capture occurs on planning. Status can also be `planned`, `covered`, `no_bait`, `no_depot` or `no_space`.
+
+Site changes use system `pest_control`. The named events are `pest.arrived` (entity, origin and target), `construction.trap.planned` (target tile, depot, created plan IDs and cost) and `pest.bait_spent` (trap, pest, food and per-depot source amounts). The existing `pest.captured` event describes the same payment. Count the bait once. Actual ration loss remains in `pest.fed` and hatching in `pest.born`.
+
+Save 152 and observation/recording 96 add [climate heat boost](temperature-and-climate.md#heat-boost). Send `climate.heat_boost({site,x,y,z,enabled})` with a Boolean setting. Omitted `z` targets the landing deck. Only enabled boosts store `climate.heatBoost: true`. Older saves keep ordinary climate behavior.
+
+Read `derived.climateBoost` on the tile for `enabled`, `allocatedKW`, `limitKW`, `reason` and `heatToSafe`. The shortfall measures heat needed to reach 5°C at current capacity. It is null outside a room and zero at or above 5°C. It says nothing about excessive heat, oxygen, pressure or residence eligibility. Circuit `climateBoosts` lists preview loads by entity and kW. Use `definitions().climateBoost` for the limits.
+
+A changed setting produces `climate.heat_boost.changed`. Each paid transfer produces `climate.heat_boost.applied` with the unit, circuit, room, energy in kJ, heat added, target and immediate before/after temperatures. The normal thermostat, gas transfer and boundary exchange may change the final temperature later that tick. The setting and derived values use the `climate_boost` change system. The electrical and thermal ledgers already include the transfer.
+
+Save 151 and observation/recording 95 add [priority tank deliveries](gas-networks.md#priority-delivery). Send `gas.prioritize_air({site,x,y,z,amount})` with a whole number from 1 to 80 to set or replace the remaining amount. Zero clears it. The deck defaults to zero. Airlock-owned controls reject edits. Earlier saves have ordinary hauling. Only an installed gas tank machine can store `priorityAir`, a positive remaining quantity through 80. Partial deliveries can leave fractional values. An exhausted setting is omitted.
+
+Read `derived.airPriority` on a tank for `remaining`, `storedAir` in its input buffer, `incomingAir` and `available`. Availability checks equipment condition, enabled state, fire and airlock control. Check routes, workers, stock and buffer space separately. The change system is `gas_priority`.
+
+- `gas.priority.changed` records a changed request. Repeating the current amount has no effect.
+- `gas.priority.assigned` marks a pickup chosen before a routine build. Ordinary haulers can deliver without this event.
+- `gas.priority.delivered` reports the actual deposit, previous and remaining amount, actor and completion flag. The inventory transfer is the same physical movement. Use `gas.loaded` for subsequent admission to the gas network.
+- A booked construction stop can include `airHaul` with the visiting crew ID, tank entity, amount remaining and phase (`ready`, `pickup` or `delivery`). The original deadline stays fixed.
+
+Observation and recording 94 extend [night power planning](power-networks.md#plan-for-a-full-night). Save 150 is unchanged. On a site entity, read `derived.nightPower` by circuit. If a small group fits, `proposal` retains that choice and `expansion` may offer the whole shortfall. If only a full extension fits, it occupies `proposal`. A full offer has `fullCycle: true`, a nominal `chargeTicks` estimate (null without surplus), and placements that may include cable. A placement with `floor: true` adds a separate foundation plan.
+
+Send `construction.power.plan({site, circuit, proposal})` with the exact key of the chosen offer. The simulation recomputes both choices. A stale key queues nothing. The event `construction.power.planned` includes `fullCycle` and `chargeTicks` for a full extension. The `power_planning` change reports pending work. Use `power.battery.transferred` to measure actual charge and discharge.
+
+Save 150 and observation/recording 93 add [independent scrubber recycling](atmosphere.md#recycle-only). Send `life_support.recycle_only` with `{site,x,y,z,enabled}`. The deck defaults to zero. Only the installed scrubber machine stores `recycleOnly: true`. An absent flag permits refills. Earlier saves preserve their previous supply behavior.
+
+On the tile, `derived.lifeSupport` reports `recycleOnly`, `makeUpEnabled`, `operating`, `storedAir` and `incomingAir`. Incoming air includes assigned pickups and carried deliveries once each. The refill setting describes permission. Only `atmosphere.supplied` confirms injection from a scrubber. Observe `gas.released` for a vent.
+
+The `life_support` changes include mode and readings. A real switch emits `life_support.recycle_mode.changed` with the unit ID, previous and next flags, stored air and tick. Whenever a working unit converts CO₂ or filters smoke, `atmosphere.recycled` records its tile ID, room ID, `co2Converted`, `oxygenProduced`, `smokeFiltered`, `recycleOnly` and tick. Repeating a setting emits no change event.
+
+Observation and recording 92 add `derived.cabin` on remote settlement sites. The [two-crew cabin](construction-plans.md#two-crew-cabin) reports `stage` (shell, equipment or complete), `status` (ready, pending, blocked or installed), anchor and message. When ready, `proposal` contains cost, placements, steps from the dock to the entrance and a key. Send `construction.cabin.plan` with the plain site ID in `site` and the exact current key in `proposal`. A stale quote returns `cabin_changed`.
+
+The `construction.cabin.planned` event carries the anchor tile ID, site, stage, placement list, created plan IDs and cost. The outside tank's floor gets a separate plan ID. Follow the normal job events to verify completion. The `cabin_planning` changes describe offers and construction status. Use room readings for habitability. Save 149 and region 3 are unchanged.
+
+Observation and recording 91 expose [external gas supply](gas-networks.md#external-gas-supply) in the remote site’s `derived.gasFeeds` when rooms exist. Each row gives the room ID, anchor, volume, status, message, vent demand and a proposal when ready. Pass the plain site ID, exact room ID and unchanged `proposal.key` as `{site, room, proposal}` to `construction.gas.plan`. The dispatcher checks the current proposal again. A changed route or duplicate returns `gas_feed_changed` without adding any plans.
+
+The `gas_planning` changes describe available routes. The `construction.gas.planned` event records the room as `entity`, site, circuit, placements, created plan IDs, cost and demand in kW. Use `construction.plan.started` and `job.completed` for paid work, then `gas.loaded`, `gas.transferred` and `gas.released` for physical supply. Save 149 and region 3 are unchanged.
+
+Observation and recording 90 add `door.threshold.stepped_aside` for a completed [Quick seal](atmosphere.md#leakage-and-doors) step. The door tile ID is both `entity` and `from`. The record includes the crew ID in `actor`, the destination tile in `to`, `site`, `tick` and a `reason` of `habitat` or `exterior`. This records one crew member moving. Use `door.threshold.changed` for the last occupant leaving and `atmosphere.door.vented` to measure gas loss. Save 149 and the existing `door.mode` command are unchanged.
+
+Save 149 and observation/recording 89 add [automatic debris cover](staffed-orbital-outpost-design.md#working-through-a-debris-pass). Use `expedition.debris_cover({enabled: true})` to enable the policy for all wrecks. Passing `false` removes the optional colony field `debrisCover`. Older saves start with it absent. The command leaves the current supply order in effect.
+
+Each wreck's `site:<id>.derived.debrisCover` exposes `enabled`, the plain `site` ID, `period`, absolute `nextPass`, `ticksUntil` and a detached `crew` list. Each visitor has a stable ID, name, `protected`, `atDock`, `routeSteps` and `coverIn`. These are current estimates. A missing dock route yields null for both numbers. A protected floor can still be cold or empty of air. The countdown always points to the next future pass, even in the observation immediately after an impact.
+
+The `debris_cover` change group tracks policy and forecast deltas. `expedition.debris_cover.changed` records actual setting changes. `wreck.debris.cover` records each diverted work turn with a pass tick, worker, job, tile IDs, destination type, movement status and reason. At impact, `wreck.debris.sheltered` records physical protection when the policy is enabled. It can include residents already under cover. `wreck.debris.exposure` continues to record actual hits. Protection alone does not prove that a diversion caused it.
+
+Observation and recording 88 add [night power planning](power-networks.md#plan-for-a-full-night). Save 148 is unchanged. On a remote settlement site with active loads, read `derived.nightPower` on the site entity. Match entries by `circuit`. Each entry gives local daylight and night durations, demand, storage and solar gaps, equipment counts, a status and an optional proposal.
+
+To accept an offer, send `construction.power.plan({site, circuit, proposal})` with the plain site ID and the exact string from `proposal.key`. Read `proposal.placements` and `proposal.cost` before acting. The command recomputes the offer. Changed locations, cost or sizing invalidate the old key. The player uses the same command. On acceptance, `construction.power.planned` links the circuit, placements, total cost and new plan IDs. The usual plan and foundation events still identify each physical job. Observation changes use `power_planning`. Track subsequent payments and energy transfers separately.
+
+Observation and recording 87 add `power.battery.transferred` when the grid changes a bank’s charge. Save 148 is unchanged. The record identifies the bank by `entity`, the site by `site` and the local circuit by `circuit`. Each transfer has `direction` (`charge` or `discharge`), a positive `amountKJ`, `beforeKJ` and `afterKJ`. Use the bank’s tile ID for comparisons across rewiring, since circuit membership and identifiers can change.
+
+The [destination power](power-networks.md#destination-power) display reads the site’s `circuits`, `derived.daylight` and `derived.batteryCoverage`. A circuit’s discharge preview is the positive part of `used - output`. Queries, preview refreshes and unchanged charge produce no transfer events. A bank can supply the last complete tick of a load and then show too little power for another. Compare the event with the energy ledger for work done during that tick.
+
+Save 148 and observation 86 add [construction stops](supply-runs.md#construction-stops). Both `supply.start` and `supply.policy.configure` accept optional `buildWait` in whole ticks from 0 through 240. Zero or omission disables the stop. Only positive durations persist on the order and the booked run. A later policy edit cannot change that trip.
+
+During the `building` phase, `colony.derived.supplyRun.constructionStop` reports `deadline`, `remaining`, ready plan IDs in `plans` and paid job IDs in `jobs`. Changes use `supply_construction`. Track `supply.construction.started` and `supply.construction.ended` for the visit. An end reason of `work_clear` can also mean the last plan was paused or removed. Match `construction.plan.started` to `job.completed` by job ID and target to verify actual construction.
+
+Save 147 and observation 85 add [combined workshop and flight water](workshop-supplies.md#supply-workshops-and-flights). The shared `production.order` takes `mode: "waterDispatch"` and an integer extra target `limit` from 0 to 1000 on a home ice processor or water reclaimer. The agent definition is `workshopWater.homeFlightMode`. Older saves reject injected orders of this kind. Existing `water` orders stay local.
+
+For a combined order, `derived.production.workshopWater.flight` gives the dock budget. Its service cost is zero. Changes use `water_dispatch` with the more specific `flight_preparation` and `home_reserve_production` labels for the matching subrecords. With a single output depot, the optional `route` record gives the stable depot ID, outstanding linked requests, available stock, minimum gap, transit, output, promises, shortage and any blocker. Changes use `workshop_water_route`. Overall `missing` takes the largest of the site, dock and route gaps. Inspect it directly even if site availability exceeds site demand.
+
+Save 146 and observation 84 add `maintainReserve` after `prepareNext` in [standing supply orders](standing-supplies.md#replenish-home-reserves). The shared action `supply.policy.configure` accepts a boolean. Only true persists. Omission or false clears the setting. The configuration event includes the updated order. Legacy saves reject injected flags.
+
+The optional `maintenance` record under `derived.production.dispatchDemand` or `derived.production.lifeSupportSupply.flight` gives the enabled order’s `policyId`, shared home `target` and physical `inbound` product. Changes within that record use `home_reserve_production`. The outer `policyId` identifies a flight and can be null while replenishment is active. The outer `reserve` includes the higher applicable export requirement and the outer `target` includes outstanding service and cargo. Both forecasts refer to the same inbound freight already included in `transit`.
+
+Save 145 and observation 83 add optional `prepareNext` to [`supply.policy.configure`](standing-supplies.md#prepare-next-shipment). Only the value `true` persists on the standing order. Omitting the option or sending `false` clears it. Older saves reject injected preparation fields.
+
+For participating home workshops, `derived.production.dispatchDemand.nextTrip` or `derived.production.lifeSupportSupply.flight.nextTrip` describes the current `runId`, `site`, `phase`, fuel held for return (`returnFuel`) and incoming home freight for this product (`inbound`). That amount is included in `transit`. The shuttle remains busy. Changes within `nextTrip` use the `flight_preparation` label. The normal dispatch checks still decide whether a new shipment can be booked.
+
+Observation 82 adds `colony.derived.supplyRun.airBudget` during home loading and preparation for an enabled standing order. Save 144 is unchanged. The [air panel](standing-supplies.md#breathing-mix) uses this same projection. Changes under `airBudget` use the `flight_service` label.
+
+- `remaining` subtracts `aboard` and `committed` from `required`. Committed parcels can be reserved, carried or staged.
+- `shortfall` subtracts `reachable` from `remaining`. Reachable stock already excludes outgoing claims. `lifeSupportIncoming` reports those home deliveries separately.
+- `afterRefillShortfall` assumes the additional `lifeSupportMissing` is drawn first from that same reachable stock. Both available stock and shortages have a lower bound of zero.
+
+`job.supply.picked_up` adds `role` (`assigned` or `helper`) and `sourceRemaining` in resource units after the pickup. This lets a recording distinguish a loader taking their own supplies from a helper delivering them.
+
+Save 144 and observation 81 add an optional `scope` to [`logistics.assistance`](job-supplies.md#shuttle-loading-teams). Use `{"enabled":true,"scope":"shuttle"}` to restrict help to departure supplies and freight loading or unloading. Omitting the scope selects `all`. The default stays off. Disabling removes both policy fields and leaves carried goods with their owners.
+
+`definitions().jobSupplyScopes` lists the options. Read `colony.derived.jobSupplyScope` alongside `jobSupplyAssistance`. Each job’s `derived.supplies` reports current eligibility and custody. Policy changes include `previousScope` and `scope` on `logistics.job_supplies.changed`. In shuttle mode, `job.supply.approach` records the actor, job, site, source index, movement, number approaching this tick and quantity remaining. Only `job.supply.picked_up` and `job.supply.staged` record the corresponding parcel transfers. These changes use the `job_supplies` system label.
+
+Save 143 and observation 80 add an optional `haulWait` argument to `supply.policy.configure`. Omit it or send zero to disable [waiting for haulers](standing-supplies.md#wait-for-haulers). Otherwise use an integer from 1 through `interval - 1`. The player binding accepts it after `returnPlan`. Old orders acquire no wait state.
+
+An enabled, unbooked order can store `haulPending: true`. Its inclusive deadline is `updatedAt + haulWait`. The regular `nextTick` remains separate. Read `colony.derived.supplyPolicies[].haulDeadline` while pending. This value is derived and absent outside the window. The existing `supply_policies` change label covers the settings, order and derived status.
+
+The events `supply.policy.haul_wait.started` and `supply.policy.haul_wait.ended` include the order, destination, selected crew IDs, deadline and scheduled check. End reasons are `retry`, `expired`, `paused`, `edited` and `removed`. A retry emits the normal `supply.policy.checked` with `haulRetry: true` and the actual result. Only a successful check starts a run.
+
+Save 142 and observation 79 add [ice processor heat storage](power-networks.md#ice-processor-heat-storage). Send `production.heat_storage` with `site`, `x`, `y`, optional `z` and boolean `enabled`. Agents and player controls share this command. Read `definitions().heatStorage` for capacity, charge rate, heat fraction and transfer limit.
+
+The installed machine owns optional `heatStorage: true` and positive `iceStoredHeat` in kJ, up to 160. Switching off removes only the flag. Older saves start empty and disabled. Circuit `heatStores` lists charging allocations by entity and kW. Tile `derived.heatStorage` exposes stored energy, capacity, planned electrical input, net charge and passive release for the next tick, plus the reason for waiting. Breakers and fuses can change that plan before payment.
+
+Deltas use the `heat_storage` system. Events under `production.heat_storage` identify the processor. `configured` reports the switch and retained heat. `charged` records electrical input, storage change and rejected heat with its recipient. `released` records both sides of the heat transfer. `removed` reports heat leaving a dismantled store. A transfer cannot complete the recipe by itself.
+
+Save 141 and observation 78 keep [departure demand](dispatch-production.md#while-a-trip-is-loading) active while an enabled standing trip loads at home. The existing `production.order` modes `dispatch` and `air` expose the same optional `activeService` object under `derived.production.dispatchDemand` and `derived.production.lifeSupportSupply.flight`, respectively. Its fields are `runId`, `site`, `phase`, `required`, `aboard`, `committed` and `remaining`. Phase follows the supply run. Read the departure stage to distinguish boarding from loading during preparation.
+
+For this case `busy` remains true, `policyId` identifies the booking, `service` and `target` equal remaining service need, and `cargo` and `reserve` are zero. `missing` subtracts available and promised coverage. Use `flight_service` for changes within the active breakdown. The forecast is derived. The loader checks prior electrical previews under their original rules before refreshing affected surface demand without spending energy.
+
+Save 140 and observation 77 extend [pressure doors](atmosphere.md#leakage-and-doors). Send `door.mode` with `site`, `x`, `y`, optional `z` and `mode` set to `auto`, `quick`, `open` or `closed`. Bound airlock doors reject manual changes with reason `airlock_controlled`. Earlier saves retain their old modes and timers. Only schema 140 onward accepts `quick`.
+
+The `doors` label covers tile fields `doorMode` and `doorUntil`. At a saved tick an occupied Quick seal door has a deadline two ticks ahead, keeping it open through the next flow calculation. A clear threshold has a zero deadline. A broken door stays physically open. Read `door.mode.changed` for manual mode transitions and `door.threshold.changed` for changes in Quick seal occupancy during movement. The latter includes `occupied` and the physical `open` state.
+
+For all pressure doors, `atmosphere.door.vented` records each actual transfer from a room to space after outgoing flow limits. It includes the door entity, source room, destination, mode, open state, tick, amount, gas mixture, heat and smoke. This transfer is already in the site loss counters. Internal exchange and other vent paths do not generate this event.
+
+Save 139 and observation 76 add [surplus ice heating](power-networks.md#surplus-ice-heating). Send `production.surplus_heat` with `site`, `x`, `y`, optional `z` and boolean `enabled`. Only enabled ice processors store `machine.surplusHeat`. Earlier saves default to off. Tile changes use `surplus_heat`.
+
+Read `derived.surplusHeat` for the setting, maximum and planned kW, estimated heat per tick and any wait reason and message. A circuit’s optional `iceHeaters` lists estimated allocations by entity. The event `production.surplus_heat.configured` reports the setting. Use `production.surplus_heat.applied` for actual energy delivered, the batch heat before and after, waste heat and its recipient.
+
+Save 138 and observation 75 add [automatic standby and night coverage](power-networks.md#automatic-workshop-standby). Use `production.standby` with `site`, `x`, `y`, optional `z` and boolean `enabled`. Only an opted-in staffed workshop stores `machine.productionStandby: true`. Read `derived.productionStandby` for enabled, holding, reason, message and ratedKW. Changes use `production_standby`. Events `production.standby.configured`, `production.standby.entered` and `production.standby.exited` distinguish a setting change from a change in readiness. Exiting standby does not guarantee an allocation.
+
+Site `derived.batteryCoverage` lists each circuit’s ID, current demand in kW, usable kJ, upcoming night ticks, covered ticks, energy gap in kJ and first limit (`charge`, `rate` or null). These read-only estimates use the `power` label. They assume the present load without future generation.
+
+Save 137 and observation 74 add [installed thermal wear](mineral-laws.md#installed-thermal-wear). Read `derived.materials.floor.thermal` or `derived.materials.structure.thermal` after the first sample. Each reading gives `temperature` in °C, `remaining` in percent, `reason` (null, `shock` or `fatigue`) and `failedAt` (the one-based heating or cooling leg, or null). The `material_thermal` label covers layer state and repair selection.
+
+Use `job.order` with `kind: "repair"` and `repairLayer: "floor"` or `"structure"` without a building argument. This also pays to bond an implicit alloy layer. Watch `construction.material.installed` with `retrofit: true` and the events `construction.material.thermal.wear_started`, `construction.material.thermal.failed` and `construction.material.thermal.repaired`.
+
+Save 136 and observation 73 extend [extraction stock targets](extraction-stock.md#keep-a-pure-mineral-in-stock). For `extraction.configure` and `extraction.area`, set `stock.mineral` to a mineral ID only when `mode` is `stock` and the resource is `ore`. Omission preserves total stock. Read the registry in `definitions().extractionStock.minerals` and current coverage in `derived.stockDemand`.
+
+Save 135 and observation 72 add [incoming ore sorting](ore-composition.md#keep-seams-separate). Set `depot.ore_filter` with a mineral ID, `pooled`, `mixed` or null in `filter`. Inspect `storage.oreFilter` and `derived.depotOreFilter`. The `depot_ore_filter` label and events `depot.ore_filter.changed` and `depot.ore_filter.pickup_cancelled` distinguish rule edits and pickup releases.
+
+Save 134 and observation 71 preserve [ore composition](ore-composition.md) by physical slot and report current refinery blends, operator efficiency and remaining labor. Existing actions still request counts. Grade information belongs to physical inventory, transfer records and sale receipts.
+
+Save 133 and observation 70 add [mineral laws](mineral-laws.md). Use `definitions().minerals` and the read-only `analyzeLattice(symbols)`. Existing production, equipment, reclamation and building actions accept the new recipes or material IDs. Inspect `derived.extraction.assay`, `derived.production.minerals`, and crew `derived.tool`. Mineral processing emits `production.minerals.converted` on completion. Extraction and assisted cutting events identify the seam.
+
+Save 132 and observation 69 add [workshop supply orders](workshop-supplies.md). Use `production.order` with mode `water` on an ice processor or water reclaimer and mode `air` on an atmosphere processor. Limit is the whole extra target from 0 to 1000. The corresponding `definitions()` and tile `derived.production` fields are `workshopWater` and `lifeSupportSupply`. The latter includes a flight forecast on the surface. Consumer IDs identify local machine tiles.
+
+Local save 131 and observation 68 add [Supply flights](dispatch-production.md) to `production.order` with `mode: "dispatch"` and zero limit on home atmosphere processors, farms and fuel synthesizers. The tile’s `derived.production.dispatchDemand` exposes resource, policyId, service, cargo, reserve, target, reachable, transit, promised, missing and busy. The forecast grants no reservation. Existing production order and batch events remain in use.
+
+Local save130/observation67 adds `logistics.assistance {enabled:boolean}`, `definitions().jobSupplies`, colony policy and job custody observations, and named pickup/staging events. [Shared paid-job supplies](job-supplies.md) starts off without initializing an absent saved policy. All256 distinct focused, affected and native cases pass.
+
+Local save129 and observation66 permit ordinary paid job sources to use `kind: "output"`. Existing actions retain their arguments; `definitions().constructionOutputs` describes source priority and route eligibility. Named `construction.output.reserved`/`construction.output.released`, inventory transfers and item moves preserve actual ownership. [Rules](construction-output.md).
+
+Local save128 and observation65 add `mode: "stock"` with strict `stock: { resource: "ore" | "ice", target: 1..1000 }` to `extraction.configure` and `extraction.area`. Counts are omitted; other modes reject stock settings. Detached order `stockDemand` and the `extraction_orders` label expose usable coverage and missing quantities. [Stock-target rules](extraction-stock.md).
+
+Local save127 and observation64 permit `mode: "construction"` in `extraction.configure` and `extraction.area`, with count omitted. A detached `site.derived.constructionExtraction` budget uses `construction_extraction`; compact order summaries retain `extraction_orders`. Scheduling records the demand summary while ordinary mining/haul/production/build events preserve physical work. [Rules and scope](construction-extraction.md).
+
+Local save126 and observation63 add `reactor.reserve {site,x,y,z?,enabled,startAt,stopAt}`. Optional tile `reactorReserve` and detached `derived.reactorReserve` use the `reactor_reserve` label. Named configuration/removal/start/stop events distinguish player edits and committed automatic transitions. Previews never advance the latch. [Rules and scope](reactor-reserve.md).
+
+Local save125 and observation62 add optional root `seasonCalendar`, shared `definitions.seasons` and site `derived.season`. `planetary_seasons` labels the annual state; `environment.season.changed` records one actual quarter transition per planet. Existing temperature records expose physical exterior changes. No new command, RNG draw or migration grant is introduced. [Rules and scope](planet-seasons.md).
+
+Local save124 and observation61 add `crew.shift {crew,shift:any|day|night}`. Optional `workShift` and scheduled leisure `shiftRest` retain configuration and downtime ownership. Crew `derived.workShift` and `crew_work_shift` labels expose actual local duty; named configuration, duty, rest and release events preserve short transitions. [Rules and scope](crew-shifts.md).
+
+Local save123 and observation60 add `depot.reserve {site,x,y,z?,resource,minimum}`; zero clears the selected minimum. Optional `storage.withdrawalReserves` and detached `derived.depotReserves` use `depot_withdrawal_reserves`. Events `depot.reserve.changed` and `depot.reserve.pickup_cancelled` distinguish policy edits and released promises. Source budgets retain actual metadata and already-paid/carried custody. [Rules and scope](depot-reserves.md).
+
+Local save122 and observation59 add `production.power_reserve {site,x,y,z?,pauseAt,resumeAt}` and `production.power_reserve.clear {site,x,y,z?}`. Optional machine policies and detached `derived.productionPowerReserve` use the `production_power_reserve` label. Events `production.power_reserve.configured`, `.removed` and `.changed` record physical circuit measurements and before/after policies. Native tick decisions produce no extra replay command. [Rules and limits](production-power-reserve.md).
+
 Local save102 and observation36 add `item.reclaim {item,site,x,y,z?}` and `production.reclaim_cancel {site,x,y,z?}`. Optional machine `reclaimItem` restricts one future reclamation batch to an exact identity; it is demand, not a public-stock reservation. Tile `derived.itemReclamation` exposes item, recipe, pending flag, actual stage, owner, carrier and blocked reason. `item_reclamation` labels changes. Named `production.reclamation.selected/cancelled/committed` events retain the selector transitions; existing `tool.reclaimed` records the actual consumed item and yield. [Rules](item-reclamation.md).
 
 Local save101 and observation35 add `item.relocate {item,site,x,y,z?}` for exact public tool/keepsake relocation through normal hauling. Arrival holds the same item on the actual destination cell. The action returns a job ID for existing priority/cancel controls. Job `derived.relocation` exposes item, target, actual stage, owner, carrier and destination status; `item_relocation` labels its changes. Named `item.relocation.ordered/picked_up/staged/completed/cancelled` events retain item/job IDs and actual owner transitions. [Rules](item-relocation.md).
@@ -89,7 +302,7 @@ Schema67 admits engineering items and recipe commitments; prior hex saves preser
 
 ## Structural materials
 
-`job.order` accepts optional `material: "alloy" | "composite"` only for `kind: "build"` and `building: "floor" | "wall" | "door"`. Omission means alloy. Positional player bindings retain `site, x, y, kind, building, z, material`; adding material does not change the floor argument. Repair uses the installed structure's material automatically.
+`job.order` accepts optional `material: "alloy" | "composite" | "sunwire" | "frostglass"` only for `kind: "build"` and `building: "floor" | "wall" | "door"`. Omission means alloy. Positional player bindings retain `site, x, y, kind, building, z, material`; adding material does not change the floor argument. Repair uses the installed structure's material automatically.
 
 `definitions().materials` exposes shared tool and structure properties; `definitions().structuralMaterials.buildings` lists eligible building IDs. Tile `derived.materials` reports independent `floor` and `structure` layers, including implicit alloy, conductivity and applicable repair/damage properties. Installation/removal events are `construction.material.installed` and `construction.material.removed`, with actual-floor entity, actor, job, layer, material and paid cost or refund. Structural job creation/completion includes material selection; structure damage includes material and raw incoming amount.
 

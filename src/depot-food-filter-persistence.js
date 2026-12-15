@@ -1,11 +1,19 @@
 import { validDepotFoodFilter } from './food-filter-rules.js';
+import { validDepotOreFilter } from './depot-ore-filters.js';
 
 const record = value => value !== null && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const object = value => value !== null && ['object', 'function'].includes(typeof value);
 const field = (value, key) => object(value) ? Object.getOwnPropertyDescriptor(value, key) : undefined;
 const data = (value, key) => { const descriptor = field(value, key); return descriptor?.enumerable && Object.hasOwn(descriptor, 'value') ? descriptor.value : undefined; };
-const reserved = key => /^(foodfilter|depotfoodfilter)/.test((typeof key === 'symbol' ? key.description || '' : key).replace(/[^a-z]/gi, '').toLowerCase());
-const fail = part => { throw new Error(`Invalid depot food filters ${part}.`); };
+const filters = {
+  food: { key: 'foodFilter', since: 97, valid: value => record(value) && validDepotFoodFilter(value) },
+  ore: { key: 'oreFilter', since: 135, valid: validDepotOreFilter },
+};
+const reserved = key => /^(?:depot)?(food|ore)filter/.exec((typeof key === 'symbol' ? key.description || '' : key).replace(/[^a-z]/gi, '').toLowerCase())?.[1];
+const fail = (part, kind) => {
+  const scope = kind ? `depot ${kind} filters` : 'depot food filters or depot ore filters';
+  throw new Error(`Invalid ${scope} ${part}.`);
+};
 
 // Resolve physical storage owners using data descriptors only. Invalid or
 // undeclared positions cannot acquire policy ownership before other save checks.
@@ -39,8 +47,9 @@ function storageOwners(s) {
 
 // Inspect the ORIGINAL save: old schemas must not smuggle policies through
 // migration, and aliases must not make one policy serve multiple owners.
-export function validateDepotFoodFilters(s) {
+export function validateDepotFoodAndOreFilters(s) {
   if (!record(s)) fail('owner');
+  const version = data(s, 'version');
   const owners = storageOwners(s), pending = [s], seen = new WeakSet(), prototypes = new WeakSet(), references = new Map(), policies = [];
   while (pending.length) {
     const value = pending.pop();
@@ -53,11 +62,13 @@ export function validateDepotFoodFilters(s) {
     }
     for (const key of Reflect.ownKeys(value)) {
       const descriptor = field(value, key), isData = Object.hasOwn(descriptor, 'value');
-      if (reserved(key)) {
-        if (!Number.isSafeInteger(data(s, 'version')) || data(s, 'version') < 97) fail('legacy schema');
-        if (key !== 'foodFilter' || !owners.has(value) || !descriptor.enumerable || !isData) fail('owner or shadow');
+      const kind = reserved(key);
+      if (kind) {
+        const filter = filters[kind];
+        if (!Number.isSafeInteger(version) || version < filter.since) fail('legacy schema', kind);
+        if (key !== filter.key || !owners.has(value) || !descriptor.enumerable || !isData) fail('owner or shadow', kind);
         const rule = descriptor.value;
-        if (!record(rule) || !validDepotFoodFilter(rule)) fail('rule');
+        if (!filter.valid(rule)) fail('rule', kind);
         policies.push({ owner: value, rule });
       }
       if (isData && object(descriptor.value)) {
@@ -67,10 +78,14 @@ export function validateDepotFoodFilters(s) {
     }
   }
   for (const { owner, rule } of policies) {
-    const owned = [...owners.get(owner), rule];
-    for (const key of Reflect.ownKeys(rule)) {
-      const value = data(rule, key);
-      if (object(value)) owned.push(value);
+    const owned = [...owners.get(owner)];
+    // Ore rules are primitive strings. Food rules and their lists also own references.
+    if (object(rule)) {
+      owned.push(rule);
+      for (const key of Reflect.ownKeys(rule)) {
+        const value = data(rule, key);
+        if (object(value)) owned.push(value);
+      }
     }
     if (owned.some(value => references.get(value) !== 1)) fail('shared policy owner');
   }

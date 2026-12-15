@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -101,10 +102,10 @@ test('genuine schema89 gains no supply run and preserves its original continuati
   const old = JSON.parse(raw89), s = deserialize(raw89);
   assert.equal(old.version, 89); assert.equal(old.tick, 30);
   assert.equal(Object.hasOwn(old, 'supplyRun'), false); assert.equal(Object.hasOwn(s, 'supplyRun'), false);
-  assert.equal(s.version, VERSION); old.version = VERSION; same(s, old); roundTrip(s);
+  assert.equal(s.version, VERSION); old.version = VERSION; same(projectPreHydration(s), old); roundTrip(s);
   step(s, provenance.continuation.ticks);
   assert.equal(s.tick, provenance.continuation.tick);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 89;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 89;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256);
   assert.equal(Object.hasOwn(s, 'supplyRun'), false); roundTrip(s);
 });

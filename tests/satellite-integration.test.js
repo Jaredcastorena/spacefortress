@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
@@ -108,6 +109,6 @@ test('satellite action and generic job action share the exact paid order and str
   }
   // Strip only the strictly neutral later work fields so the original
   // schema75 satellite-shadow rejection remains the predicate under test.
-  const old = projectPreCompression(JSON.parse(raw)); old.version = 75;
+  const old = projectPreCompression(asLegacyPhysiologyFixture(JSON.parse(raw))); old.version = 75;
   assert.throws(() => deserialize(JSON.stringify(old)), /satellite|reservation|order|work/i);
 });

@@ -10,7 +10,7 @@ import { executeAction } from '../src/controls.js';
 const worker = (changes = {}) => ({
   health: 100, thermalStress: 0, medical: { injury: 0, bed: null },
   life: { policy: 'work' }, site: 'surface', rescue: null, intent: null,
-  carry: null, job: null, temperament: 'steady', oxygen: 25, hunger: 35, energy: 25,
+  carry: null, job: null, temperament: 'steady', oxygen: 25, hunger: 35, hydration: 35, energy: 25,
   ...changes,
 });
 
@@ -27,7 +27,7 @@ test('work readiness preserves exact health, temperature, mobility and need boun
     [{ thermalStress: 45 }, ['thermal_stress']], [{ thermalStress: -45 }, ['thermal_stress']],
     [{ medical: { injury: 59.999 } }, []], [{ medical: { injury: 60 } }, ['immobile']],
     [{ oxygen: 24.999 }, ['low_suit_oxygen']], [{ hunger: 34.999 }, ['hungry']],
-    [{ energy: 24.999 }, ['fatigued']],
+    [{ hydration: 34.999 }, ['thirsty']], [{ energy: 24.999 }, ['fatigued']],
   ]) expectReadiness(worker(changes), blockers);
 });
 
@@ -62,10 +62,10 @@ test('all simultaneous work blockers are reported once in canonical order', () =
   expectReadiness(worker({
     health: 0, thermalStress: -45, medical: { injury: 60, bed: { x: 1, y: 2, z: 0 } },
     rescue: {}, life: { policy: 'rest' }, site: 'transit', intent: {}, carry: {},
-    job: 'job-1', temperament: 'cautious', oxygen: 34.999, hunger: 34.999, energy: 24.999,
+    job: 'job-1', temperament: 'cautious', oxygen: 34.999, hunger: 34.999, hydration: 34.999, energy: 24.999,
   }), ['dead', 'thermal_stress', 'immobile', 'rescuing', 'assigned_medical_cot',
     'off_duty', 'in_transit', 'busy_intent', 'carrying', 'assigned_job',
-    'low_suit_oxygen', 'hungry', 'fatigued'], 35);
+    'low_suit_oxygen', 'hungry', 'thirsty', 'fatigued'], 35);
 });
 
 test('readiness is pure and each result has an independent mutable blocker list', () => {

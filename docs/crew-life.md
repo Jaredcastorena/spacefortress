@@ -1,5 +1,7 @@
 # Crew lives, downtime and relationships
 
+Optional [local day/night work shifts](crew-shifts.md) now complement these personal routines. A shift follows the actual planet clock; manual Off duty remains independent.
+
 **v0.1.2 development preview — save schema 38.** Crew needs, routines, relationships and site-local work/recovery/care are implemented. Genuine resident controls and routines have bounded browser acceptance; local-care mechanics have focused tests. The complete fresh-colony endurance/resupply/care/pickup journey remains unfinished. This is an initial personal-life model, not complete Dwarf Fortress character depth. See [verification status](verification-status.md).
 
 ## Needs and work routines
@@ -49,7 +51,7 @@ The new local-life increment uses each person's physical site for ordinary meals
 | Need | Physical requirement |
 | --- | --- |
 | Food | Walk to a real local ration in depot stock, unloaded dock imports or a loose pile; an already paid meal keeps its remaining portions. Food still aboard or at the surface is unavailable. |
-| Sleep | A reachable intact bunk in safe air and temperature, with a distinct local sleep claim. Remote bunks are communal. |
+| Sleep | A reachable intact bunk in safe air and temperature, with a distinct local sleep claim. Personal [bunk assignments](housing.md) work at every base; communal bunks remain available when unassigned. |
 | Air or temperature recovery | Reach an actual breathable or temperate compartment. A dock marker is not shelter. Suit refill withdraws real room gas. |
 | Work and machine inputs | Relevant labor enabled, a reachable local job and its delivered materials. Haulers can move imports to depots or directly into eligible machine inputs. |
 | Medical recovery | A safe local cot, finite medicine delivered by a suitable same-site worker, and the existing food/air conditions for recovery. |

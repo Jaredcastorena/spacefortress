@@ -23,7 +23,13 @@ export function depotResourceHeld(tile, resource) {
   return tile?.building === 'stockpile' && validDepotWithdrawalHolds(tile.storage?.withdrawalHolds) && tile.storage.withdrawalHolds.includes(resource);
 }
 
-export const depotWithdrawalAllowed = (tile, sourceKind, resource) => sourceKind !== 'stock' || !depotResourceHeld(tile, resource);
+export const pileResourceHeld = (tile, resource) => validDepotWithdrawalHolds(tile?.pileHolds) && tile.pileHolds.includes(resource);
+export const depotWithdrawalAllowed = (tile, sourceKind, resource) => sourceKind === 'drop' ? !pileResourceHeld(tile, resource) : sourceKind !== 'stock' || !depotResourceHeld(tile, resource);
+
+export function pileHoldStatus(tile) {
+  const resources = normalizeDepotWithdrawalHolds(tile?.pileHolds);
+  return { resources, quantities: Object.fromEntries(resources.map(resource => [resource, tile.drop?.[resource] || 0])) };
+}
 
 export function depotHoldStatus(tile) {
   const resources = tile?.building === 'stockpile' ? normalizeDepotWithdrawalHolds(tile.storage?.withdrawalHolds) : [];

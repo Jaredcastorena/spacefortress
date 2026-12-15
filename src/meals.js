@@ -1,9 +1,34 @@
+import { positionOf } from './spatial.js';
+import { depotWithdrawalBudget } from './depot-reserves.js';
+import { availableInventory, hasSelectiveFoodClaim } from './inventory-reservations.js';
 import { crewStartTicks } from './crew-identity.js';
 import { foodLots, foodAge, storeLots, validFoodLots, planFoodSelection } from './food-lots.js';
 import { DEFAULT_MEAL, MEAL_RECIPES, mealQualityForLevel } from './food-data.js';
 import { extract, add } from './inventory.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
 import { remember } from './crew.js';
+
+// These are the physical public owners from which a personal meal can open.
+// Production output and already carried/paid meals have separate custody.
+export function publicMealInventory(tile, slot) {
+  if (slot === 'stock') return tile?.building === 'stockpile' ? tile.stock : null;
+  if (slot === 'imports') return tile?.building === 'dock' && tile.hp > 0 ? tile.imports : null;
+  return slot === 'drop' ? tile?.drop : null;
+}
+export function publicMealAvailable(s, siteId, tile, slot, consumer = null) {
+  const inventory = publicMealInventory(tile, slot);
+  if (depotWithdrawalBudget(tile, slot, 'food', inventory) < 1) return false;
+  // Preserve personal recovery priority for ordinary claims. Selective claims
+  // protect the exact oldest-first prefix that extract() would consume.
+  return !hasSelectiveFoodClaim(s, siteId, positionOf(tile), slot, consumer) ||
+    availableInventory(s, siteId, positionOf(tile), slot, 'food', consumer) >= 1;
+}
+export function publicMealReserve(s, siteId, tile, slot) {
+  if (!publicMealInventory(tile, slot)) return 0;
+  // Commissioning has always excluded promises. Count only complete units that
+  // can be opened here; fractions in separate owners must first be hauled together.
+  return Math.floor(availableInventory(s, siteId, positionOf(tile), slot, 'food'));
+}
 
 export function cookMeal(s,c,j,ingredients,recipeId=DEFAULT_MEAL) {
   const recipe = Object.hasOwn(MEAL_RECIPES, recipeId) && MEAL_RECIPES[recipeId];

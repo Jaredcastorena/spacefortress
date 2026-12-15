@@ -1,6 +1,6 @@
 # Flora, livestock and cooking
 
-Status: included in v0.1.3/schema 46. Earlier food systems passed focused checks, a fresh-colony gathering/cooking trial and a supplied farming/livestock trial. Physical bodies and two meat meals have accepted focused and migration coverage; the complete ordinary chain remains unverified after a finite-air stop.
+Status: the original food expansion shipped in v0.1.3/schema46; local checkpoint123 adds [grain milling and flour meals](grain-milling.md) with save119/observation56. Earlier food systems passed focused checks, a fresh-colony gathering/cooking trial and a supplied farming/livestock trial. Physical bodies and two meat meals have accepted focused and migration coverage; the complete ordinary chain remains unverified after a finite-air stop.
 
 ## A connected food chain
 
@@ -21,6 +21,9 @@ flowchart LR
   A --> E[Glaze eggs]
   B[Bristleback care and grazing] --> C[Nutrient curd]
   G --> K[Galley]
+  G --> Q[Grain mill]
+  Q --> U[Raw silt flour]
+  U --> K
   E --> K
   C --> K
   D[Livestock death] --> R[Physical body]
@@ -34,6 +37,10 @@ flowchart LR
 
 This is a gameplay nutrient loop, not a closed biological mass model: animal output and grazing retain the existing abstract husbandry rules. Production, hauling, cooking, waste and stored quantities remain explicit.
 
+## Raw food processing — local development
+
+The [grain mill](grain-milling.md) turns two raw siltgrain portions into two raw silt flour portions through ordinary staffed production. It preserves each lot's age and amount. Haulers then supply flour to a galley for flatbread or curd pastry. Existing direct-grain recipes remain unchanged; broader pressing and fermentation remain planned.
+
 ## Crops
 
 Each crop produces two food units. Water and fertilizer must be physically delivered; crops need power, breathable air and suitable temperature.
@@ -46,13 +53,15 @@ Each crop produces two food units. Water and fertilizer must be physically deliv
 
 Choose a crop in the hydroponics inspector. Its identity remains attached to harvested portions while they are carried, stored, reserved or processed. Historical generic food remains ordinary rations; it is never silently converted into a named crop.
 
+New region3 worlds now apply [seasonal temperatures](planet-seasons.md) through the existing plant growth and dormancy rules. Older worlds retain their original climate.
+
 ## Native plants and gathering — local development
 
 Wild plants now have persistent biomass and visible bare, sparse, growing, budding and mature stages. New colonies contain three wild fungal-cap patches and three sunberry patches, beginning at different stages. Plant placement is deterministic and does not alter the simulation's random sequence. Lichen remains the natural grazing food for bristlebacks.
 
 | Native plant | Growth conditions | Natural regrowth | Mature harvest |
 | --- | --- | --- | --- |
-| Ground lichen | Ground, −40 to 35 °C | 2 biomass per 60 eligible ticks | Grazed by bristlebacks; not crew food |
+| Ground lichen | Ground, −40 to 35 °C | 2 biomass per 60 eligible ticks | Bristleback forage or [one waste for recycling](nutrient-recycling.md#cutting-lichen) from 60 biomass at 80 or above |
 | Wild fungalcap | Ground, −40 to 20 °C | 1 biomass per 30 eligible ticks | 2 fungal caps after 10 Production work |
 | Wild sunberry | Ground, daylight, 0 to 30 °C | 1 biomass per 30 eligible ticks | 2 sunberries after 12 Production work |
 
@@ -61,6 +70,21 @@ Inspect a mature edible patch and choose **Gather**. A Production worker must ph
 Cold or darkness pauses growth where the species requires it. Fire and construction that covers the ground remove affected plants. Fences and gates preserve patches; husbandry posts preserve lichen. Grazing nutrition is proportional to the biomass actually eaten. Native biological growth is currently an abstract environmental source: it does not draw stored colony water or air. [Cultivated ground beds](cultivation.md) use matching raw food for propagation and finite delivered or absorbed water for faster growth. Wild-soil moisture, spreading, orchards and full biomes remain future work.
 
 Schema 42 migrates existing schema-40/41 hex colonies by preserving their exact lichen quantities in plant records. It creates no edible patches or food in those older colonies. Covered legacy lichen survives a no-step reload, then is removed during the first normal ecology update. Focused checks, a fresh-colony gathering/cooking trial and browser review passed; see the verification index for scope and evidence.
+
+## Depot pest control
+
+A tibble can arrive in recovered cargo. At a food source it can eat one whole portion every 30 ticks. A fed tibble can hatch another. Check the site warning even if the farm is producing normally.
+
+Select a cargo depot, an installed biofilter trap or a tibble and expand **Depot pest control**. The warning opens the report directly. The count includes live tibbles at the current site. The report splits depot food between exposed portions and portions in range of a working trap with bait. It leaves out food on the ground and in machine outputs. Tibbles can eat those too.
+
+1. Review the proposed hex and deck. The planner tries the fullest exposed depot first, looking outward for a clear site. It needs a walkable route from a depot supplying bait. The bait can come from another nearby depot.
+2. Choose **Plan biofilter trap**. This queues one [ordinary construction plan](construction-plans.md). Builders need 3 alloy and access to do 5 work. The plan reserves nothing. A paused plan or active build keeps the planner from proposing another trap for those same stores. Resume, cancel or inspect that work if it stalls.
+3. Leave 0.25 food available above depot withdrawal reserves. Food under a withdrawal hold cannot supply bait. The trap can combine portions from multiple depots. A damaged trap with positive condition can still work. Repair a destroyed one.
+4. Check the live count after construction. Every 10 ticks, each intact trap can catch one live tibble within six hexes on its deck. The bait depots must be on that deck, within six hexes and reachable by path. Traps check the remaining stock in turn. Two traps can show the same bait while only the first catch can spend it.
+
+Tibbles feed before traps act on a shared tick. Range gives a chance to catch one. It does not prevent feeding, egg laying or spoilage. Holds and reserves govern colony withdrawals, so a tibble can still eat stored food. If no accessible bait remains, bring in or gather food before relying on the trap.
+
+See the [salvage return comparison](verification-status.md#intercepting-the-first-tibble) for a measured example.
 
 ## Animals
 
@@ -82,6 +106,8 @@ Every recipe consumes two raw-food units and produces two prepared-food units. W
 | --- | --- | ---: |
 | Basic ration | Any two unprepared food units | 0 |
 | Grain flatbread | Two siltgrain | 0 |
+| Flour flatbread | Two silt flour | 0 |
+| Curd pastry | One silt flour and one curd | 3 |
 | Fungal stew | Two fungal caps | 0 |
 | Curd bake | One siltgrain and one curd | 3 |
 | Berry curd | One sunberry and one curd | 3 |
@@ -97,9 +123,9 @@ The galley inspector shows the selected recipe, delivered and missing ingredient
 
 ## Saves, controls and scope
 
-The current expansion uses schema 46 with explicit migration from schema-40/41/42/43/44/45 hex saves. Historical deaths gain no new body or food. Existing food amounts, ages, prepared meals and committed batches are preserved by migration checks. [Inherited animal traits](animal-traits.md) affect product progress, feed drain and temperature tolerance; they do not change collection yields or recipe ingredients. Square saves retain their protected export behavior. Planting, watering, gathering, breeding, slaughter, body handling and crop/recipe selection use shared player/agent actions. Plants, genomes, ingredients, animal products and meals retain machine-readable labels. The interface stays in existing hidden inspectors.
+The original livestock-body expansion uses schema 46 with explicit migration from schema-40/41/42/43/44/45 hex saves. Historical deaths gain no new body or food. Existing food amounts, ages, prepared meals and committed batches are preserved by migration checks. [Inherited animal traits](animal-traits.md) affect product progress, feed drain and temperature tolerance; they do not change collection yields or recipe ingredients. Square saves retain their protected export behavior. Planting, watering, gathering, breeding, slaughter, body handling and crop/recipe selection use shared player/agent actions. Plants, genomes, ingredients, animal products and meals retain machine-readable labels. The interface stays in existing hidden inspectors.
 
-Further ecology work includes wild-soil moisture, plant spreading, seed genetics, orchards, full biomes and seasonal or orbital growing conditions, more species, diseases, fibre production, and additional preservation methods. Physical habitat decks remain a separate roadmap item.
+Further ecology work includes wild-soil moisture, plant spreading, seed genetics, orchards, full biomes, seasonal day-length effects and orbital growing conditions, more species, diseases, fibre production, and additional preservation methods. Physical habitat decks remain a separate roadmap item.
 
 ## Current ordinary livestock trial and interface scope
 

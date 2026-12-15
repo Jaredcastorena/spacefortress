@@ -1,0 +1,129 @@
+{
+  "schema": 133,
+  "sourceFingerprint": "50bc837b1771dd8677bf55a9e9056a34d2da7bd963de8ad22d709de86d4ea288",
+  "sourceFileCount": 244,
+  "sourceFingerprintFormat": "SHA-256 of sorted src/*.js records, each relative path, LF, bytes.",
+  "sourceOrigin": "Unmodified checkpoint 138 web build. Actions through executeAction as agent until the first ore drop. One further tick on the same build.",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 3
+  },
+  "initialSHA256": "dd11f6e3b0c9147662990ff291e6e6eb067bb8f8a4d76ce061ad7ee8048976bd",
+  "tick": 16,
+  "actions": [
+    [
+      "job.order",
+      {
+        "site": "surface",
+        "x": 4,
+        "y": 10,
+        "z": 0,
+        "kind": "mine"
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ],
+    [
+      "simulation.step",
+      {
+        "ticks": 1
+      }
+    ]
+  ],
+  "actionsSHA256": "282444df15fb72bc2c67332db68936cda37e01381641a6e27eb165801beeb7a0",
+  "jsonSHA256": "dd4a1a046de00a462140be25a43165115ec6a8f4de3ddbe4fa843321419ffb0c",
+  "gzipSHA256": "e01e7530e3ee7094df60aa42d402c6404bac948a6930e3b8ad32c4764030a741",
+  "continuation": {
+    "ticks": 1,
+    "tick": 17,
+    "jsonSHA256": "6f8a9497308a34bcbcbac68a30af94d3c6bd91669c55d9a90df2098286fbfa19"
+  }
+}

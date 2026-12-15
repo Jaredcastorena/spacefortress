@@ -1,0 +1,119 @@
+{
+  "version": 103,
+  "seed": 74219,
+  "tick": 5,
+  "regionSchema": 3,
+  "sourceFingerprint": "2f4e5d039abfdc37b6fac97ba846003affe3e0305e190d1d2e536a362d1a8c80",
+  "sourceFileCount": 196,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "runtimeHashes": {
+    "packageJSON": "7ffffd62d7c0c4bce34e5435895e6d4ca3a84d8c9d659c95b9522f7f74ee8163",
+    "simulationJS": "a379487d364bfd9919916c2e08435e3d836501853dbc79a83895ee10a651f018",
+    "controlsJS": "748eface0b176e3ffabde061f3fa6a2a8662096285b9ff0f7f9f07b5304a1fd5",
+    "freightJS": "886cb43c6accefb53d9f4e162a999fc76e23f1d08d6350d923e2b043d7e0dc2a",
+    "dataJS": "c17d3b1f2342245580eaf46a33128bdadbc8a42a624af26ed512b6dc9c60dcaa"
+  },
+  "origin": "Actual checkpoint103 source; fresh original-stock colony and native home freight.load, stopped at the first actual carried boundary or the fixed eight-tick limit. No resource grants, state mutation or version relabeling.",
+  "initialJSONSHA256": "0cbe48539b684dc28548cf68327b3caf20b994d14a3a8d2310b96daff6c284ca",
+  "commands": [
+    {
+      "id": "freight.load",
+      "args": {
+        "items": {
+          "food": 2,
+          "water": 3,
+          "air": 3
+        }
+      }
+    },
+    {
+      "id": "simulation.step",
+      "args": {
+        "ticks": 1
+      }
+    },
+    {
+      "id": "simulation.step",
+      "args": {
+        "ticks": 1
+      }
+    },
+    {
+      "id": "simulation.step",
+      "args": {
+        "ticks": 1
+      }
+    },
+    {
+      "id": "simulation.step",
+      "args": {
+        "ticks": 1
+      }
+    },
+    {
+      "id": "simulation.step",
+      "args": {
+        "ticks": 1
+      }
+    }
+  ],
+  "originTickBudget": 8,
+  "originStop": "first_actual_carried_boundary",
+  "job": {
+    "id": "job-1",
+    "kind": "loadCargo",
+    "site": "surface",
+    "cost": {
+      "food": 2,
+      "water": 3,
+      "air": 3
+    }
+  },
+  "cargoOwners": {
+    "sources": [
+      {
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "kind": "stock",
+        "items": {
+          "food": 2,
+          "_food": [
+            {
+              "amount": 2,
+              "age": 5
+            }
+          ]
+        }
+      }
+    ],
+    "materials": {},
+    "carriers": [
+      {
+        "crew": "crew-4",
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "items": {
+          "water": 3,
+          "air": 3
+        }
+      }
+    ]
+  },
+  "jsonSHA256": "dd03a9b2769b4072af276bd49c73a0e8653d1f2512d656a56d825f83b13e6916",
+  "gzipSHA256": "fa9dfa78f1720a0f6b3c4978cacf33358999c18aab813deb3c38faef2e409d5f",
+  "actionTraceSHA256": "b4d9dbdfe237939653b6c47be9679b5c764988ee0800b81de016ad05c67c0ec0",
+  "continuation": {
+    "ticks": 2,
+    "tick": 7,
+    "command": {
+      "id": "simulation.step",
+      "args": {
+        "ticks": 2
+      }
+    },
+    "jsonSHA256": "f39667fa0db93bdf40c1b13e5d28cbbb0fc98f5f2294281414b65ab635d47578"
+  }
+}

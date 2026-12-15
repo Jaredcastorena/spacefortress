@@ -1,6 +1,7 @@
 import { siteDefinition, outpostSiteIds } from './region.js';
 import { RESOURCES } from './data.js';
 import { validFoodLots } from './food-lots.js';
+import { validOreLots } from './ore-lots.js';
 import { validPackagedAir, validPackagedIce, validPackagedWater } from './packaged-water.js';
 import { validItemLots } from './item-lots.js';
 import { emitEvent } from './telemetry.js';
@@ -129,8 +130,8 @@ export function setOutpostResidents(s, siteId, crewIds) {
 }
 
 function validImports(inventory) {
-  if (!record(inventory) || !Object.entries(inventory).every(([resource, amount]) =>
-    resource === '_food' || resource === '_items' || resource === '_waterHeat' || resource === '_iceHeat' || resource === '_airHeat' || RESOURCES.includes(resource) && Number.isFinite(amount) && amount >= 0)) return false;
+  if (!validOreLots(inventory) || !Object.entries(inventory).every(([resource, amount]) =>
+    resource === '_ore' || resource === '_food' || resource === '_items' || resource === '_waterHeat' || resource === '_iceHeat' || resource === '_airHeat' || RESOURCES.includes(resource) && Number.isFinite(amount) && amount >= 0)) return false;
   if (!Number.isFinite(RESOURCES.reduce((total, resource) => total + (inventory[resource] || 0), 0))) return false;
   if (Object.hasOwn(inventory, '_food') && !arrayOf(inventory._food, lot => record(lot) &&
       (!Object.hasOwn(lot, 'meal') || record(lot.meal)))) return false;

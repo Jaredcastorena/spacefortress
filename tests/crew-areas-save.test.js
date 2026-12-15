@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -48,10 +49,10 @@ test('genuine schema93 routes and conditions migrate only version and continue e
   assert.equal(old.version, 93); assert.equal(old.tick, 0);
   assert.deepEqual(machine.supplyLinks, { inputs: [{ ...pos(8, 10), kind: 'stock' }], outputs: [pos(8, 10)] });
   assert.deepEqual(machine.productionConditions, provenance.commands[1].args.conditions);
-  old.version = VERSION; same(old, s); roundTrip(s);
+  old.version = VERSION; same(old, projectPreHydration(s)); roundTrip(s);
   assert.equal(Object.hasOwn(s, 'crewAreas'), false); assert.ok(s.crew.every(c => !Object.hasOwn(c, 'areaPolicy')));
   step(s, provenance.continuation.ticks);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 93;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 93;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); roundTrip(s);
   assert.equal(Object.hasOwn(s, 'crewAreas'), false); assert.ok(s.crew.every(c => !Object.hasOwn(c, 'areaPolicy')));
 });

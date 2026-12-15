@@ -6,7 +6,7 @@ Earlier extension: [colony reactors and exterior radiators](reactors.md) add fue
 
 ## Stored heat and room changes
 
-Each compartment owns `heat`, with thermal capacity of 20 units per floor cell. Displayed Celsius temperature is `heat / capacity − 273.15`. This represents habitat structure and contents separately from the existing gas inventory. Removing air does not instantly remove the room's stored heat.
+A room stores heat in both its structure and its gas. Each floor cell contributes 20 units of heat capacity. Each dry gas unit adds 0.2, and each unit of water vapor adds 1. The simulation subtracts the vapor’s latent heat from the stored energy, divides by the combined capacity, then subtracts 273.15 to get °C. A room can still be cold when it has enough oxygen.
 
 Splitting a room assigns each retained floor cell its previous share of heat. Merging rooms mixes those shares. New room cells enter at their local exterior temperature; cells removed from room volumes remove their share. The site ledger records this added/removed thermal mass. Room edits do not silently reset existing cells to a comfortable temperature.
 
@@ -22,9 +22,21 @@ Powered equipment other than climate units adds 0.35 thermal units per rated kW 
 
 ## Climate units
 
-A climate unit costs **6 alloy and 1 component**, takes 10 construction work, and requires wired power. It draws **2 kW** while enabled, including at its target. It heats or cools its own compartment toward an integer target from −20 to 35 °C, at up to 12 thermal units per tick scaled by condition. The outdoor heat source/sink is abstracted; pipes and external radiators are future work.
+A climate unit costs **6 alloy and 1 component**, takes 10 construction work, and requires wired power. Its base load is **2 kW** while enabled, including at its target. It heats or cools its own compartment toward an integer target from −20 to 35 °C, at up to 12 thermal units per tick scaled by condition. The unit models heat transfer using game-scale coefficients.
 
 The hidden inspector exposes the target, pause/resume, equipment status, temperature, exterior temperature, electrical priorities and existing maintenance controls. Pausing releases power demand immediately. Damage reduces output; loss of power stops control while room heat continues to exchange. Construction and repairs use the existing physically delivered supplies. New colonies do not receive a free climate unit.
+
+## Heat boost
+
+Select a climate unit and expand **Heat boost**. Choose **Use spare power for heating** to enable it for that unit. It starts off. The switch stays set if you pause climate control or lose power. The temperature target still controls when heating stops.
+
+- **Heat needed for 5 °C** measures the current shortfall at the room’s present gas level. The number changes when the room loses heat or gains air. It disappears once the room reaches 5 °C.
+- **Extra power preview** shows the allocation if the grid ran now and the maximum allowed by the unit’s condition. An intact unit can use up to 5 kW extra. Each kJ provides six game heat units, the same rate as normal heating. A full boost adds up to 30 heat units per tick on top of the usual 12.
+- A boost requires a sealed compartment, a powered base unit and a target above the current temperature. Fire, damage, open hulls and competing loads can reduce or prevent it. Cooling always uses the ordinary rate.
+
+The grid [allocates spare generation](power-networks.md#heating-a-compartment) only after other demands. For example, if three solar arrays produce 12 kW and the cabin draws 7 kW, the banks can charge at 5 kW. Once they fill, a cold cabin can use those 5 kW for extra heat. Different climate units in the same room share the remaining heating requirement, including units on separate circuits.
+
+Check air and temperature separately. A warm room still needs breathable air, reliable night power and provisions for residents.
 
 ## Crew and production consequences
 
@@ -36,7 +48,7 @@ Above magnitude 70, exposure causes persistent heat/cold injuries through the ex
 
 Hydroponics requires **10–35 °C** and medical synthesizers require **5–40 °C**. Out-of-range machines retain batch ingredients and progress and release their operator; work resumes when conditions recover. Other current recipes have no temperature gate. Habitat warnings report unsafe temperatures around bunks, farms or cots.
 
-## Saves and verification
+## Foundational save and verification history
 
 Schema **16** migrates versions 1–15. Version-14 saves receive rooms at 20 °C, zero crew thermal strain and a matching initial heat ledger. Inventories, injuries, jobs, machinery progress and electrical charge are preserved. Current saves retain room heat, ledgers, climate settings, strain and temperature recovery intentions. Corrupt heat totals, controls and strain are rejected.
 
@@ -44,6 +56,6 @@ Schema **16** migrates versions 1–15. Version-14 saves receive rooms at 20 °C
 
 Isolated headless Firefox checked temperature readings, climate target edits surviving periodic refresh, pause/resume and power demand, saved settings, crew thermal strain and the construction option. Screenshots were inspected. This exposed inherited inspector scrolling when switching from machinery to a crew member; selection changes now reset the drawer to its heading. The scoped application log reported no runtime errors. No packages or game network calls were added.
 
-## Remaining scope
+## Scope at the original release
 
 Medicine spoilage, item thermal inertia, insulation upgrades, thermal pipes, external radiators, fires, anatomy-specific thermoregulation, suit thermal batteries and generated climates remain unfinished. Food age and temperature-dependent preservation/spoilage are now implemented; see [food preservation](food-preservation.md). Room heat now changes total and oxygen pressure through the [shared room law](room-pressure.md). Heat changes refresh atmosphere readings before later consumers. [Gas-carried heat](gas-heat.md) now travels through rooms, pipes and tanks; local [water heat](water-heat.md) extends finite energy custody to floor water, pipes and reservoirs. Transit temperature remains abstract. The full conversion inventory remains active.

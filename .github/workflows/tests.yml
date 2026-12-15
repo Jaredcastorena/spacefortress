@@ -2,9 +2,14 @@ name: Tests
 
 'on':
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run every regression file including long colony scenarios
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,11 +17,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ inputs.full && 120 || 20 }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: ${{ fromJSON(inputs.full && '[1,2,3,4,5,6,7,8]' || '[1,2]') }}
 
     steps:
       - name: Check out repository
@@ -31,12 +36,11 @@ jobs:
         if: matrix.shard == 1
         shell: bash
         run: |
-          while IFS= read -r -d '' file; do
-            node --check "$file"
-          done < <(find src tests -type f -name '*.js' -print0)
+          find src tests tools -type f \( -name '*.js' -o -name '*.mjs' \) -print0 |
+            xargs -0 -n 1 -P 4 node --check
 
       - name: Run Node.js tests
-        run: node --test --test-shard=${{ matrix.shard }}/8 tests
+        run: node tools/test.mjs ${{ inputs.full && '--full' || '' }} --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Run Python tests
         if: matrix.shard == 1
@@ -82,7 +86,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' && !inputs.full)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

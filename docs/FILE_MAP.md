@@ -1,5 +1,95 @@
 # SPACEFORTRESS file map
 
+[Automatic heating](water-supply.md#automatic-heating) connects [operator scheduling](../src/production.js), [electrical allocation](../src/power.js), [save ownership](../src/production-power-reserve-persistence.js) and the [inspector](../src/industry-panels.js). See [physical tests](../tests/auto-heat.test.js), [save tests](../tests/auto-heat-save.test.js) and [panel tests](../tests/auto-heat-panels.test.js).
+
+[Relay K-07](relay-supply.md) links the [tick-zero orders and save generator](../tools/relay-supply.mjs), [opening and file safety tests](../tests/relay-supply.test.js) and [two-night flight log](verification-status.md#relay-k-07-through-two-nights).
+
+[Flight cost protection](standing-supplies.md#protect-home-reserves-from-flight-costs) connects the [order](../src/supply-policies.js), [booking calculation](../src/supply-stock.js), [workshop forecast](../src/dispatch-demand.js), [inspector](../src/supply-policy-panels.js) and [save checks](../src/supply-policy-persistence.js). See [booking tests](../tests/service-reserve.test.js), [save tests](../tests/service-reserve-save.test.js) and [panel tests](../tests/service-reserve-panel.test.js).
+
+[Stock source priority](extraction-stock.md#prioritize-one-seam) shares one [source selection and scheduling rule](../src/extraction-orders.js) between the [inspector](../src/extraction-order-panels.js) and [observations](../src/telemetry.js). See [scheduling tests](../tests/source-priority.test.js), [integration](../tests/source-priority-integration.test.js) and [panel checks](../tests/source-priority-panel.test.js).
+
+[Metered air](atmosphere.md#meter-breathing-mix) connects [scrubber flow](../src/atmosphere.js), [player and agent controls](../src/controls.js), [inspector](../src/industry-panels.js), [save validation](../src/production-power-reserve-persistence.js) and [observations](../src/telemetry.js). See the [flow tests](../tests/metered-air.test.js), [save tests](../tests/metered-air-save.test.js) and [panel checks](../tests/metered-air-panel.test.js).
+
+[Daylight-only work](power-networks.md#daylight-only-work) uses [local clocks](../src/daylight.js), [power allocation](../src/power.js), [paid work](../src/power-work.js), [production](../src/production.js) and [save validation](../src/production-power-reserve-persistence.js). See [behavior](../tests/daylight-work.test.js), [panels](../tests/daylight-work-panel.test.js) and [save checks](../tests/daylight-work-save.test.js).
+
+[Depot refills](workshop-supplies.md#refill-a-depot) use the [depot calculation](../src/workshop-supplies.js), [work orders](../src/production.js), [folded report](../src/industry-panels.js), [shared controls](../src/controls.js) and [observations](../src/telemetry.js). Tests cover [supply accounting](../tests/depot-supply.test.js), [orders and migration](../tests/depot-supply-save.test.js) and [panel states](../tests/depot-supply-panel.test.js).
+
+[Dedicated air supply](workshop-supplies.md#a-dedicated-air-depot) shares the [water and air forecast](../src/workshop-supplies.js). The [workshop](../src/production.js), [inspector](../src/industry-panels.js) and [recording labels](../src/telemetry.js) use the same depot calculation. Tests cover [accounting](../tests/linked-air.test.js), [panels](../tests/linked-air-panel.test.js) and [upstream orders](../tests/linked-air-integration.test.js).
+
+[Suit allowances](expedition-logistics.md#planning-for-suit-refills) use the [shared forecast](../src/flight-suits.js), [working oxygen rate](../src/suit-thermal.js), [freight admission](../src/freight.js), [folded controls](../src/flight-suit-panels.js), [save guards](../src/freight-persistence.js) and [physical refill tests](../tests/flight-suits.test.js).
+
+[Flight air with freight](expedition-logistics.md#loading-flight-air-with-cargo) connects [admission and transfer](../src/freight.js), [home loading controls](../src/outpost-panels.js), [save ownership](../src/freight-persistence.js), [departure targets](../src/preflight.js) and [conservation checks](../tests/flight-air-top-up.test.js).
+
+[Crew supply buffers](depot-reserves.md#crew-supply-buffer) connect [per-source limits](../src/crew-buffer.js), [automatic pickups](../src/industry.js), [workshop demand](../src/workshop-supplies.js), [folded controls](../src/crew-buffer-panels.js) and [save checks](../src/crew-buffer-persistence.js). [Focused cases](../tests/crew-buffer.test.js) cover priority refills, personal use, ingredient sharing, claims and readiness.
+
+[Lichen recycling](nutrient-recycling.md#cutting-lichen) uses [cut eligibility and biomass](../src/flora.js), [job handling](../src/simulation.js), [flora controls](../src/flora-panels.js) and the ordinary [recycler](../src/production.js). Tests cover [cutting and grazing](../tests/lichen.test.js), [save boundaries](../tests/lichen-save.test.js) and [panel controls](../tests/lichen-panel.test.js).
+
+[Depot pest control](food-and-ecology.md#depot-pest-control) connects [trap rules and planning](../src/pest-control.js), [inspector and warning](../src/pest-panels.js), [ecology](../src/simulation.js) and [construction plans](../src/construction-plans.js). Checks cover [range and eligibility](../tests/pest-control.test.js), [actions, custody and recordings](../tests/pest-control-integration.test.js), [controls](../tests/pest-panel.test.js) and [captures](../tests/pests.test.js).
+
+[Heat boost](temperature-and-climate.md#heat-boost) uses [electrical allocation](../src/power.js), [climate control](../src/thermal.js), [room heat capacity](../src/gas-thermal.js), [equipment validation](../src/production-power-reserve-persistence.js) and [inspector controls](../src/thermal-panels.js). See [power and heating](../tests/heat-boost.test.js), [saved settings](../tests/heat-boost-save.test.js) and [panel behavior](../tests/heat-boost-panel.test.js).
+
+[Priority tank delivery](gas-networks.md#priority-delivery) uses [hauler selection and deposits](../src/industry.js), [job assignment](../src/simulation.js), [construction stops](../src/supply-runs.js), [tank controls](../src/gas-panels.js) and [machine validation](../src/production-power-reserve-persistence.js). See [scheduling](../tests/priority-air.test.js), [arrival and recall](../tests/priority-air-visit.test.js), [saves](../tests/priority-air-save.test.js) and [panels](../tests/priority-air-panel.test.js).
+
+[Recycle only](atmosphere.md#recycle-only) uses [scrubber operation](../src/atmosphere.js), [batch demand](../src/production.js), [usable reserves](../src/outpost-readiness.js) and [machine validation](../src/production-power-reserve-persistence.js). [Model tests](../tests/scrubber.test.js), [save tests](../tests/scrubber-save.test.js) and [inspector tests](../tests/scrubber-panel.test.js) cover delivery, migration, recording and the toggle.
+
+[Two-crew cabin](construction-plans.md#two-crew-cabin) uses [hex footprints and stage detection](../src/cabin.js), [construction admission](../src/construction-plans.js) and the [resident panel](../src/outpost-panels.js). [Planning tests](../tests/cabin.test.js) cover access, cancellation, isolation, action parity and physical layout. [Panel tests](../tests/cabin-panel.test.js) cover both quotes, disclosure and stale clicks.
+
+[External gas supply](gas-networks.md#external-gas-supply) links [room and route selection](../src/gas-feed.js), [construction plans](../src/construction-plans.js), [the resident panel](../src/outpost-panels.js) and [gas flow](../src/gas-networks.js). [Planning tests](../tests/gas-feed.test.js) cover stale offers, atomic admission and agent parity. [Panel tests](../tests/gas-feed-panel.test.js) cover quotes, power blockers and click handling.
+
+[Quick seal clearance](atmosphere.md#leakage-and-doors) uses [idle movement](../src/doorway-clearance.js) after work selection in [the crew turn](../src/simulation.js). [Atmosphere](../src/atmosphere.js) resolves occupancy and venting. Tests cover [neighbor selection](../tests/doorway-clearance.test.js) and [complete turns](../tests/doorway-turn.test.js).
+
+[Visiting crew cover](staffed-orbital-outpost-design.md#working-through-a-debris-pass) uses [route timing and protection](../src/debris-cover.js), [crew turns and impacts](../src/simulation.js), [expedition controls](../src/expedition-panels.js) and the [optional policy validator](../src/job-supply-persistence.js). The [movement cases](../tests/debris-cover.test.js) include late arrivals, custody and a destroyed dock.
+
+[Night power planning](power-networks.md#plan-for-a-full-night) uses [circuit sizing and placement](../src/night-power.js), [group admission](../src/construction-plans.js), [shared actions](../src/controls.js) and [destination reports](../src/supply-run-panels.js). See [full extensions](../tests/night-extension.test.js) and [the folded quote](../tests/night-extension-panel.test.js).
+
+[Automatic standby](power-networks.md#automatic-workshop-standby) uses [workshop readiness](../src/production.js), [electrical allocation and night estimates](../src/power.js), [policy validation](../src/production-power-reserve-persistence.js) and [paid work](../src/power-work.js). See [workshop tests](../tests/production-standby.test.js) and [battery coverage tests](../tests/battery-coverage.test.js).
+
+[Map input](../src/map-input.js) uses [hex neighbors](../src/hex.js) and [tile identities](../src/spatial.js). The [local browser check](../tools/check_ui.py) runs [input and deck checks](../tools/check-decks.js) and [panel checks](../tools/check-ui.js) in disposable profiles.
+
+The [SVG renderer and cache](../src/vector-art.js) draw [structures](../src/structure-art.js) and [terrain, minerals and planets](../src/terrain-art.js). [Interface icons](../src/interface-art.js) and [lab equipment](../src/lab-art.js) use original artwork.
+
+[Interface and art](../ASSET_SOURCES.md) connect the [shell](../index.html), [controls](../src/app.js), [searchable catalog](../src/build-catalog.js) and [inspector navigation](../src/inspector-nav.js). The [catalog](../src/build-catalog.css) and [inspection](../src/inspector-nav.css) styles load after the [shared theme](../style.css). [Rendering checks](../tests/vector-render.test.js) and [catalog tests](../tests/ui-142-catalog.test.js) cover SVGs and selection.
+
+[Pure extraction targets](extraction-stock.md#keep-a-pure-mineral-in-stock) use [source selection](../src/extraction-orders.js), [mining forecasts](../src/extraction-stock.js), [delivery projections](../src/construction-demand.js) and [site and freight coverage](../src/supply-stock.js).
+
+[Depot ore filters](ore-composition.md#keep-seams-separate) use [grade rules](../src/depot-ore-filters.js), [claim and delivery checks](../src/storage.js), [haul offers](../src/industry.js) and [shared food and ore save validation](../src/depot-food-filter-persistence.js).
+
+[Ore composition](ore-composition.md) uses [physical parcel rules](../src/ore-lots.js), [folded readouts](../src/ore-panels.js) and [operator work](../src/production.js).
+
+[Mineral laws](mineral-laws.md) link extraction, manufacturing, structural behavior and the folded chart. The [thermal cycling model](../src/thermal-cycle.js) and its [tests](../tests/thermal-cycle.test.js) cover fatigue and shock. [Installed layers](../src/layer-thermal.js) sample [room and exterior contacts](../src/thermal.js) and retain [validated histories](../src/layer-thermal-save.js). [Repair tests](../tests/layer-thermal-repair.test.js) cover independent layers and equipment. The isolated elements lab remains separate.
+
+[Water and air on demand](workshop-supplies.md) uses the [producer forecasts](../src/workshop-supplies.js), [site coverage](../src/supply-stock.js) and [production scheduler](../src/production.js). Focused checks cover [water](../tests/workshop-water-core.test.js), [life support](../tests/life-support-supply.test.js), [controls and saves](../tests/workshop-water-integration.test.js) and [the inspector](../tests/workshop-water-panels.test.js).
+
+[Supply flights](dispatch-production.md) uses the [workshop forecast](../src/dispatch-demand.js), [shared packing and service budget](../src/supply-stock.js) and [production scheduler](../src/production.js). Tests cover [finite quantities](../tests/dispatch-core.test.js), [shared controls and saves](../tests/dispatch-integration.test.js) and [the folded inspector](../tests/dispatch-panels.test.js).
+
+[Shared paid-job supplies](job-supplies.md): [policy and detached custody](../src/job-supply.js), [helper routes and pickup/staging](../src/construction.js), [hauling priority](../src/industry.js), [strict save admission](../src/job-supply-persistence.js), and [folded controls](../src/job-supply-panels.js).
+
+[External-base production acceptance](external-base-loop.md) · [Native integration case](../tests/external-base-integration.test.js): finite imported kit, local ore processing, paid expansion and export; revisit gate remains open.
+
+[Direct producer-output supplies](construction-output.md): [output eligibility/refunds/events](../src/construction-output.js), [shared paid source selection](../src/construction.js), [early source admission](../src/item-relocation-persistence.js), [freight validation](../src/freight-persistence.js) and [replacement food](../src/spoilage.js). Construction and extraction budgets retain one explicit output contribution.
+
+[Usable-stock extraction targets](extraction-stock.md): [shared ore/ice custody budget](../src/extraction-stock.js), [finite order scheduler](../src/extraction-orders.js), [area admission](../src/extraction-area.js), [strict persistence](../src/extraction-orders-persistence.js) and existing folded cell/area editors. Construction extraction reuses the public supply budget while retaining machine-owned refinery buffers.
+
+[Seasonal planetary temperatures](planet-seasons.md): [year profiles and transitions](../src/planet-seasons.js), [natural temperature baselines](../src/planet-climate.js), [strict calendar admission](../src/season-persistence.js), [folded display](../src/daylight-panels.js) and [detached sector initialization](../src/sector-generation.js). Existing thermal, water/ice and flora systems apply the resulting physical conditions.
+
+[Local crew work shifts](crew-shifts.md): [clock/status/action](../src/crew-shifts.js), [native downtime and safe release](../src/crew-life.js), [strict saved ownership](../src/crew-shift-persistence.js) and [folded crew controls](../src/crew-shift-panels.js). Existing work readiness, nursing and expedition selection use the same duty status.
+
+[Minimum depot reserves](depot-reserves.md): [pure quantity and ingredient allocation](../src/depot-reserves.js), [actions and pickup reassessment](../src/storage.js), [strict saved owners](../src/depot-reserve-persistence.js), [folded editor](../src/depot-reserve-panels.js), [shared availability](../src/inventory-reservations.js), [atomic payments](../src/construction.js) and [native hauling](../src/industry.js). Personal consumers retain their existing physical adapters and respect the same minimums.
+
+[Workshop battery reserves](production-power-reserve.md): [policy and native circuit measurements](../src/production-power-reserve.js), [strict saved ownership](../src/production-power-reserve-persistence.js), [folded editor](../src/production-power-reserve-panels.js), existing [power allocation](../src/power.js), [staffed work](../src/production.js), [shared controls](../src/controls.js) and [observations](../src/telemetry.js). Tick decisions precede physical power transfers; preview and load preserve the latch.
+
+[Standing surplus collection](standing-supplies.md#collect-surplus-for-home): [stock and physical inbound accounting](../src/supply-stock.js), [scheduler and outcomes](../src/supply-policies.js), [collection reserve guard](../src/supply-runs.js), [policy saves](../src/supply-policy-persistence.js), [run saves](../src/supply-persistence.js) and [hidden editor](../src/supply-policy-panels.js).
+
+[Pickup-only trips](supply-runs.md#pickup-only-trips) and [return cargo on supply runs](supply-runs.md#optional-return-cargo): [controller](../src/supply-runs.js), [save validation](../src/supply-persistence.js), [hidden manifest editor](../src/supply-run-panels.js), and [native freight custody](../src/freight.js). Shared actions and observations use the existing controls and telemetry modules.
+
+[Crew species](crew-physiology.md): [pure identity and need profiles](../src/crew-physiology.js), [strict original/current persistence](../src/crew-physiology-persistence.js), [recruitment identity](../src/population.js), existing [crew needs](../src/simulation.js), [hydration](../src/hydration.js), [hidden inspector](../src/crew-panels.js), [art](../src/render.js) and [observations](../src/telemetry.js). New native rates reuse finite consumption; migration preserves old rates and appearance.
+
+[Crew hydration](hydration.md): [physical drinking and bedside care](../src/hydration.js), [strict migration and saved owners](../src/hydration-persistence.js), native [crew/job progression](../src/simulation.js), [medicine](../src/medicine.js), [departure readiness](../src/expedition-readiness.js) and [hidden crew controls](../src/crew-panels.js). Water uses existing inventory and thermal parcels; no direct free refill.
+
+[Water recovery](water-recovery.md): [canonical building and recipe](../src/data.js), [staffed work and shared air/water heat packaging](../src/production.js), [original-save gate](../src/water-recovery-persistence.js), existing [inventory adapters](../src/plumbing.js) and [hidden production inspector](../src/industry-panels.js). Finite waste conversion retains native orders and material ownership.
+
+[Bulk-resource Move and hold](resource-relocation.md): [physical reservations and delivery](../src/resource-relocation.js), [strict parcel and policy saves](../src/resource-relocation-persistence.js), [collapsed controls and destination picker](../src/resource-relocation-panels.js), shared [hauling](../src/construction.js) and [pile pickup policy](../src/depot-holds.js). Food losses remain part of the original order; carried supplies retain their actual owner.
+
 [Exact-tool reclamation](item-reclamation.md): [selection and shared predicate](../src/item-reclamation.js), [strict saves](../src/item-reclamation-persistence.js), [hidden workshop controls](../src/item-reclamation-panels.js), native [production](../src/production.js) and [hauling](../src/industry.js). Pending selection is demand; existing inventories and batches retain ownership.
 
 [Exact item relocation](item-relocation.md): [reservation, destination and custody](../src/item-relocation.js), [strict save validation](../src/item-relocation-persistence.js), existing [crew hauling](../src/construction.js) and [shared controls](../src/controls.js). The [map picker](../src/app.js) enters from existing public item lists; arrival uses the existing item pickup hold.
@@ -34,7 +124,13 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 
 [supply-runs.js](../src/supply-runs.js) coordinates one native freight/delivery/return order and derives its status. [supply-persistence.js](../src/supply-persistence.js) validates optional root state before migrations; [supply-run-panels.js](../src/supply-run-panels.js) keeps the editor and progress inside the freight drawer. The simulation supplies existing transport methods, telemetry forwards actual completion events, and controls give player overrides priority. [Rules](supply-runs.md).
 
+## Remote-base essentials
+
+[Remote-base power and plant daylight](remote-base-essentials.md) use the existing simulation, power inspector, controls and flora modules. [Remote cell checks](../tests/remote-power-cell.test.js) cover custody, local stock, save compatibility and bank details; [planetary flora checks](../tests/planetary-flora.test.js) cover canonical daylight and existing growth limits.
+
 ## Colony exports
+
+[Remote freight exports](remote-freight.md) extend the existing freight module, shared controls and dock inspector to selected local loading. [Core](../tests/remote-freight-core.test.js), [save](../tests/remote-freight-save.test.js) and [panel](../tests/remote-freight-panels.test.js) checks cover the extension; freight owners and persistence remain in the existing modules below.
 
 [trade-data.js](../src/trade-data.js) defines immutable merchant catalogs, offers and price helpers shared by controls, trade and chronicle validation. [trade.js](../src/trade.js) owns finite exchange work, receipts and persistence. [trade-panels.js](../src/trade-panels.js) presents purchases and exports inside Trading. Food aging/replacement uses the existing [spoilage.js](../src/spoilage.js); actual payment uses [inventory.js](../src/inventory.js). [Rules](trade.md).
 
@@ -90,7 +186,7 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 
 ## Runtime modules
 
-[Extraction source rules](../src/extraction.js) own finite ice/impact reserves, terrain/salvage yields and reserve validation.
+[Extraction source rules](../src/extraction.js) own finite ice/impact reserves, terrain/salvage yields and reserve validation. [Repeat orders](../src/extraction-orders.js) schedule ordinary mining; [persistence](../src/extraction-orders-persistence.js) validates exact registry and job ownership; [inspector controls](../src/extraction-order-panels.js) preserve per-target drafts. [Area selection](../src/extraction-area.js) validates a whole rectangle before creating orders; [area view](../src/extraction-area-view.js) keeps pointer gestures and previews out of simulation state. [Rules](extraction-orders.md). [Construction ore budgets](../src/construction-extraction.js) reuse [construction demand and physical delivery helpers](../src/construction-demand.js) for finite demand-driven mining; [scope](construction-extraction.md).
 
 95 files.
 
@@ -115,6 +211,9 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [src/comfort-panels.js](../src/comfort-panels.js) | HTML panel renderers and UI formatting for comfort |
 | [src/comfort.js](../src/comfort.js) | Domain helpers for comfort |
 | [src/construction.js](../src/construction.js) | Site work authority, local construction supply reservation, worker material pickup/delivery, cancellation and reservation accounting. |
+| [construction plans](../src/construction-plans.js), [shared placement](../src/construction-placement.js), [persistence](../src/construction-plans-persistence.js), [panel](../src/construction-plan-panels.js) | Pending build intent, pure native placement/supply readiness, bounded paid-job handoff, strict paired-plan save ownership and minimal map controls. |
+| [construction demand](../src/construction-demand.js), [production](../src/production.js), [rules](construction-production.md) | Finite pending-plan alloy/component budgets, physical and promised coverage, upstream component ingredients and native production orders. |
+| [supply policy](../src/supply-policies.js), [stock preview](../src/supply-stock.js), [rules](construction-imports.md) | Explicit construction-aware imports, reserve-plus-building targets, shared finite production/cargo coverage and native supply dispatch. |
 | [src/controls.js](../src/controls.js) | Shared player/agent action registry, argument validation, dispatcher and browser agent API factory |
 | [src/crew-life-panels.js](../src/crew-life-panels.js) | HTML panel renderers and UI formatting for crew-life |
 | [src/crew-identity.js](../src/crew-identity.js) | Bounded canonical crew IDs and maker arrival timestamps. |
@@ -147,7 +246,7 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [src/deck-view.js](../src/deck-view.js) | Local floor selection, stale-gesture scopes, stair and hazard panels |
 | [src/geometry.js](../src/geometry.js) | Shared flat-top odd-q hex coordinates, neighbors, distance and ground mapping |
 | [src/housing-panels.js](../src/housing-panels.js) | HTML panel renderers and UI formatting for housing |
-| [src/housing.js](../src/housing.js) | Domain helpers for housing |
+| [src/housing.js](../src/housing.js) | Site-qualified personal bunk ownership, native sleep access, lifecycle events and strict saved-site fields. [Rules](housing.md). |
 | [src/husbandry-panels.js](../src/husbandry-panels.js) | HTML panel renderers and UI formatting for husbandry |
 | [src/husbandry.js](../src/husbandry.js) | Domain helpers for husbandry |
 | [src/hygiene.js](../src/hygiene.js) | Domain helpers for hygiene |
@@ -161,7 +260,11 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [src/livestock-data.js](../src/livestock-data.js) | Static livestock definitions |
 | [src/maintenance-panels.js](../src/maintenance-panels.js) | HTML panel renderers and UI formatting for maintenance |
 | [src/maintenance.js](../src/maintenance.js) | Domain helpers for maintenance |
-| [src/meals.js](../src/meals.js) | Domain helpers for meals |
+| [planet climate](../src/planet-climate.js) | Canonical surface baselines tied to local daylight for calendar2; legacy and orbital temperature semantics retained. [Rules](planet-climate.md). |
+| [daylight](../src/daylight.js), [calendar persistence](../src/daylight-persistence.js), [panels](../src/daylight-panels.js) | Deterministic planetary lighting shared by solar power, flora and local displays; older colonies retain global timing. [Rules](planetary-daylight.md). |
+| [food processing](../src/food-processing.js), [milling persistence](../src/grain-milling-persistence.js) | Typed raw-food selection and equal-mass, age-preserving milling; original-schema admission. [Rules](grain-milling.md). |
+| [cultivation orders](../src/cultivation-orders.js), [persistence](../src/cultivation-orders-persistence.js) | Optional standing watering/harvest intent pinned to an existing planted bed; finite native jobs, site/floor identity and strict save admission. [Rules](cultivation-orders.md). |
+| [src/meals.js](../src/meals.js) | Cooking, opened meal portions and shared public eating sources; personal recovery and habitat reserves retain their distinct reservation priorities. |
 | [src/medicine.js](../src/medicine.js) | Domain helpers for medicine |
 | [src/mobility.js](../src/mobility.js) | Domain helpers for mobility |
 | [src/navigation.js](../src/navigation.js) | Domain helpers for navigation |
@@ -169,7 +272,7 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [src/nursing.js](../src/nursing.js) | Domain helpers for nursing |
 | [src/outpost-panels.js](../src/outpost-panels.js) | HTML panel renderers and UI formatting for outpost |
 | [src/outpost-persistence.js](../src/outpost-persistence.js) | Initialization, legacy migration assertions and state validation for outpost |
-| [src/outpost-readiness.js](../src/outpost-readiness.js) | Domain helpers for outpost readiness |
+| [src/outpost-readiness.js](../src/outpost-readiness.js) | Pure habitat commissioning: measured utilities, personal/communal bunk matching, usable drinking water and complete food units at public sources. [Rules](staffed-orbital-outpost-design.md#readiness-measures-the-current-habitat). |
 | [src/outposts.js](../src/outposts.js) | Domain helpers for outposts |
 | [src/pastures.js](../src/pastures.js) | Domain helpers for pastures |
 | [src/persistence.js](../src/persistence.js) | Synchronous legacy storage adapter and shared export with protection of unreadable text |
@@ -187,17 +290,23 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [src/power.js](../src/power.js) | Electrical allocation previews and committed updates, generation/batteries, branch breaker conditions, cable controls and energy validation. |
 | [src/preflight-panels.js](../src/preflight-panels.js) | HTML panel renderers and UI formatting for preflight |
 | [src/preflight.js](../src/preflight.js) | Domain helpers for preflight |
-| [src/material-data.js](../src/material-data.js) | Shared immutable alloy/composite tool and structure properties. |
+| [src/mineral-laws.js](../src/mineral-laws.js) | Periodic solver, in-place minerals, cutting rates, materials and cell balances. |
+| [src/mineral-panels.js](../src/mineral-panels.js) | Chart calculator, ore assays and material comparisons. |
+| [src/mineral-persistence.js](../src/mineral-persistence.js) | Pre-133 material and recipe admission checks. |
+| [src/material-data.js](../src/material-data.js) | Shared immutable tool and structural properties derived from the chart. |
 | [src/materials.js](../src/materials.js) | Paid construction/repair specifications, independent floor/structure ownership, refunds, inspection and save validation. |
 | [src/material-panels.js](../src/material-panels.js) | Collapsed material selection and layer inspection. |
 | [src/tool-data.js](../src/tool-data.js) | Mining/engineering tool capabilities and manufacturing/repair recipes using shared material properties. |
 | [src/tools.js](../src/tools.js) | Physical equipment pickup, release, work-based wear and tool identity. |
 | [src/tool-panels.js](../src/tool-panels.js) | Collapsed tool selection and condition inspection. |
 | [src/production.js](../src/production.js) | Staffed machine recipe selection, stock/batch orders, input demand, operator eligibility, production scheduling and operation validation. |
+| [src/reactor-reserve.js](../src/reactor-reserve.js) | Circuit battery hysteresis, pure demand previews and committed reactor control |
+| [src/reactor-reserve-persistence.js](../src/reactor-reserve-persistence.js) | Optional reactor policy ownership and save admission |
+| [src/reactor-reserve-panels.js](../src/reactor-reserve-panels.js) | Folded automatic reactor charge controls |
 | [src/reactor-panels.js](../src/reactor-panels.js) | HTML panel renderers and UI formatting for reactor |
 | [src/reactor-rules.js](../src/reactor-rules.js) | Domain helpers for reactor rules |
 | [src/reactors.js](../src/reactors.js) | Domain helpers for reactors |
-| [src/render.js](../src/render.js) | Canvas world rendering and visual overlays |
+| [src/render.js](../src/render.js) | Isometric SVG compositing and live Canvas overlays |
 | [src/room-panels.js](../src/room-panels.js) | HTML panel renderers and UI formatting for room |
 | [src/hazard-locations.js](../src/hazard-locations.js) | Named debris/incident position validation and schema52 migration |
 | [src/room-locations.js](../src/room-locations.js) | Room and purpose-anchor ownership, scoped membership/tiles, position lookup and save migration |
@@ -206,7 +315,7 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [src/sanitation.js](../src/sanitation.js) | Domain helpers for sanitation |
 | [src/simulation.js](../src/simulation.js) | Main colony state creation, player orders, job assignment/actions, expedition lifecycle, tick orchestration, save serialization and schema validation/migration. |
 | [src/spoilage.js](../src/spoilage.js) | Domain helpers for spoilage |
-| [src/sprites.js](../src/sprites.js) | Original cached canvas crew sprite generation |
+| [src/sprites.js](../src/sprites.js) | SVG crew, creature and flora generation |
 | [src/storage.js](../src/storage.js) | Shared depot capacity, per-resource delivery limits, incoming/reserved claims and policy validation |
 | [src/suit-release-status.js](../src/suit-release-status.js) | Pure current-compartment release limits, actor gates, exact capacity and stable destinations |
 | [src/suit-supply.js](../src/suit-supply.js) | Finite personal suit/mix conversion, local resupply, manual room release and typed gas transfers |
@@ -261,6 +370,11 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [tests/crew-recovery-cargo.test.js](../tests/crew-recovery-cargo.test.js) | Static regression test source for crew recovery cargo |
 | [tests/crew.test.js](../tests/crew.test.js) | Static regression test source for crew |
 | [tests/cultivation-integration.test.js](../tests/cultivation-integration.test.js) | Static regression test source for cultivation integration |
+| [climate core](../tests/planet-climate-core.test.js), [saves](../tests/planet-climate-save.test.js), [native integration](../tests/planet-climate-integration.test.js), [panels](../tests/planet-climate-panels.test.js) | Local and retained temperatures, finite heat accounting, initial sectors, saved continuation and semantic transitions. |
+| [daylight core](../tests/planetary-daylight-core.test.js), [saves](../tests/planetary-daylight-save.test.js), [native integration](../tests/planetary-daylight-integration.test.js), [panels](../tests/planetary-daylight-panels.test.js) | Local phase boundaries, power/plant behavior, original-save continuity, transitions, replay and hidden controls. |
+| [daylight projection](../tests/planetary-daylight-projection.test.js) | Historical comparisons may omit only an unchanged legacy calendar; planetary timing and malformed policy remain visible. |
+| [milling core](../tests/grain-milling-core.test.js), [saves](../tests/grain-milling-save.test.js), [native integration](../tests/grain-milling-integration.test.js), [panels](../tests/grain-milling-panels.test.js) | Finite grain-to-flour conversion, physical milling/cooking custody, recipe controls and current/older saves. |
+| [tending core](../tests/cultivation-orders-core.test.js), [saves](../tests/cultivation-orders-save.test.js), [native integration](../tests/cultivation-orders-integration.test.js), [panels](../tests/cultivation-orders-panels.test.js) | Automatic bed tending, physical custody, original-save continuation, shared actions and stale inspector controls. |
 | [tests/cultivation.test.js](../tests/cultivation.test.js) | Static regression test source for cultivation |
 | [tests/elements.test.js](../tests/elements.test.js) | Static regression test source for elements |
 | [tests/expedition-selection-conservation.test.js](../tests/expedition-selection-conservation.test.js) | Static regression test source for expedition selection conservation |
@@ -317,7 +431,7 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [tests/hex-movement.test.js](../tests/hex-movement.test.js) | Static regression test source for hex movement |
 | [tests/hex-physics.test.js](../tests/hex-physics.test.js) | Static regression test source for hex physics |
 | [tests/hex-view.test.js](../tests/hex-view.test.js) | Static regression test source for hex view |
-| [tests/housing.test.js](../tests/housing.test.js) | Static regression test source for housing |
+| [tests/housing.test.js](../tests/housing.test.js), [remote housing](../tests/remote-housing.test.js), [remote housing panels](../tests/remote-housing-panels.test.js) | Home and remote ownership, physical sleep, saves, observations and hidden controls. |
 | [tests/husbandry.test.js](../tests/husbandry.test.js) | Static regression test source for husbandry |
 | [tests/hygiene.test.js](../tests/hygiene.test.js) | Static regression test source for hygiene |
 | [tests/industry.test.js](../tests/industry.test.js) | Static regression test source for industry |
@@ -326,6 +440,7 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [tests/livestock-variety.test.js](../tests/livestock-variety.test.js) | Static regression test source for livestock variety |
 | [tests/maintenance.test.js](../tests/maintenance.test.js) | Static regression test source for maintenance |
 | [tests/meals.test.js](../tests/meals.test.js) | Static regression test source for meals |
+| [food readiness](../tests/meal-readiness.test.js), [panel checks](../tests/meal-readiness-panels.test.js) | Public food sources, complete portions, promises/holds, genuine previous-build meal continuation, action parity, observations and hidden-panel wording. |
 | [tests/meat-food.test.js](../tests/meat-food.test.js) | Static regression test source for meat food |
 | [tests/medicine.test.js](../tests/medicine.test.js) | Static regression test source for medicine |
 | [tests/nursing.test.js](../tests/nursing.test.js) | Static regression test source for nursing |
@@ -337,7 +452,7 @@ See also [workshop supply routes](production-links.md): [production-links.js](..
 | [tests/outpost-integration.test.js](../tests/outpost-integration.test.js) | Static regression test source for outpost integration |
 | [tests/outpost-migration.test.js](../tests/outpost-migration.test.js) | Static regression test source for outpost migration |
 | [tests/outpost-pre36-fixtures.test.js](../tests/outpost-pre36-fixtures.test.js) | Static regression test source for outpost pre36 fixtures |
-| [tests/outpost-readiness.test.js](../tests/outpost-readiness.test.js) | Static regression test source for outpost readiness |
+| [tests/outpost-readiness.test.js](../tests/outpost-readiness.test.js), [water and bunk checks](../tests/habitat-readiness.test.js), [panels](../tests/habitat-readiness-panels.test.js) | Commissioning conditions, physical access, finite water, ownership and hidden inspector checks. |
 | [tests/outpost-reservations.test.js](../tests/outpost-reservations.test.js) | Static regression test source for outpost reservations |
 | [tests/outpost-resident-care.test.js](../tests/outpost-resident-care.test.js) | Static regression test source for outpost resident care |
 | [tests/outpost-return-roster.test.js](../tests/outpost-return-roster.test.js) | Static regression test source for outpost return roster |

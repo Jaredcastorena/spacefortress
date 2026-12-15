@@ -23,18 +23,20 @@ export function initializeReliability(s) {
   for (const site of Object.values(s.sites)) { site.incidents = []; site.tiles.forEach(initializeMaintenance); }
 }
 const emit = (s, message, type = 'danger') => { s.log.unshift({ tick: s.tick, message, type }); s.log = s.log.slice(0, 60); };
+const fracture = cause => cause === 'thermal_shock' || cause === 'thermal_fatigue';
 export function damage(s, site, t, target, amount, cause) {
   const stair=target==='structure'?stairAt(site,positionOf(t)):null;
   const asset = target === 'waterPipe' ? t.waterPipe : target === 'pipe' ? t.pipe : target === 'cable' ? t.cable : target === 'structure' && t.building ? t : stair;
   if (!asset || asset.hp <= 0 || !Number.isFinite(amount) || amount <= 0) return;
   const profile=target==='structure'&&asset===t?materialProfile(t,'structure'):null;
-  const applied=amount*(profile?.structure.damageMultiplier??1);
+  // Thermal fracture already accounts for the material's resistance.
+  const applied = fracture(cause) ? asset.hp : amount * (profile?.structure.damageMultiplier ?? 1);
   const before = asset.hp; asset.hp = Math.max(0, asset.hp - applied);
   damageUtility(s,site,t,target,amount,cause);
   emitEvent(s,'structure.damaged',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),target,cause,amount:before-asset.hp,condition:asset.hp,...(profile?{material:materialId(t,'structure'),rawAmount:amount}:{})});
   if(stair){emitEvent(s,'vertical.damaged',{entity:`site:${site.id}`,connection:stair.id,target:tileEntityId(site.id,t.x,t.y,t.z),cause,amount:before-stair.hp,condition:stair.hp});if(before>=STAIR.minimumCondition&&stair.hp<STAIR.minimumCondition)emitEvent(s,'vertical.blocked',{entity:`site:${site.id}`,connection:stair.id,reason:'damage',condition:stair.hp});}
   site.incidents.unshift({ tick: s.tick, x: t.x, y: t.y, z: positionOf(t).z, target, cause, amount: before - asset.hp }); site.incidents = site.incidents.slice(0, 12);
-  if (cause === 'debris' || [75, 50, 0].some(n => before > n && asset.hp <= n)) emit(s, `${target === 'waterPipe' ? 'Water pipe' : target === 'pipe' ? 'Gas pipe' : target === 'cable' ? 'Power cable' : (stair?'Stairwell':BUILDINGS[t.building]?.name) || 'Structure'} at ${t.x}/${t.y} · floor ${positionOf(t).z}: ${cause === 'wear' ? 'overdue service wear' : cause==='fire'?'fire damage':cause==='water'?(target==='waterPipe'?'pipe burst from ice expansion':'wet cable short'):'debris impact'}, condition ${Math.round(asset.hp)}%.`);
+  if (cause === 'debris' || [75, 50, 0].some(n => before > n && asset.hp <= n)) emit(s, `${target === 'waterPipe' ? 'Water pipe' : target === 'pipe' ? 'Gas pipe' : target === 'cable' ? 'Power cable' : (stair?'Stairwell':BUILDINGS[t.building]?.name) || 'Structure'} at ${t.x}/${t.y} · floor ${positionOf(t).z}: ${fracture(cause) ? cause.replace('_', ' ') : cause === 'wear' ? 'overdue service wear' : cause==='fire'?'fire damage':cause==='water'?(target==='waterPipe'?'pipe burst from ice expansion':'wet cable short'):'debris impact'}, condition ${Math.round(asset.hp)}%.`);
 }
 export function recordOperation(s, site, operating) {
   for (const t of operating) {
@@ -110,7 +112,7 @@ export function validateReliability(s) {
   if (h.herdQuiet !== undefined && h.herdQuiet !== true && h.herdQuiet !== false) throw new Error('Invalid herd warning.');
   if (h.herdQuiet === true && (livingHerd(s).length < 2 || h.target !== null || h.next - s.tick > HERD_WARNING_LEAD || h.next - s.tick <= DEBRIS_FORECAST)) throw new Error('Invalid herd warning.');
   for (const site of Object.values(s.sites)) {
-    if (!Array.isArray(site.incidents) || site.incidents.length > 12 || site.incidents.some(i => !point(site,i) || !Number.isSafeInteger(i.tick) || i.tick < 0 || i.tick > s.tick || !['wear', 'debris', 'fire', 'water'].includes(i.cause) || !['structure', 'cable', 'pipe', 'waterPipe'].includes(i.target) || !Number.isFinite(i.amount) || i.amount <= 0 || i.amount > 100)) throw new Error('Invalid damage history.');
+    if (!Array.isArray(site.incidents) || site.incidents.length > 12 || site.incidents.some(i => !point(site,i) || !Number.isSafeInteger(i.tick) || i.tick < 0 || i.tick > s.tick || (fracture(i.cause) ? i.target !== 'structure' : !['wear', 'debris', 'fire', 'water'].includes(i.cause)) || !['structure', 'cable', 'pipe', 'waterPipe'].includes(i.target) || !Number.isFinite(i.amount) || i.amount <= 0 || i.amount > 100)) throw new Error('Invalid damage history.');
     for (const t of site.tiles) {
       const m = t.maintenance;
       if (!maintainable(t)) { if (m !== undefined) throw new Error('Maintenance belongs to missing equipment.'); continue; }

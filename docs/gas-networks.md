@@ -1,6 +1,26 @@
 # Gas distribution
 
-Implemented September 16, 2026. The current schema 34 [retained exhaust and filtration](exhaust-and-filtration.md) extension is implemented and verified, including smoke capacity and accounting. The original schema 33 evidence below is historical. This follows the user's [SS13-style systems direction](station-systems-reference.md).
+Implemented September 16, 2026. The schema 34 [retained exhaust and filtration](exhaust-and-filtration.md) extension is implemented and verified, including smoke capacity and accounting. The original schema 33 evidence below is historical. This follows the user's [SS13-style systems direction](station-systems-reference.md).
+
+## External gas supply
+
+At a remote settlement, open **Residents & habitat → External gas supply**. Each compartment shows a route, a reason it cannot be planned, or the presence of an installed or pending vent. Check the machine itself for power, valve position and gas. An installed vent can be empty.
+
+**Plan gas supply** queues ordinary construction. The planner looks for an empty floor beside an intact wall. It places a regulated vent inside, a pipe under the wall and a tank on a new alloy floor outside. A hauler must be able to reach the tank from the dock without passing through a door. The planner avoids existing gas connections and looks for one circuit with a generator or battery. It tries a direct connection or one cable, preferring the lower alloy cost and then the shorter route from the dock.
+
+The quote includes the floor and any cable. Orders spend materials when work starts. Haulers must still deliver the materials and bring packaged breathing mix to the tank. The vent draws 2 kW while operating. A circuit connection alone cannot guarantee power through the night.
+
+In a [two-person delivery](verification-status.md#supplying-a-room-through-the-wall), the outside tank kept deliveries out of the doorway. Some of the gas remained in the line. Allow space for heating and CO₂ control as well as the vent.
+
+## Priority delivery
+
+Select a gas supply tank and open **Priority delivery**. Enter 1–80 whole units of breathing mix, then choose **Set priority**. The quantity applies to the next deliveries. For example, if you have 12 units in the tank and want another 30 delivered first, enter **30**. **Replace priority** sets a new amount remaining. **Clear priority** leaves ordinary refills and existing shipments in place.
+
+When a lower-priority build would take the next worker, one available hauler can claim a reachable shipment first. The game checks the usual labor, area, condition, route, inventory and buffer limits. A parcel already headed to a priority tank fills that role. Urgent jobs, workers already on a job and the emergency response rules keep their usual place. Other idle haulers can still deliver under the normal rules.
+
+The amount falls only when a hauler deposits breathing mix in the input buffer. An existing shipment counts too. Ordinary loads can be larger than the amount remaining. A last delivery of six can finish a one-unit priority. A partial load can leave a fractional amount. The request reserves no stock. It stays on the tank through shortages or a pause and clears at zero. Airlock control locks the setting.
+
+For a supply crew, use a [construction stop](supply-runs.md#construction-stops) to allow time after unloading. A manual recall still takes precedence. For a cabin, also check the vent, [overnight power](power-networks.md#plan-for-a-full-night), heating and atmosphere. Even a complete delivery can leave the room unsafe.
 
 ## Physical parts
 
@@ -13,7 +33,7 @@ Implemented September 16, 2026. The current schema 34 [retained exhaust and filt
 
 All construction requires actual material delivery and work. New equipment and pipes start empty. Loading breathing mix converts inventory into stored gas at one gas unit per inventory unit, preserving the existing 21% oxygen/79% inert mixture. The larger tank capacity does not multiply the input. Tank refill can be paused independently from its outlet valve; previously assigned haulers may finish their delivery.
 
-Pipes are a separate overlay from cables. Gas equipment has its own ports and cannot share a tile with a pipe overlay. Dismantle an existing pipe before installing gas equipment there. Orthogonally adjacent pipes, tanks and vents connect automatically through open valves. A pump connects only its two directed ports and permits no passive flow through itself. Routes alongside a pump can bypass it, so the player must construct separated inlet and outlet branches when pumping against pressure.
+Pipes are a separate overlay from cables. Gas equipment has its own ports and cannot share a tile with a pipe overlay. Dismantle an existing pipe before installing gas equipment there. Pipes, tanks and vents on neighboring hexes connect automatically through open valves. A pump connects only its two directed ports and permits no passive flow through itself. Routes alongside a pump can bypass it, so the player must construct separated inlet and outlet branches when pumping against pressure.
 
 ## Flow and conservation
 

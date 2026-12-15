@@ -6,7 +6,7 @@ import { RECIPES, BUILDINGS } from './data.js';
 import { add, extract } from './inventory.js';
 import { packagedWater, packagedWaterHeat } from './packaged-water.js';
 import { incomingInventory, outgoingInventory } from './inventory-reservations.js';
-import { inputBatchesWanted } from './production.js';
+import { inputBatchesWanted, recipeFor } from './production.js';
 import { LIQUID, liquidOpen } from './liquids.js';
 import { refreshPower } from './power.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
@@ -71,7 +71,7 @@ function devicePlan(s,site,t) {
   const {input,output}=waterPorts(site,t),pump=t.building==='waterPump',intake=t.building==='waterIntake',floor=t.waterDevice.mode==='floor';
   const sourceNode=pump||!intake,targetNode=pump||intake;
   const sourceInventory=intake&&!floor?intakeInventory(input):null;
-  const targetRecipe=!pump&&!intake&&!floor?RECIPES[output?.building]:null;
+  const targetRecipe=!pump&&!intake&&!floor&&output?recipeFor(output,'selected'):null;
   const targetInventory=targetRecipe?.input.water && output?.machine ? output.machine.input : null;
   const inputSlot=sourceNode?(waterNode(input)?nodeSlot(input):null):floor?'liquid':sourceInventory?.slot||null;
   const outputSlot=targetNode?(waterNode(output)?nodeSlot(output):null):floor?'liquid':targetInventory?'machine.input':null;

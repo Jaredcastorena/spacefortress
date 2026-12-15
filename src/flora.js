@@ -1,7 +1,7 @@
-import { siteKind } from './region.js';
+import { siteKind, siteDefinition } from './region.js';
 import { positionOf, tileAt } from './spatial.js';
-import { solarExposure } from './solar.js';
-import { FLORA, CULTIVATION } from './flora-data.js';
+import { solarExposure, isDay } from './solar.js';
+import { FLORA, CULTIVATION, LICHEN_CUT } from './flora-data.js';
 import { distance } from './geometry.js';
 import { temperatureAt } from './thermal.js';
 import { typedFood, foodOfKind, validFoodLots } from './food-lots.js';
@@ -35,7 +35,9 @@ function growthBlock(s,site,tile,species){
   const blocked=unsuitable(tile,species);if(blocked)return blocked;
   const def=FLORA[species],temp=temperatureAt(site,tile.x,tile.y,tile.z),[low,high]=def.temperature;
   if(temp<low||temp>high)return {code:'temperature',message:`Dormant at ${temp.toFixed(1)}°C; grows from ${low} to ${high}°C.`};
-  if(def.daylight&&(siteKind(site)!=='surface'||s.tick%300>=220))return {code:'darkness',message:'Dormant until daylight.'};
+  // Natural planetary landings retain the wreck kind for their independent
+  // expedition rules; only their canonical outcrop definition grants daylight.
+  if(def.daylight&&((siteKind(site)!=='surface'&&siteDefinition(s,site.id)?.template!=='outcrop')||!isDay(s,site)))return {code:'darkness',message:'Dormant until daylight.'};
   if(def.daylight&&!solarExposure(site,tile).exposed)return {code:'shade',message:'Dormant beneath an overhead floor or structure.'};
   if(tile.flora?.[species]?.origin==='cultivated'&&tile.flora[species].moisture<=epsilon&&tile.flora[species].biomass<100)return {code:'dry',message:'Dry bed; deliver water to resume growth.'};
   return null;
@@ -119,11 +121,55 @@ export function consumeLichen(s,site,tile,requested,actor){
   const before=patch.biomass,eaten=Math.min(before,requested);patch.biomass=before-eaten;
   if(eaten)stageChanged(s,site,tile,'lichen',before,'grazing',actor);return eaten;
 }
+// Lichen cutting and grazing compete for the same live patch. Designating
+// a cut neither reserves the biomass nor prevents an animal from eating.
+export function lichenCutEligibility(s,site,tile) {
+  const patch = tile?.flora?.lichen;
+  const status = (code,message) => ({ok:code==='ready',code,message,...LICHEN_CUT});
+  if (!patch || patch.origin !== 'native' || patch.generation !== 'native' ||
+      !Number.isFinite(patch.biomass) || patch.biomass < 0 || patch.biomass > 100)
+    return status('missing_lichen','Choose a native lichen patch.');
+  const blocked = unsuitable(tile,'lichen');
+  if (blocked) return status(blocked.code,blocked.message);
+  if (patch.biomass < LICHEN_CUT.minimum)
+    return status('low_biomass',`Wait for at least ${LICHEN_CUT.minimum} biomass.`);
+  return status('ready','Ready to cut for recycler input.');
+}
+
+export function lichenJobValid(s,j) {
+  if (j.kind !== 'cutLichen' || j.building !== null || j.plantSpecies !== 'lichen' ||
+      j.plantGeneration !== 'native' || j.work !== LICHEN_CUT.work) return false;
+  const site = s.sites[j.site];
+  return !!site && lichenCutEligibility(s,site,tileAt(site,positionOf(j))).ok;
+}
+
+// Cutting reserves only the tile. It carries neither a food harvest cycle
+// nor the stock, cargo or additional metadata of a paid construction job.
+const cutFields = ['id','site','x','y','z','kind','building','cost','sources','materials','work',
+  'remaining','worker','priority','blockedReason','missingFood','foodSpoiled','plantSpecies','plantGeneration'];
+export function validSavedLichenCut(s,j) {
+  return exactKeys(j,cutFields) && lichenJobValid(s,j) && j.remaining>0 &&
+    exactKeys(j.cost,[]) && exactKeys(j.materials,[]) && Array.isArray(j.sources) && !j.sources.length &&
+    j.missingFood===0 && j.foodSpoiled===0 && (j.worker===null || typeof j.worker==='string' && j.worker.length>0);
+}
+
+export function completeLichenCut(s,c,j) {
+  if (!lichenJobValid(s,j)) return false;
+  const site = s.sites[j.site], tile = tileAt(site,positionOf(j)), patch = tile.flora.lichen;
+  const before = patch.biomass, {biomass,waste} = LICHEN_CUT;
+  patch.biomass -= biomass;
+  spill(tile,{waste});
+  stageChanged(s,site,tile,'lichen',before,'cut',c.id,j.id);
+  emitEvent(s,'flora.lichen.cut',{entity:patchId(site,tile,'lichen'),target:tileEntityId(site.id,j.x,j.y,j.z),
+    actor:c.id,job:j.id,before,after:patch.biomass,biomass,waste});
+  return true;
+}
+
 export function gatheringEligibility(s,site,tile,species){
   const def=registered(species)?FLORA[species]:null,patch=tile?.flora?.[species];
   const base={work:def?.work??0,foodKind:def?.foodKind??null,yield:def?.yield??0,harvests:patch?.harvests??null,generation:patch?.generation??null};
   if(!def||!patch)return {ok:false,code:'missing_plant',message:'Choose a living wild food patch.',...base};
-  if(!def.foodKind)return {ok:false,code:'not_edible',message:'Lichen is forage for bristlebacks and cannot be gathered.',...base};
+  if(!def.foodKind)return {ok:false,code:'not_edible',message:'Lichen is forage for bristlebacks and cannot be gathered as food.',...base};
   const blocked=unsuitable(tile,species);if(blocked)return {ok:false,code:blocked.code,message:blocked.message,...base};
   if(patch.harvests===Number.MAX_SAFE_INTEGER)return {ok:false,code:'cycle_limit',message:'This patch has reached its harvest cycle limit.',...base};
   if(patch.origin==='cultivated'&&site.cultivation?.[species]?.harvests===Number.MAX_SAFE_INTEGER)return {ok:false,code:'cycle_limit',message:'Cultivation has reached its harvest cycle limit.',...base};
@@ -133,7 +179,7 @@ export function gatheringEligibility(s,site,tile,species){
 export function floraStatus(s,site,tile){
   return patchEntries(tile).map(([species,patch])=>{
     const def=FLORA[species],blocked=growthBlock(s,site,tile,species);
-    return {id:patchId(site,tile,species),species,name:patch.origin==='cultivated'?`Cultivated ${species==='fungalcap'?'fungalcap':'sunberry'}`:def.name,description:def.description,...patch,stage:floraStage(patch.biomass),growthAllowed:!blocked,growthReason:blocked?.message??null,harvestable:gatheringEligibility(s,site,tile,species).ok,foodKind:def.foodKind,yield:def.yield,work:def.work};
+    return {id:patchId(site,tile,species),species,...(species==='lichen'?{cut:lichenCutEligibility(s,site,tile)}:{}),name:patch.origin==='cultivated'?`Cultivated ${species==='fungalcap'?'fungalcap':'sunberry'}`:def.name,description:def.description,...patch,stage:floraStage(patch.biomass),growthAllowed:!blocked,growthReason:blocked?.message??null,harvestable:gatheringEligibility(s,site,tile,species).ok,foodKind:def.foodKind,yield:def.yield,work:def.work};
   });
 }
 export function gatheringJobValid(s,j){

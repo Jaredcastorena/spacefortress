@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -37,10 +38,10 @@ test('genuine schema99 carried reclaim tool migrates version-only and continues 
   assert.equal(old.version, 99); assert.equal(old.tick, 56); assert.equal(old.crew.length, 7);
   assert.equal(item(old).id, 'item-1'); assert.equal(carrier(old).delivery.recipeId, 'reclaim_alloy_tool');
   assert.equal(bench(old).machine.recipeId, 'reclaim_alloy_tool'); assert.ok(VERSION >= 100);
-  old.version = VERSION; assert.equal(hash(serialize(s)), hash(serialize(old))); roundTrip(s);
+  old.version = VERSION; assert.equal(hash(serialize(projectPreHydration(s))), hash(serialize(old))); roundTrip(s);
   assert.equal(provenance.continuation.ticks, 2); step(s, 2);
   assert.equal(s.tick, provenance.continuation.tick);
-  const continued = JSON.parse(serialize(s)); continued.version = 99;
+  const continued = projectPreHydration(JSON.parse(serialize(s))); continued.version = 99;
   assert.equal(hash(JSON.stringify(continued)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 

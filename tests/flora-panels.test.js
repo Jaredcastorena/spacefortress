@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import {sameCell,positionOf} from '../src/spatial.js';
 import { createGame, at, roomAt, pathTo } from '../src/simulation.js';
 import { floraStatus, gatheringEligibility } from '../src/flora.js';
+import { pestPanel } from '../src/pest-panels.js';
 import { floraDetails } from '../src/flora-panels.js';
 import { CULTIVATION } from '../src/flora-data.js';
 import { typedFood } from '../src/food-lots.js';
@@ -14,6 +15,8 @@ import { controlBindings } from '../src/controls.js';
 import { livestockDef, isLivestock } from '../src/livestock-data.js';
 import { SPECIES } from '../src/data.js';
 import { Renderer } from '../src/render.js';
+import { creatureArt } from '../src/sprites.js';
+import { svgURL } from '../src/vector-art.js';
 
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,12 +35,13 @@ function cultivationFixture(species='fungalcap',bed=false) {
 }
 function graphics() {
   const commands=[],renderer=Object.create(Renderer.prototype);
-  const ctx=new Proxy({}, {get(target,key){return target[key]??(key==='createRadialGradient'?()=>({addColorStop(){}}):()=>{});}});
-  ctx.fillRect=(...args)=>commands.push({name:'rect',args,fill:ctx.fillStyle});renderer.ctx=ctx;
-  Object.assign(renderer,{w:1440,h:1000,dpr:1,zoom:1,pan:{x:0,y:0},stars:[],cutaway:true});
-  for(const name of ['box','diamond','hex','polygon','line'])renderer[name]=(...args)=>commands.push({name,args});
+  renderer.ctx=new Proxy({
+    drawImage(image,...args){commands.push({src:image.src,args});}
+  },{get:(target,key)=>target[key]??(()=>{})});
+  Object.assign(renderer,{w:1440,h:1000,dpr:1,zoom:1,pan:{x:0,y:0},cutaway:true});
   return {renderer,commands};
 }
+const plantImage=(kind,stage,variant=0)=>svgURL('-28 -44 56 58',creatureArt(kind,{stage,variant}));
 
 test('mature wild food inspector shows canonical plant identity, food/work and shared Gather action',()=>{
   const {s,site,t}=fixture(),before=JSON.stringify(t),html=floraDetails(s,site,t);
@@ -145,7 +149,7 @@ test('actual inspector preserves flora information when a livestock animal share
   // The source slice also mounts the item-move cancel control in the orders bar.
   const orders={children:[],append(...nodes){for(const node of nodes){node.parentNode=this;this.children.push(node);}}};
   const document={createElement:tag=>({tagName:tag.toUpperCase(),dataset:{}}),querySelector:selector=>selector==='.orders'?orders:null};
-  const context={document,state:s,siteId:site.id,selected:{site:site.id,x:t.x,y:t.y},mode:'inspect',at,sameCell,positionOf,roomAt,floraDetails,renderer:{},isLivestock,livestockDef,SPECIES,animalDetails:()=>'<p>Animal care controls</p>',pathTo,esc};
+  const context={document,state:s,siteId:site.id,selected:{site:site.id,x:t.x,y:t.y},mode:'inspect',at,sameCell,positionOf,roomAt,floraDetails,pestPanel,renderer:{},isLivestock,livestockDef,SPECIES,animalDetails:()=>'<p>Animal care controls</p>',pathTo,esc};
   vm.runInNewContext(source,context);const html=context.inspector();
   assert.match(html,/Animal care controls/);assert.match(html,/WILD FLORA/);assert.match(html,/data-action="gather"/);
   assert.match(app,/activeElement\.closest\?\.\('[^']*\[data-recipe-form\]/);
@@ -165,13 +169,17 @@ test('wild plant silhouettes differ by species and show each growth stage withou
   const art={};
   for(const species of ['fungalcap','sunberry']) {
     art[species]=[];
-    for(const biomass of [0,10,45,80,100]) {
+    for(const [biomass,stage] of [[0,'bare'],[10,'sparse'],[45,'growing'],[80,'budding'],[100,'mature']]) {
       const t={flora:{[species]:{biomass,harvests:0}}},before=JSON.stringify(t),g=graphics();g.renderer.wildFlora(t,0,0);
-      assert.ok(g.commands.length>0);assert.equal(JSON.stringify(t),before);art[species].push(g.commands);
+      const scale=biomass===0?1:.3+.7*biomass/100;
+      assert.equal(g.commands.length,1);
+      assert.deepEqual(g.commands[0].args,[-28*scale,-44*scale,56*scale,58*scale]);
+      assert.ok(g.commands[0].src===plantImage(species,stage),`Unexpected ${species} ${stage} SVG`);
+      assert.equal(JSON.stringify(t),before);art[species].push(g.commands[0].src);
     }
-    for(let i=1;i<art[species].length;i++)assert.notDeepEqual(art[species][i],art[species][i-1]);
+    assert.equal(new Set(art[species]).size,5);
   }
-  assert.notDeepEqual(art.fungalcap[4],art.sunberry[4]);
+  assert.ok(art.fungalcap[4]!==art.sunberry[4]);
 });
 
 test('map lichen rendering uses only canonical biomass while edible plant art stays integrated',()=>{
@@ -180,9 +188,14 @@ test('map lichen rendering uses only canonical biomass while edible plant art st
   t.lichen=100;
   // This assertion concerns the selected patch, so keep it inside the culled viewport.
   const empty=graphics();empty.renderer.focus(site,t);empty.renderer.draw(s,site.id,'inspect',null);
-  const lichenMarks=g=>g.commands.filter(c=>c.name==='rect'&&['#98a076','#788765','#a6a778','#748468'].includes(c.fill));
+  const lichen=new Set(['sparse','growing','budding','mature'].flatMap(stage=>[0,1].map(v=>plantImage('lichen',stage,v))));
+  const lichenMarks=g=>g.commands.filter(c=>lichen.has(c.src));
   assert.equal(lichenMarks(empty).length,0);
   t.flora.lichen={biomass:60,harvests:0};const grown=graphics();grown.renderer.focus(site,t);grown.renderer.draw(s,site.id,'inspect',null);
-  assert.equal(lichenMarks(grown).length,3);
-  assert.ok(grown.commands.some(c=>c.name==='polygon'&&c.args.includes('#ab98d6')));
+  const marks=lichenMarks(grown),[x,y]=grown.renderer.project(t.x,t.y);
+  assert.equal(marks.length,1);
+  assert.ok(marks[0].src===plantImage('lichen','growing',t.variant&3));
+  assert.deepEqual(marks[0].args,[x-28,y-44,56,58]);
+  const mushroom=plantImage('fungalcap','mature');
+  assert.ok(grown.commands.some(c=>c.src===mushroom&&c.args[0]===x-28&&c.args[1]===y-44));
 });

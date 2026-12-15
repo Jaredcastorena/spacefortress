@@ -200,7 +200,8 @@ test('native mining supplies ore and finite-temperature ice exports; carried ice
   until(s, 'ore payment picked up', () => !!carrier(s, ore));
   assert.equal(carrier(s, ore).carry.ore, 6);
   until(s, 'ore exchange', () => s.trade.history.length === 1);
-  assert.deepEqual(s.trade.history[0].receipt, {});
+  assert.deepEqual(s.trade.history[0].receipt, {oreComposition:{miststone:3, emberite:3}});
+  assert.deepEqual(depot(s).stock._ore, {miststone:2, emberite:2});
   assert.equal(totalResources(s).ore, before.ore - 6); assert.equal(s.trade.visitor.received.ore, 6);
   const priorHeat = packagedIceHeat(depot(s).stock), ice = order(s, 'export-ice');
   const reservedHeat = ice.sources.reduce((sum, source) => sum + packagedIceHeat(source.items), 0);

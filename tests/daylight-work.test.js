@@ -1,0 +1,158 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { at, createGame, deserialize, order, serialize, step } from '../src/simulation.js';
+import { controlBindings, createAgentInterface, executeAction } from '../src/controls.js';
+import { productionBlock, productionDaylightStatus, productionStandbyStatus, operateMachine,
+  heatStorageStatus, heatStorageRequest, storedHeatRelease, surplusHeatRequest } from '../src/production.js';
+import { initializeElectrical, previewPower, refreshPower, updatePower, setProductionDaylight } from '../src/power.js';
+import { availablePowerWork } from '../src/power-work.js';
+import { updateGasNetworks } from '../src/gas-networks.js';
+import { initializeStorage } from '../src/inventory.js';
+import { packagedIce } from '../src/packaged-water.js';
+import { MELTING_KELVIN } from '../src/water-thermal.js';
+import { daylightStatus } from '../src/daylight.js';
+import { observe, startRecording, stopRecording, exportRecording } from '../src/telemetry.js';
+
+const target = { site: 'surface', x: 13, y: 10, z: 0 };
+const create = () => createGame(74219, { regionSchema: 2 });
+const ok = r => assert.ok(r.ok, r.message);
+const set = (s, enabled = true) => ok(executeAction(s, 'production.daylight', { ...target, enabled }, 'player'));
+
+test('player and agent share the schedule while utility machinery and malformed commands are rejected', () => {
+  const s = create(), agent = deserialize(serialize(s)), api = createAgentInterface(() => agent);
+  const site = s.sites.surface, ref = at(site, 13, 10);
+  assert.equal(productionDaylightStatus(s, site, ref).enabled, false);
+  assert.equal(productionDaylightStatus(s, site, at(site, 7, 7)), null);
+  assert.ok(api.actions().some(a => a.id === 'production.daylight'));
+  ok(controlBindings(() => s).setProductionDaylight(s, site.id, 13, 10, true, 0));
+  ok(api.act('production.daylight', { ...target, enabled: true }));
+  assert.ok(serialize(agent) === serialize(s));
+  const before = serialize(s);
+  assert.equal(setProductionDaylight(s, site.id, 7, 7, true).code, 'production_daylight');
+  for (const args of [{ enabled: 'true' }, { enabled: true, x: 7, y: 7 }, { enabled: true, z: -1 }])
+    assert.equal(executeAction(s, 'production.daylight', { ...target, ...args }, 'agent').ok, false);
+  assert.ok(serialize(s) === before);
+  assert.equal(ref.machine.productionStandby, undefined);
+  set(s, false);
+  assert.equal(Object.hasOwn(ref.machine, 'daylightOnly'), false);
+});
+
+test('a live batch pauses at sunset and resumes only with a fresh, single-use sunrise allocation', () => {
+  const s = create(), site = s.sites.surface, ref = at(site, 13, 10), c = s.crew[3];
+  Object.assign(c, { x: 12, y: 10 });
+  ref.machine.input.ore = 1;
+  set(s);
+  const work = () => {
+    const result = order(s, 'surface', 13, 10, 'operate', 'refinery');
+    ok(result);
+    c.job = result.job.id;
+    result.job.worker = c.id;
+    return result.job;
+  };
+  s.tick = 219;
+  updatePower(s, site);
+  updateGasNetworks(s);
+  const job = work();
+  operateMachine(s, c, job, site);
+  const progress = ref.machine.progress, batch = structuredClone(ref.machine.batch);
+  assert.ok(progress > 0 && batch.ore === 1);
+  s.tick = 220;
+  const prior = site.power.battery;
+  updatePower(s, site);
+  assert.equal(ref.powered, false);
+  assert.equal(at(site, 7, 7).powered, true);
+  assert.equal(site.power.battery, prior - 5);
+  assert.equal(availablePowerWork(s, site, ref), 0);
+  assert.equal(productionBlock(s, site, ref), 'Waiting for local sunrise');
+  operateMachine(s, c, job, site);
+  assert.deepEqual(ref.machine.batch, batch);
+  assert.equal(ref.machine.progress, progress);
+  assert.equal(c.job, null);
+  s.tick = 300;
+  refreshPower(s, site);
+  const again = work();
+  operateMachine(s, c, again, site);
+  assert.equal(ref.machine.progress, progress);
+  updatePower(s, site);
+  updateGasNetworks(s);
+  assert.equal(availablePowerWork(s, site, ref), 3);
+  operateMachine(s, c, again, site);
+  const resumed = ref.machine.progress;
+  assert.ok(resumed > progress);
+  operateMachine(s, c, again, site);
+  assert.equal(ref.machine.progress, resumed);
+  assert.deepEqual(ref.machine.batch, batch);
+});
+
+test('night stops both ice heaters and preserves the loaded ice and thermal store', () => {
+  const s = create(), site = s.sites.surface, t = at(site, 12, 10);
+  Object.assign(t, { building: 'iceProcessor', hp: 100, cable: { hp: 100, enabled: true } });
+  initializeStorage(t);
+  initializeElectrical(t);
+  const m = t.machine;
+  Object.assign(m, { batch: packagedIce(2, 2 * MELTING_KELVIN - 20), iceStoredHeat: 10, heatStorage: true, surplusHeat: true });
+  s.tick = 220;
+  ok(setProductionDaylight(s, site.id, 12, 10, true));
+  const before = structuredClone(m.batch);
+  assert.equal(storedHeatRelease(s, site, t), 0);
+  assert.equal(surplusHeatRequest(s, site, t), 0);
+  assert.equal(heatStorageStatus(site, t, s).reason, 'daylight_only');
+  updatePower(s, site);
+  assert.deepEqual(m.batch, before);
+  assert.equal(m.iceStoredHeat, 10);
+  assert.equal(t.powered, false);
+  m.batch = {};
+  assert.equal(heatStorageRequest(s, site, t), 0);
+  s.tick = 300;
+  assert.ok(heatStorageRequest(s, site, t) > 0);
+  m.batch = before;
+  assert.ok(storedHeatRelease(s, site, t) > 0);
+});
+
+test('planetary night holds the local processor while home is lit and respects manual pause at dawn', () => {
+  const s = createGame(13), home = daylightStatus(s).planetId;
+  const site = Object.values(s.sites).find(v => daylightStatus(s, v).planetId !== home);
+  const clock = daylightStatus(s, site), t = at(site, 8, 8);
+  Object.assign(t, { building: 'iceProcessor', hp: 100, terrain: 'floor' });
+  delete t.machine;
+  initializeStorage(t);
+  initializeElectrical(t);
+  s.tick = (clock.daylightTicks + 1 - clock.offset + clock.period) % clock.period;
+  assert.equal(daylightStatus(s).daylight, true);
+  ok(setProductionDaylight(s, site.id, 8, 8, true));
+  const night = productionDaylightStatus(s, site, t);
+  assert.equal(night.holding, true);
+  assert.equal(night.nextTransition, 'sunrise');
+  assert.equal(previewPower(s, site).powered.has(t), false);
+  s.tick += night.ticksUntilChange;
+  t.machine.enabled = false;
+  assert.equal(productionDaylightStatus(s, site, t).holding, false);
+  assert.equal(productionBlock(s, site, t), 'Paused by player');
+});
+
+test('schedule changes are distinct from idle standby and the recorder observes the local transition once', () => {
+  const s = create(), site = s.sites.surface, t = at(site, 13, 10), id = 'tile:surface:13:10';
+  s.tick = 219;
+  ok(executeAction(s, 'production.standby', { ...target, enabled: true }, 'test'));
+  assert.ok(productionStandbyStatus(s, site, t).holding);
+  startRecording(s);
+  set(s);
+  set(s);
+  step(s);
+  const status = observe(s).entities[id].derived.productionDaylight;
+  assert.deepEqual(status, { enabled: true, holding: true, daylight: false, nextTransition: 'sunrise', ticksUntilChange: 80, ratedKW: 3 });
+  assert.equal(productionStandbyStatus(s, site, t).holding, false);
+  refreshPower(s, site);
+  set(s, false);
+  assert.equal(observe(s).entities[id].derived.productionDaylight, undefined);
+  assert.equal(productionStandbyStatus(s, site, t).holding, true);
+  const rows = exportRecording(s).trim().split('\n').map(JSON.parse);
+  stopRecording(s);
+  assert.equal(rows.at(-1).reason, null);
+  const events = rows.map(r => r.event).filter(e => e?.entity === id && e.id.startsWith('production.daylight.'));
+  assert.deepEqual(events.map(e => e.id), ['production.daylight.configured', 'production.daylight.changed', 'production.daylight.configured']);
+  assert.deepEqual([events[1].transition, events[1].holding], ['sunset', true]);
+  const deltas = rows.flatMap(r => r.changes || []).filter(c => c.entity === id && c.system === 'production_daylight');
+  assert.ok(deltas.some(c => c.path[1] === 'daylightOnly' && c.value === true));
+  assert.ok(deltas.some(c => c.path[1] === 'productionDaylight' && c.op === 'remove'));
+});

@@ -1,0 +1,47 @@
+{
+  "version": 110,
+  "seed": 1131,
+  "tick": 0,
+  "sourceFingerprint": "c397dcdc175e14cbf11b7824ad130c2ae9d6cb1cfb9f381bebc568baa4074892",
+  "sourceFileCount": 206,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint112 runtime. Original-stock colony with a legal remote floor plan and enabled construction-only wreck supply policy. No grants, relocation or version relabeling. Two-tick original supply continuation.",
+  "commands": [
+    {
+      "id": "construction.plan",
+      "args": {
+        "site": "wreck",
+        "x": 18,
+        "y": 2,
+        "z": 0,
+        "building": "floor",
+        "material": "alloy"
+      }
+    },
+    {
+      "id": "supply.policy.configure",
+      "args": {
+        "site": "wreck",
+        "crewIds": [
+          "crew-2",
+          "crew-4"
+        ],
+        "targets": {},
+        "homeReserve": {
+          "alloy": 4
+        },
+        "interval": 60,
+        "enabled": true,
+        "includeConstruction": true
+      }
+    }
+  ],
+  "jsonSHA256": "8a0e31382ae9913682d5e35fdcc0817d0f1c1d0a158d574cfe767e33dc5b7217",
+  "gzipSHA256": "7d7feec32f645bdca5807ca08cf6b7e92c6b5c3bcd059fe8a1e9d02a38905dda",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "9ce15d5fe36094f4f4da35cf6c9cd162b3c98a740a5cc7230f260e1db44dc39a",
+    "supplyPhase": "loading"
+  }
+}

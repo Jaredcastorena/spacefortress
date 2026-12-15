@@ -22,9 +22,19 @@ export function atmosphereDetails(room) {
   const vapor=roomVaporStatus(room),humidity=vapor.relativeHumidity===null?'Unavailable':`${(vapor.relativeHumidity*100).toFixed(1)}%`;
   return `<dt>Breathing</dt><dd>${status.breathable ? 'Breathable' : 'Suit required'}</dd><dt title="Gas quantity and room temperature determine pressure.">Pressure</dt><dd>${roomPressure(room).toFixed(1)}% of nominal</dd><dt>Oxygen concentration</dt><dd>${(room.oxygenFraction * 100).toFixed(1)}%</dd><dt>Oxygen at this pressure</dt><dd>${(status.oxygenPressure*100).toFixed(2)}% of nominal · safe range ${range}</dd>${reason}<dt>Exhaled gas (dry fraction)</dt><dd>${(room.co2Fraction * 100).toFixed(2)}%</dd><dt>Water vapor</dt><dd>${vapor.amount.toFixed(3)} units · ${(vapor.partialPressure*100).toFixed(2)}% nominal pressure</dd><dt>Relative humidity</dt><dd>${humidity}</dd><dt>Smoke</dt><dd>${((room.smoke||0)/room.volume).toFixed(3)} per tile</dd><dt>Compartment</dt><dd>${room.volume} tiles · ${room.sealed ? 'sealed' : 'open to exterior'}</dd>`;
 }
+const doorModes = [['auto', 'Automatic'], ['quick', 'Quick seal'], ['open', 'Hold open'], ['closed', 'Seal shut']];
+
 export function doorDetails(t, tick, site=null) {
   if (t.building !== 'door') return '';
   const owner=site&&airlockControlOwner(site,t);
-  return `<hr><div class="eyebrow">PRESSURE DOOR</div><p>${doorOpen(t, tick) ? 'Open; gas can flow.' : 'Shut; atmosphere isolated.'}${t.hp < 100 ? ' Damaged seals may leak.' : ''}</p>
-    ${airlockOwnershipDetails(site,t)}<div class="job-priority">${[['auto', 'Automatic'], ['open', 'Hold open'], ['closed', 'Seal shut']].map(([mode, label]) => `<button data-action="door" ${owner?'disabled':''} data-door-mode="${mode}" aria-pressed="${t.doorMode === mode}" class="${t.doorMode === mode ? 'active' : ''}">${label}</button>`).join('')}</div><p class="crew-hint">${owner?'The controller owns this door’s interlock. Repair work remains available.':'Automatic doors open for passing crew. Sealed doors block routes. A configured airlock cycles its chamber before admitting crew.'}</p>`;
+  const buttons=doorModes.map(([mode, label]) => {
+    const selected=t.doorMode === mode;
+    return `<button data-action="door"${owner?' disabled':''} data-door-mode="${mode}" aria-pressed="${selected}" class="${selected ? 'active' : ''}">${label}</button>`;
+  }).join('');
+  const hint=owner
+    ? 'The controller owns this door’s interlock. Repair work remains available.'
+    : 'Automatic doors stay open briefly after passage. Quick seal closes as soon as the doorway clears. Both let gas through while open. Idle crew step out of Quick seal doors when a safe hex is free. Seal shut blocks routes.';
+  const status=doorOpen(t, tick) ? 'Open. Gas can flow.' : t.hp < 100 ? 'Shut.' : 'Shut. Atmosphere isolated.';
+  return `<hr><div class="eyebrow">PRESSURE DOOR</div><p>${status}${t.hp < 100 ? ' Damaged seals may leak.' : ''}</p>
+    ${airlockOwnershipDetails(site,t)}<div class="job-priority" style="flex-wrap:wrap">${buttons}</div><p class="crew-hint">${hint}</p>`;
 }

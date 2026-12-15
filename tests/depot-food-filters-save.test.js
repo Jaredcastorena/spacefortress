@@ -1,11 +1,12 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { VERSION } from '../src/data.js';
 import { createGame, deserialize, serialize, step } from '../src/simulation.js';
-import { validateDepotFoodFilters } from '../src/depot-food-filter-persistence.js';
+import { validateDepotFoodAndOreFilters } from '../src/depot-food-filter-persistence.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const fixture = suffix => readFileSync(new URL(`./fixtures/depot-food-filters-schema96.${suffix}`, import.meta.url));
@@ -19,7 +20,7 @@ const configured = () => {
   return s;
 };
 const roundTrip = s => { const before = serialize(s), restored = deserialize(before); assert.equal(hash(serialize(restored)), hash(before)); return restored; };
-const rejectDirect = (base, mutate) => { const s = structuredClone(base); mutate(s); assert.throws(() => validateDepotFoodFilters(s), /depot food filters/i); };
+const rejectDirect = (base, mutate) => { const s = structuredClone(base); mutate(s); assert.throws(() => validateDepotFoodAndOreFilters(s), /depot food filters/i); };
 const reject = (base, mutate) => {
   const s = structuredClone(base); mutate(s); const before = serialize(s);
   assert.throws(() => deserialize(before), /depot food filters/i); assert.equal(serialize(s), before);
@@ -37,10 +38,10 @@ test('genuine schema96 item policies migrate with only version changed and conti
     keepsakes: { styles: ['art', 'quiet'], minQuality: 2, maxQuality: 4 },
   });
   assert.ok(VERSION >= 97); old.version = VERSION;
-  assert.equal(hash(serialize(old)), hash(serialize(s))); roundTrip(s);
+  assert.equal(hash(serialize(old)), hash(serialize(projectPreHydration(s)))); roundTrip(s);
   assert.ok(Object.values(s.sites).every(site => site.tiles.every(t => !t.storage || !Object.hasOwn(t.storage, 'foodFilter'))));
   step(s, 2); assert.equal(s.tick, provenance.continuation.tick); assert.equal(provenance.continuation.ticks, 2);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 96;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 96;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 
@@ -51,14 +52,14 @@ test('optional neutral, empty-list and selective food rules preserve exact saved
     { preparation: 'raw', kinds: ['sunberry', 'fungalcap'], recipes: null, minQuality: 2, maxQuality: 3, minFreshness: 12.5 },
     { preparation: 'prepared', kinds: null, recipes: ['curd_bake', 'basic_ration'], minQuality: 4, maxQuality: 4, minFreshness: 100 }]) {
     const s = configured(); depot(s).storage.foodFilter = value;
-    const before = serialize(s); validateDepotFoodFilters(s); assert.equal(serialize(s), before); roundTrip(s);
+    const before = serialize(s); validateDepotFoodAndOreFilters(s); assert.equal(serialize(s), before); roundTrip(s);
   }
 });
 
 test('all pre97 schemas reject food policy fields before migration while missing remains absent', () => {
-  const old = JSON.parse(raw96); validateDepotFoodFilters(old);
+  const old = JSON.parse(raw96); validateDepotFoodAndOreFilters(old);
   for (let version = 40; version < 97; version++) {
-    const s = structuredClone(old); s.version = version; validateDepotFoodFilters(s);
+    const s = structuredClone(old); s.version = version; validateDepotFoodAndOreFilters(s);
     for (const value of [foodRule(), null, {}]) rejectDirect(s, v => { depot(v).storage.foodFilter = value; });
   }
   reject(old, s => { depot(s).storage.foodFilter = foodRule(); });
@@ -129,7 +130,7 @@ test('declared floor ownership, descriptor-only lookup and null-prototype frozen
   const s = { version: 97, sites: { surface: { id: 'surface', size: 1, levels: [{ z: 0 }, { z: 3 }], tiles: [
     { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 3, building: 'stockpile', storage: { foodFilter: foodRule() } },
   ] } } };
-  validateDepotFoodFilters(s);
+  validateDepotFoodAndOreFilters(s);
   for (const mutate of [v => { v.sites.surface.tiles[1].z = 1; }, v => { v.sites.surface.levels[1].z = 1; },
     v => { v.sites.surface.tiles[1].site = 'elsewhere'; }, v => { v.sites.surface.size = 2; },
     v => { Object.defineProperty(v.sites.surface.tiles[1], 'storage', { get() { assert.fail('owner getter must never execute'); } }); },
@@ -138,5 +139,5 @@ test('declared floor ownership, descriptor-only lookup and null-prototype frozen
     v => { Object.defineProperty(v.sites.surface.tiles[1], 'site', { get() { assert.fail('site getter must never execute'); } }); },
   ]) rejectDirect(s, mutate);
   const t = s.sites.surface.tiles[1]; Object.setPrototypeOf(t.storage, null); Object.setPrototypeOf(t.storage.foodFilter, null);
-  Object.freeze(t.storage.foodFilter); Object.freeze(t.storage); validateDepotFoodFilters(s);
+  Object.freeze(t.storage.foodFilter); Object.freeze(t.storage); validateDepotFoodAndOreFilters(s);
 });

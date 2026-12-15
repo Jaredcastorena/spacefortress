@@ -1,0 +1,98 @@
+/* Native details retain their individual disclosure and keyboard behavior. */
+#inspector {
+  --index-height: 51px;
+  overflow-wrap: anywhere;
+}
+#inspector .inspector-index {
+  position: sticky;
+  top: var(--inspector-nav-top, 0px);
+  z-index: 2;
+  padding: 6px 0 9px;
+  margin-block: 4px;
+  background: var(--panel);
+}
+#inspector [data-inspector-jump] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--gold);
+  font: 600 13px system-ui, sans-serif;
+}
+#inspector [data-inspector-jump] option { color: var(--text); }
+#inspector [data-inspector-jump] optgroup { color: var(--mint); }
+#inspector :is(h2, .eyebrow, summary, button, input, select) {
+  scroll-margin-top: calc(var(--inspector-nav-top, 0px) + var(--index-height) + 5px);
+}
+#inspector > hr:has(+ details) { display: none; }
+#inspector > details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+#inspector > details[open] { padding-bottom: 12px; }
+#inspector > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 3px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--text);
+  font: 550 13px/1.45 system-ui, sans-serif;
+}
+#inspector > details > summary::-webkit-details-marker { display: none; }
+#inspector > details > summary::after {
+  content: '';
+  flex: 0 0 6px;
+  height: 6px;
+  margin-inline: auto 5px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg);
+}
+#inspector > details[open] > summary,
+#inspector > details > summary:hover { color: var(--gold); }
+#inspector > details[open] > summary::after {
+  transform: rotate(45deg);
+  border-color: currentColor;
+}
+#inspector :is(summary, [tabindex="-1"], [data-inspector-jump]):focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+#inspector dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+#inspector :is(dt, dd, form, select, fieldset) {
+  min-width: 0;
+  max-width: 100%;
+}
+#inspector .labor-controls {
+  display: grid;
+  gap: 5px;
+}
+#inspector .labor-controls button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px;
+  margin: 0;
+  text-align: left;
+}
+#inspector .labor-controls button span:last-child {
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  #inspector { --index-height: 59px; }
+  #inspector [data-inspector-jump] { height: 44px; }
+  #inspector > details > summary { min-height: 46px; }
+}

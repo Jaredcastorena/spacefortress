@@ -1,6 +1,6 @@
 import { tileAt, validCellPosition } from './spatial.js';
 
-export const CARE_INTENTS = Object.freeze(['air','rest','meal','leisure','medical','temperature','sanitation','equipTool']);
+export const CARE_INTENTS = Object.freeze(['air','rest','meal','drink','leisure','medical','temperature','sanitation','equipTool']);
 // The declared layout is validated before these named references.
 export const validCrewPosition = validCellPosition;
 function legacyPosition(site,p) {
@@ -14,8 +14,8 @@ export function validateCrewLocations(s,{legacy=false}={}) {
   for (const c of s.crew) {
     const site=s.sites[c.site];
     if (c.medical?.bed != null) check(site,c.medical.bed);
-    // Home belongs to surface even while its owner is at another site/transit.
-    if (c.housing?.bunk != null) check(s.sites.surface,c.housing.bunk);
+    // The assigned bunk stays at its own site while its owner travels.
+    if (c.housing?.bunk != null) check(s.sites[c.housing.bunkSite ?? 'surface'],c.housing.bunk);
     if (CARE_INTENTS.includes(c.intent?.type) && c.intent.target !== null) check(site,c.intent.target);
     if (c.intent?.keepsake) check(site,c.intent.keepsake.target);
   }

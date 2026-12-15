@@ -1,0 +1,20 @@
+{
+  "schema": 131,
+  "sourceFingerprint": "cebeff09bc650a6a64b716fd5b28daa58a4c3ff0663f464dc76576e72165cbc1",
+  "sourceFileCount": 240,
+  "sourceFingerprintFormat": "SHA-256 of sorted src/*.js records, each relative path, LF, bytes.",
+  "sourceOrigin": "Unmodified checkpoint 136 web build. Native colony at its first paid standing order reservation after two air batches. Prior version supplied the continuation checksum.",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 2
+  },
+  "tick": 71,
+  "actionsSHA256": "a5a68a5fc4051ae8ee147518144c93f4a66112763ef2661ee1557e8152381b24",
+  "jsonSHA256": "2cd7e8f330b95d5742dcc2da38d07cf5e0d78788ad5edbe8d1df36a8ea63c449",
+  "gzipSHA256": "50a67120c52d0a1ed7494e833d87b02970d7e395d37c32d0a0e2f253d9414549",
+  "continuation": {
+    "ticks": 2,
+    "tick": 73,
+    "jsonSHA256": "d49bce5a8be978a38a66b2f42d57c6c24e12e959d3053e01992581286a138c14"
+  }
+}

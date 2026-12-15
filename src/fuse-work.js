@@ -31,7 +31,7 @@ export function validateFuseWork(s) {
       if(tile?.building!=='fuseBox'||job.building!==null||job.work!==FUSE_REPLACEMENT_WORK||!exactCost(job.cost,FUSE_REPLACEMENT_COST)||job.missingFood!==0||job.foodSpoiled!==0||job.connection!==undefined||job.utilityConnection!==undefined)throw new Error('Invalid paid fuse replacement.');
     }
     if(job.kind==='build'&&job.building==='cable'&&tile?.building==='fuseBox')throw new Error('Cable cannot bypass a fuse contact.');
-    if(tile?.building==='fuseBox'&&['repair','remove'].includes(job.kind)) {
+    if(tile?.building==='fuseBox'&&(job.kind==='remove'||job.kind==='repair'&&job.repairLayer!=='floor')) {
       const repair=job.kind==='repair';
       if(job.building!==null||job.work!==5||!exactCost(job.cost,repair?{alloy:1}:{})||(repair&&tile.hp>=100))throw new Error('Invalid fuse work order.');
     }

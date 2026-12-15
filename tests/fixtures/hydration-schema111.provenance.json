@@ -1,0 +1,41 @@
+{
+  "version": 111,
+  "seed": 1141,
+  "tick": 0,
+  "sourceFingerprint": "fe6fda8f17f95180dd4dc322cbeb11f495fa452c8c8bfd0d036d84eeafe97da9",
+  "sourceFileCount": 207,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint113 runtime. Original-stock colony with paired alloy floor/water-reclaimer plan and existing refinery construction order. No water or resource grants, crew relocation, hydration metadata or version relabeling. Two-tick original paid-floor continuation.",
+  "commands": [
+    {
+      "id": "construction.plan",
+      "args": {
+        "site": "surface",
+        "x": 12,
+        "y": 13,
+        "z": 0,
+        "building": "waterReclaimer",
+        "priority": 3,
+        "foundation": "alloy"
+      }
+    },
+    {
+      "id": "production.order",
+      "args": {
+        "site": "surface",
+        "x": 13,
+        "y": 10,
+        "z": 0,
+        "mode": "construction",
+        "limit": 0
+      }
+    }
+  ],
+  "jsonSHA256": "fd97c770886a7692a8aab74759bad24a4b1319cd05f086de2235eae86cf445eb",
+  "gzipSHA256": "23eca595cdc6eda7ebfaf682fd90fac6f59799aec3a844772de9948b43b25043",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "35a4fc90203b024aa0f4fe11699475f58a40e707854b87aa33331810c27a1894"
+  }
+}

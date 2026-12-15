@@ -69,6 +69,7 @@ export function routePower(plan) {
     const consumers = network.tiles.filter(tile => plan.powered.has(tile) && BUILDINGS[tile.building]?.demand).sort(consumerOrder);
     for (const tile of consumers) sink(tile, BUILDINGS[tile.building].demand);
     for (const { tile, amount } of network.transfers) if (amount > 0) sink(tile, amount);
+    for (const {tile,kw} of network.heaters ?? []) sink(tile,kw);
     // Preserve local deliveries in the route ledger as one-vertex paths. They
     // consume source capacity without crossing any contact, even if an earlier
     // remote source could otherwise serve this sink.

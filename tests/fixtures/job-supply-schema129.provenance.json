@@ -1,0 +1,92 @@
+{
+  "schema": 129,
+  "sourceFingerprint": "aca2ebb01cfa8d673ac203338811e5fc66ce77ff691bfea2291d2d78744cba78",
+  "sourceFileCount": 236,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified final checkpoint133 source after its metadata validation correction; original native schema129 code.",
+  "createdUTC": "2026-12-07T00:24:15.601Z",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema129 createGame74219, one shared freight.load action reserving 12 starter alloy, and an immediate save. No state edits or resource grants. Exactly two old-code ticks provide the continuation oracle.",
+  "commands": [
+    {
+      "id": "freight.load",
+      "args": {
+        "items": {
+          "alloy": 12
+        }
+      }
+    }
+  ],
+  "actionTraceSHA256": "b57c70a731c37916e30d40c09f3ad0e62b9cfa84698d03a98b6ef7d0f8cda50c",
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 3238120427,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "freightJobs": [
+      {
+        "id": "job-1",
+        "kind": "loadCargo",
+        "site": "surface",
+        "cost": {
+          "alloy": 12
+        },
+        "sources": [
+          {
+            "x": 8,
+            "y": 10,
+            "z": 0,
+            "kind": "stock",
+            "items": {
+              "alloy": 12
+            }
+          }
+        ],
+        "materials": {},
+        "remaining": 3,
+        "worker": null
+      }
+    ]
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 3238120427,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "freightJobs": [
+      {
+        "id": "job-1",
+        "kind": "loadCargo",
+        "site": "surface",
+        "cost": {
+          "alloy": 12
+        },
+        "sources": [
+          {
+            "x": 8,
+            "y": 10,
+            "z": 0,
+            "kind": "stock",
+            "items": {
+              "alloy": 12
+            }
+          }
+        ],
+        "materials": {},
+        "remaining": 3,
+        "worker": "crew-4"
+      }
+    ],
+    "jsonSHA256": "e86321dcd0f06250a11d8ee06a547d949c4bd702968eeb9e41445848a43deeb1"
+  },
+  "jsonSHA256": "75aadb5cb7abef9809b73e8daf2ff6f37a6b7088975e26dbf5ebd490f7218772",
+  "gzipSHA256": "318eab8279d3fb9b49a92fbca58350defe36ebb50f2c82306fd0ca85df67c4d0",
+  "jsonBytes": 2458714,
+  "gzipBytes": 67409,
+  "limitation": "Initial-state two-tick compatibility oracle with one paid freight order and assistance absent. This does not test helper delivery, freight completion or sustained settlement."
+}

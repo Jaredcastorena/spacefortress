@@ -8,6 +8,7 @@ import { temperatureAt } from './thermal.js';
 import { refreshPower } from './power.js';
 import { take } from './inventory.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
+import { removeReactorReserve } from './reactor-reserve.js';
 export const REACTOR = { ...REACTOR_RULES, capacity:4, conductance:.5, radiatorRate:32, vacuumLimit:.05 };
 const at=(site,x,y,z=0)=>tileAt(site,{x,y,z});
 export function initializeReactorTile(t){
@@ -17,17 +18,18 @@ export function initializeReactorTile(t){
 export function initializeReactors(s){for(const site of Object.values(s.sites)){site.reactorLedger={fuelUsed:0,generated:0,heatMade:0,toRooms:0,radiated:0,discarded:0};site.tiles.forEach(initializeReactorTile);}}
 export const coreTemperature=t=>20+(t.reactor?.heat||0)/REACTOR.capacity;
 export const reactorTemperature=(site,t)=>Math.max(coreTemperature(t),temperatureAt(site,t.x,t.y,t.z));
-export function reactorBlock(site,t){
+export function reactorBlock(site,t,reserve){
  if(t.hp<=0)return 'Needs repair';
  if(t.fire)return 'Fire at reactor';
  if(t.reactor.tripped||reactorTemperature(site,t)>=REACTOR.tripTemperature)return 'Overheat shutdown';
  if(!t.machine.enabled)return 'Paused by player';
  if(!t.reactor.output)return 'Output set to zero';
  if(!(t.machine.input.fuel>0))return 'Waiting for fuel delivery';
+ if(t.reactorReserve&&!(reserve?.nextRunning??t.reactorReserve.running))return reserve?.assessment==='no_battery'?'Automatic reserve: no connected battery':'Holding battery reserve';
  return null;
 }
-export function reactorOutput(site,t){
- if(reactorBlock(site,t))return 0;
+export function reactorOutput(site,t,reserve){
+ if(reactorBlock(site,t,reserve))return 0;
  return Math.min(t.machine.input.fuel,REACTOR.fuelRate*t.reactor.output/100*t.hp/100)/REACTOR.fuelRate*REACTOR.supply;
 }
 export function tripReactor(s,site,t){
@@ -81,6 +83,7 @@ export function updateReactorCooling(s){
  }
 }
 export function releaseReactorHeat(s,site,t){
+ removeReactorReserve(s,site,t);
  if(!t.reactor)return;
  const heat=t.reactor.heat,room=roomAt(site,t.x,t.y,t.z);
  if(room){room.heat+=heat;site.thermal.equipment+=heat;refreshAtmosphere(site);site.reactorLedger.toRooms+=heat;}else site.reactorLedger.discarded+=heat;

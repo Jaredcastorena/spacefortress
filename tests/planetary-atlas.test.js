@@ -83,7 +83,7 @@ test('rendering culls offscreen terrain and draws every terrain tile at the fitt
   const {s}=fixture(),site=s.sites.surface,r=camera(),drawn=[];
   s.crew=[];s.creatures=[];
   Object.assign(r,{dpr:1,stars:[],cutaway:true,ctx:new Proxy({},{get:(target,key)=>target[key]??(key==='createRadialGradient'?()=>({addColorStop(){}}):()=>{})})});
-  r.hexPrism=(x,y)=>drawn.push([x,y]);r.structure=()=>{};r.wildFlora=()=>{};
+  r.ctx.drawImage=(_img,x,y,w,h)=>{if(w===68&&h===42)drawn.push([x+34,y+18]);};r.structure=()=>{};r.wildFlora=()=>{};
   r.center(site,{x:12,y:11});r.draw(s,'surface','inspect',null);
   const count=site.tiles.filter(t=>t.terrain!=='void').length;
   assert.ok(drawn.length>0&&drawn.length<count/2);

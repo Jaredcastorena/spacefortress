@@ -3,6 +3,7 @@ import { sameCell, tileAt } from './spatial.js';
 import { foodLots, foodOfKind, rawFood, preparedFood, planFoodSelection, takeFoodLots, foodLotSelected } from './food-lots.js';
 import { depotFoodHaulSelector } from './depot-food-filters.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
+import { depotWithdrawalBudget } from './depot-reserves.js';
 import { discreteResource, itemResource } from './item-lots.js';
 import { withdrawableItemInventory, planItemWithdrawal } from './item-holds.js';
 
@@ -87,9 +88,10 @@ function exactFoodAvailability(inventory, available, selector) {
 // Return only unpromised material still physically in this site-local slot.
 // Job sources/materials and held cargo have already left the slot, so they must
 // not be subtracted again. Imports and salvage drops remain distinct owners.
-export function availableItemInventory(s, siteId, sourcePosition, sourceKind, inventory, exclude = null) {
+function itemAvailability(s, siteId, sourcePosition, sourceKind, inventory, exclude = null) {
   const available = sourceKind === 'input' ? { ...inventory } : withdrawableItemInventory(inventory);
-  if (!available) return {};
+  const claims = {};
+  if (!available) return { available: {}, claims };
   for (const crew of s.crew) {
     if (crew === exclude || !aliveAt(crew, siteId) || crew.carry) continue;
     const intent = crew.intent, personal = intent?.type === 'equipTool' ? { ...intent, id: intent.item } : intent?.keepsake;
@@ -101,22 +103,39 @@ export function availableItemInventory(s, siteId, sourcePosition, sourceKind, in
     if (!selection?._items?.length) continue;
     const ids = new Set(selection._items.map(item => item.id));
     available._items = (available._items || []).filter(item => !ids.has(item.id));
-    for (const item of selection._items) available[itemResource(item)]--;
+    for (const item of selection._items) { const resource = itemResource(item); available[resource]--; claims[resource] = (claims[resource] || 0) + 1; }
   }
-  return available;
+  return { available, claims };
+}
+export function availableItemInventory(s, siteId, sourcePosition, sourceKind, inventory, exclude = null) {
+  // Reserves own quantities, not arbitrary identities. Callers cap the actual
+  // selected request separately; this view keeps native counts/IDs consistent.
+  return itemAvailability(s, siteId, sourcePosition, sourceKind, inventory, exclude).available;
+}
+export function inventoryAt(tile, sourceKind) {
+  return sourceKind === 'stock' ? tile?.building === 'stockpile' ? tile.stock : null
+    : sourceKind === 'drop' ? tile?.drop
+    : sourceKind === 'imports' ? tile?.building === 'dock' ? tile.imports : null
+    : sourceKind === 'output' && tile?.building === 'sanitary' ? tile.sanitary?.output
+    : RECIPES[tile?.building] && ['input', 'output'].includes(sourceKind) ? tile.machine?.[sourceKind] : null;
+}
+export function outgoingWithdrawalInventory(s, siteId, sourcePosition, sourceKind, resource, exclude = null) {
+  if (!discreteResource(resource)) return outgoingInventory(s, siteId, sourcePosition, sourceKind, resource, exclude);
+  const tile = tileAt(s.sites?.[siteId], inventoryPosition(siteId, sourcePosition));
+  return itemAvailability(s, siteId, sourcePosition, sourceKind, inventoryAt(tile, sourceKind), exclude).claims[resource] || 0;
 }
 export function availableInventory(s, siteId, sourcePosition, sourceKind, resource, exclude = null, selector = false) {
   const site = s.sites?.[siteId];
   const position = inventoryPosition(siteId, sourcePosition);
   const tile = tileAt(site, position);
   if (!tile || !depotWithdrawalAllowed(tile, sourceKind, resource)) return 0;
-  const inventory = sourceKind === 'stock' ? tile.building === 'stockpile' ? tile.stock : null
-    : sourceKind === 'drop' ? tile.drop
-    : sourceKind === 'imports' ? tile.building === 'dock' ? tile.imports : null
-    : sourceKind === 'output' && tile.building === 'sanitary' ? tile.sanitary?.output
-    : RECIPES[tile.building] && ['input', 'output'].includes(sourceKind) ? tile.machine?.[sourceKind] : null;
-  if (discreteResource(resource)) return amount(availableItemInventory(s, siteId, sourcePosition, sourceKind, inventory, exclude), resource);
-  if (resource !== 'food') return Math.max(0, amount(inventory, resource) - outgoingInventory(s, siteId, sourcePosition, sourceKind, resource, exclude));
+  const inventory = inventoryAt(tile, sourceKind);
+  if (discreteResource(resource)) {
+    const { available, claims } = itemAvailability(s, siteId, sourcePosition, sourceKind, inventory, exclude);
+    return Math.min(amount(available, resource), depotWithdrawalBudget(tile, sourceKind, resource, inventory, claims[resource] || 0));
+  }
+  const budget = depotWithdrawalBudget(tile, sourceKind, resource, inventory, outgoingInventory(s, siteId, sourcePosition, sourceKind, resource, exclude));
+  if (resource !== 'food') return budget;
   // Project actual oldest-first pickups on a private food copy. A generic claim
   // can reserve a typed portion too; subtracting numeric food from each kind
   // would incorrectly hide ingredients that the pickup will leave behind.
@@ -128,7 +147,7 @@ export function availableInventory(s, siteId, sourcePosition, sourceKind, resour
     const n = amount(crew.intent.items, 'food');
     if (planFoodSelection(available, n, selection)) { takeFoodLots(available, n, selection); available.food -= n; }
   }
-  if (exact) return exactFoodAvailability(inventory, available, selector);
+  if (exact) return Math.min(budget, exactFoodAvailability(inventory, available, selector));
   if (!selector?.foodKinds) {
     const rawOnly = selector === true || !!selector?.rawOnly;
     // A generic oldest-first extraction must stop before a promised kind. It
@@ -141,9 +160,9 @@ export function availableInventory(s, siteId, sourcePosition, sourceKind, resour
       const picked = Math.min(lot.amount, buckets.get(key)); safe += picked; buckets.set(key, buckets.get(key) - picked);
       if (picked < lot.amount) break;
     }
-    return Math.min(safe, rawOnly ? rawFood(available) : Math.max(0, amount(inventory, resource) - outgoingInventory(s, siteId, sourcePosition, sourceKind, resource, exclude)));
+    return Math.min(budget, safe, rawOnly ? rawFood(available) : Math.max(0, amount(inventory, resource) - outgoingInventory(s, siteId, sourcePosition, sourceKind, resource, exclude)));
   }
-  return Object.entries(selector.foodKinds).reduce((total, [kind, limit]) => total + Math.min(limit, foodOfKind(available, kind)), 0);
+  return Math.min(budget, Object.entries(selector.foodKinds).reduce((total, [kind, limit]) => total + Math.min(limit, foodOfKind(available, kind)), 0));
 }
 
 // Only these crew claims belong to the salvage hold. Local construction and

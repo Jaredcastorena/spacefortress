@@ -60,7 +60,7 @@ export function onwardStatus(s, to) {
   result.crewIds = ids;
   if (!expeditionCrewCountAllowed(s, to, ids.length) || new Set(ids).size !== ids.length) return reject('crew_count', 'Select the destination’s required one or two return passengers.');
   result.crew = crew.map(c => {
-    const status = expeditionCrewStatus(c, { boarding: true, site: m.site });
+    const status = expeditionCrewStatus(c, { boarding: true, site: m.site, s });
     const path = c?.site === m.site && c.health > 0 ? crewPathToPosition(s, source, c, [positionOf(dock)]) : null;
     const atDock = !!c && c.site === m.site && sameCell(positionOf(c), positionOf(dock));
     return { ...status, atDock, routeSteps: path?.length ?? null, routeBlocked: path === null, ready: status.eligible && atDock && !c.airlockTraversal };

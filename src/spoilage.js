@@ -1,3 +1,7 @@
+import { recordConstructionOutputReservations } from './construction-output.js';
+import { isResourceRelocation, resourceRelocationStatus } from './resource-relocation.js';
+import { cancelJob } from './simulation.js';
+import { emitEvent } from './telemetry.js';
 import { tileAt as spatialTile } from './spatial.js';
 import { shipmentPosition } from './shipment-locations.js';
 import { openedInventory, moveOpenedMeal, validateMeals } from './meals.js';
@@ -60,6 +64,10 @@ export function updateFood(s, pathTo) {
     spoiledNow += spoiled;
     if (owner.retainWaste) add(inventory, { waste: spoiled }); else spill(tileAt(place), { waste: spoiled });
     if (job) { job.missingFood += spoiled; job.foodSpoiled += spoiled; job.blockedReason = 'Food spoiled; awaiting replacement supplies'; }
+    if (isResourceRelocation(job)) {
+      job.blockedReason = 'Some selected food spoiled; moving surviving supplies';
+      emitEvent(s, 'resource.relocation.spoiled', { entity: job.id, job: job.id, actor: crew?.id || null, resource: 'food', amount: spoiled, requested: job.cost.food, lost: job.missingFood, at: { site: place.site.id, ...shipmentPosition(place) }, reason: 'food_spoiled_into_waste' });
+    }
     if (crew && !quantity(crew.carry)) { crew.carry = null; crew.delivery = null; }
     if (batch) {
       // A spoiled medical batch cannot finish. Recover its other ingredients physically.
@@ -92,12 +100,16 @@ export function updateFood(s, pathTo) {
   }
   s.foodSpoiled += spoiledNow;
   if (spoiledNow && !s.log.some(e => e.message.startsWith('Food spoiled') && s.tick - e.tick < 60)) {
-    s.log.unshift({ tick: s.tick, message: 'Food spoiled into waste. Inspect food age and storage temperature; jobs will request replacement ingredients.', type: 'danger' }); s.log = s.log.slice(0, 60);
+    s.log.unshift({ tick: s.tick, message: 'Food spoiled into waste. Inspect food age and storage temperature. Resource moves report losses; other work may request replacement ingredients.', type: 'danger' }); s.log = s.log.slice(0, 60);
   }
-  for (const j of s.jobs) if (j.missingFood > 1e-9) {
+  for (const j of [...s.jobs]) if (isResourceRelocation(j) && j.missingFood > 0) {
+    const status = resourceRelocationStatus(s, j);
+    if (status.reserved + status.carried + status.staged === 0) cancelJob(s, j.id, true);
+  }
+  for (const j of s.jobs) if (!isResourceRelocation(j) && j.missingFood > 1e-9) {
     const selector = j.foodKinds ? { rawOnly: true, foodKinds: Object.fromEntries(Object.entries(j.foodKinds).map(([kind, n]) => [kind, n * j.missingFood / j.cost.food])) } : false;
     const replacement = reserveConstruction(s, j.site, j.x, j.y, { food: j.missingFood }, pathTo, selector);
-    if (replacement) { j.sources.push(...replacement); j.missingFood = 0; j.blockedReason = 'Collecting replacement food'; }
+    if (replacement) { const startIndex = j.sources.length; j.sources.push(...replacement); j.missingFood = 0; j.blockedReason = 'Collecting replacement food'; recordConstructionOutputReservations(s, j, startIndex); }
   }
 }
 export function validateFood(s) {

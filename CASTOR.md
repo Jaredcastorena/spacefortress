@@ -2,37 +2,115 @@
 
 **Start here; read only what your task needs.** CASTOR maps source and limits; the game is incomplete. [File map](docs/FILE_MAP.md) · [Version ledger](docs/AGENT_VERSIONS.md) · [Roadmap](ROADMAP.md)
 
+**v0.1.16** includes checkpoints 103–181. [Start the game](README.md#play-locally) or [run the release checks](README.md#development-and-tests).
+
 ## Where you are
 
-[Exact-tool reclamation](docs/item-reclamation.md) selects one physical tool for one native workshop batch. Pending demand waits for that identity; committed production retains actual ownership through future-order edits.
+Checkpoint 181 adds [Automatic heating](docs/water-supply.md#automatic-heating) for prepared ice. In a [relay flight](docs/verification-status.md#ice-heating-during-a-supply-flight), the operator tended crops while the ice melted, then finished the batch. Two water reached the depot at tick 137. Long-term replacement remains open.
 
-[Move and hold](docs/item-relocation.md) reserves one actual public tool or keepsake for native crew delivery to a selected same-site cell. Arrival holds the same identity; cancellation preserves its real source, staged or carried ownership.
+Checkpoint 180 adds the [Relay K-07 opening save generator](docs/relay-supply.md). [Two automatic trips](docs/verification-status.md#relay-k-07-through-two-nights) supplied the wreck. All seven founders stayed healthy through two nights. The home depot had four water left. No new runtime or save schema.
 
-[Individual item pickup holds](docs/item-holds.md) protect selected physical tools or keepsakes from future public-stock withdrawal. Carried supplies, equipment and paid work retain their existing custody.
+Checkpoint 179 adds optional [flight cost protection](docs/standing-supplies.md#protect-home-reserves-from-flight-costs). [One standing order](docs/verification-status.md#holding-air-back-for-home) waited for locally produced mix, then sent alloy to the wreck with 160 air left in the depot. The check ended at launch.
 
-[Tool reclamation](docs/tool-reclamation.md) consumes a supplied physical alloy or composite tool in the staffed workshop and returns fixed raw materials. Holds and supply routes constrain future pickups; committed identities persist until completion.
+Checkpoint 178 adds [stock source priority](docs/extraction-stock.md#prioritize-one-seam). In a [new colony](docs/verification-status.md#when-the-first-ice-seam-runs-dry), a second ice seam supplied a depot after the first ran dry. The stock target recovered at tick 97. The processor still needed heat at tick 120.
 
-[Depot supply holds](docs/depot-holds.md) block future colony withdrawals while preserving physical stock, incoming deliveries and supplies already owned by jobs, carriers or machines.
+Checkpoint 177 adds [Meter breathing mix](docs/atmosphere.md#meter-breathing-mix). In [one home colony](docs/verification-status.md#metering-through-the-night), a scrubber supplied fresh mix on all 80 dark ticks and retained 2.1 units at sunrise. Overnight pressure rose, though it ended slightly lower than with unrestricted supply. Repeated nights and departures remain open.
 
-[Depot food sorting](docs/depot-food-filters.md) admits actual raw or prepared portions by kind, recipe, meal quality and freshness, with selective reservations shared by hauling and consumption.
+Checkpoint 176 verifies [shared water priority](docs/production-orders.md#sharing-water-with-the-farm) with existing controls. [One comparison](docs/verification-status.md#sharing-water-by-priority) yielded 20 breathing mix and one harvest instead of three harvests. Fresh mix ran out before sunset. Save 158 and observation 104 are unchanged.
 
-[Depot item sorting](docs/depot-item-filters.md) admits physical tools and keepsakes by their properties, preserving item identities, existing supplies and native hauling interruptions.
+Checkpoint 175 adds [daylight-only work](docs/power-networks.md#daylight-only-work). Two full banks powered the home scrubber for [all 80 dark ticks](docs/verification-status.md#an-entire-night-on-batteries). Crew harvested three crops from mined ice. The atmosphere processor received no water. Air replenishment during competing farm demand and repeated flights remains open.
 
-[Crew work areas and shelter orders](docs/crew-areas.md) designate routine destinations and native physical sheltering while preserving survival, care, travel and cargo ownership. Area traffic preferences now guide actual crew routes while preserving access rules and physical return-time estimates.
+Checkpoint 174 adds [Refill a depot](docs/workshop-supplies.md#refill-a-depot) for breathing mix and water. [One new colony](docs/verification-status.md#sharing-meltwater) supplied air and food from mined ice while leaving a drinkable water reserve. The selected seam ran out. Overnight demand, sustained replenishment and repeat flights remain open.
 
-Workshop [supply routes](docs/production-links.md) constrain future physical pickups. [Start conditions](docs/production-conditions.md) gate new staffed batches on actual available supplies; carried deliveries and paid batches retain their native rules.
+Checkpoint 173 lets an atmosphere processor [supply a dedicated depot](docs/workshop-supplies.md#a-dedicated-air-depot) even with a surplus elsewhere. [A new colony](docs/verification-status.md#breathing-mix-through-a-dedicated-depot) made ten air from one water. Six reached the scrubber and four stayed in the linked depot. Replenishment across nights and repeat flights remains open.
 
-- Package **0.1.15**, colony save schema **102**, region **3**, observation/recording **36**, grid **hex-odd-q-v1**. This release combines checkpoints83–102; v0.1.14 used save82 and observation16. Local depot delivery limits count stored, reserved and incoming resources, retain existing stock/refunds, and migrate prior hex depots with empty policies. The separate elements laboratory has its own schema **3** and square cell model. Local herd warning: two or more living surface bristlebacks stop clicking for the 90 seconds before a debris forecast names its tile. Older saves that omit the flag still load.
-- Structural review baseline **e330c6f**, October 15, 2026. Later local changes include meal freshness, imported production stock, trap health/capture-cost fixes, shared crew and workstation work-readiness diagnostics, finite local suit resupply, manual suit-to-room oxygen transfer and finite airlock refill prediction at the actual vent target, passive reuse of recovered extractor gas during refill, sealed correction of release pressure drift, and finite delivered supply-tank replenishment. The version ledger identifies the current runtime fingerprint and focused checks; package version alone does not identify every change.
-- This is an original isometric space colony simulator: planetary construction, crew needs, physical resources and supplied orbital expeditions. Paid stairs and multi-floor saves now connect declared floors in local code. The browser now selects installed floors and routes inspection/build controls to them; new games group eight sites under three seeded planets, with finite frontier landings/derelicts and independent residents. New region3 worlds use a 48 × 48 home map and 32 × 32 remote grids with seeded ecology, finite pools/deposits and local exterior temperatures. Paid satellite work opens a planetary sector atlas; unvisited sectors can now become persistent 48 × 48 destinations through supplied home-origin expeditions and paid first-landing kits. Existing region1/2 colonies keep their worlds. Supplied direct travel between known remote docks is available in the local development build. A bounded persistent chronicle records observed milestones; generated civilization history, larger discovery and sustained new-settlement habitation remain future work.
+Checkpoint 172 adds [suit refill planning](docs/expedition-logistics.md#planning-for-suit-refills) to home freight. In [one supplied flight](docs/verification-status.md#planning-the-wreck-flight), the crew built a depot and stationed one resident at the wreck. The other traveler was assigned to return. Overnight survival, the return flight and routine resupply remain open.
 
-The v0.1.13 release (2026-10-31) also includes durable browser saves, staffed fuel synthesis, paid power-cell installation, herd debris warnings, depot limits, recruitment, routed breaker/fuse protection, temperature-dependent pressure and finite gas heat. The [changelog](CHANGELOG.md) covers all changes since v0.1.12. Version 0.1.14 includes four thermal checkpoints. Save79 adds finite sensible water heat and compartment/exterior exchange; [water heat](docs/water-heat.md) documents its boundaries. Save80 adds [finite freezing/thawing](docs/water-phases.md), immobile ice and phase diagnostics. Save81 adds [water vapor](docs/water-vapor.md), finite evaporation/condensation, vacuum cooling and retained gas-node condensate. The vapor checkpoint resolved all 121 original full-gate failures. Save82 adds [finite paid gas compression](docs/gas-compression.md), receiving-gas work and explicit drive heat. Twenty-three primitive, nineteen integration/migration and five safety cases pass. Focused follow-ups resolved all 50 failures from the initial compatibility run. [Verification status](docs/verification-status.md) preserves the separate run scopes. Rigid water pipes can now burst when ice expansion exhausts their free space. The development build carries [sealed water energy](docs/water-heat.md#packaged-water-in-the-development-build) through inventories and freight. Save84 adds [cold mined ice and paid melting](docs/water-supply.md#processing-and-shared-demand). Other cargo thermal histories remain unfinished.
+Checkpoint 171 adds an optional [flight air top-up](docs/expedition-logistics.md#loading-flight-air-with-cargo) to home freight. A full hold and ten service air [loaded together](docs/verification-status.md#loading-both-air-supplies). By then suit use raised the departure target to twelve. Departure, depot construction and settlement on that trip remain open.
 
-Read the [version ledger](docs/AGENT_VERSIONS.md), then the relevant system and focused tests below. Consult only the matching [file-map section](docs/FILE_MAP.md). Resolve conflicts with older prose from current source.
+Checkpoint 170 adds a [crew supply buffer](docs/depot-reserves.md#crew-supply-buffer) to cargo depots and landing docks. Crew can still use the supplies that automatic haulers leave behind. [One outbound attempt](docs/verification-status.md#crew-supplies-at-the-wreck) loaded the cargo but lacked one unit of flight air. The remote depot and habitation remain open.
 
-Local supply-run automation now loads, delivers and physically returns selected crew through native transport: [rules and scope](docs/supply-runs.md), [verification](docs/verification-status.md).
+Checkpoint 169 adds [lichen cutting](docs/nutrient-recycling.md#cutting-lichen) for nutrient recycling. [A new colony](docs/verification-status.md#fertilizer-from-wild-lichen) kept its starter fertilizer in reserve, cut one patch and stored two fungalcap portions at tick 120. Continued farming and shipping remain open.
 
-Standing supply policies have focused coverage; their native two-completed-trip gate remains open: [rules](docs/standing-supplies.md). They reuse physical supply runs and protect configured home reserves plus native departure needs.
+Checkpoint 168 adds [depot pest control](docs/food-and-ecology.md#depot-pest-control). A trap ordered on the first tibble warning left [87.75 food instead of 42](docs/verification-status.md#intercepting-the-first-tibble) at sunrise. The farm still needed fertilizer. Colony save 152, observation/recording 97.
+
+Checkpoint 167 adds [optional climate heating from spare power](docs/temperature-and-climate.md#heat-boost). [The empty cabin](docs/verification-status.md#warming-the-cabin) reached 5°C at tick 767. Air, temperature and all three loads stayed within operating limits for the next 80 dark ticks. Crew, a reachable depot and food, water and air reserves are still required.
+
+Checkpoint 166 adds [priority air deliveries](docs/gas-networks.md#priority-delivery). [Two builders](docs/verification-status.md#filling-the-tank-while-building) delivered all 64 units before sunset. Construction took another 29 ticks compared with ordinary hauling. The cabin had breathable air for the entire second night but reached only −20.31°C at sunrise. Heating, provisions and occupation remain open.
+
+Checkpoint 165 adds [full-cycle power extensions](docs/power-networks.md#plan-for-a-full-night). [The cabin](docs/verification-status.md#powering-the-cabin-through-the-night) lost power on the first night. After a full charging day, all three devices ran through 80 dark ticks with 40 kJ left. Only 12 of 64 air units reached the tank. The room remained too cold and underpressurized for crew.
+
+Checkpoint 164 lets each scrubber [recycle CO₂ without requesting packaged air](docs/atmosphere.md#recycle-only). [The cabin comparison](docs/verification-status.md#keeping-air-deliveries-outside) eliminated 5.64 units of doorway loss. The unpowered vent still left 21.41 units in the line at nightfall.
+
+Checkpoint 163 adds a [five-hex cabin](docs/construction-plans.md#two-crew-cabin) for two crew. With supplies already at the dock, [all 27 jobs finished](docs/verification-status.md#building-the-two-crew-cabin). Pressure reached 70.03%. The room stayed cold, and all three powered devices stopped at nightfall.
+
+Checkpoint 162 adds [external gas supply](docs/gas-networks.md#external-gas-supply). Haulers filled an outside tank while the door stayed shut. [The room received 5.99 of eight units](docs/verification-status.md#supplying-a-room-through-the-wall) and the rest stayed in the line. The room remained cold and below breathing pressure.
+
+Checkpoint 161 lets idle crew step out of [Quick seal doorways](docs/atmosphere.md#leakage-and-doors). Over the [same final 88 ticks](docs/verification-status.md#clearing-a-quick-seal-door), idle doorway time fell from 28 ticks to zero. The room still lost 11.15 of 16 air units.
+
+Checkpoint 160 adds [automatic debris cover](docs/staffed-orbital-outpost-design.md#working-through-a-debris-pass). The same builders [completed two visits](docs/verification-status.md#debris-cover-on-two-visits) without injury. The powered room lost 11.38 of 16 air units through the door and remained too cold.
+
+Checkpoint 159 verifies a [sealed room on the wreck](docs/verification-status.md#first-sealed-room-on-the-wreck). Debris injured both builders before the room sealed. The second shipment stayed aboard at home. The room still needs heat and air.
+
+Checkpoint 158 adds [solar and storage plans](docs/power-networks.md#plan-for-a-full-night). A [second paid shipment](docs/verification-status.md#planning-for-a-full-night) powered the scrubber through all 80 ticks of the next night. The wreck still needs a sealed habitat.
+
+Checkpoint 157 adds [destination power](docs/power-networks.md#destination-power). A single delivery paid for two floors, solar generation, a battery and life support. [See the unattended circuit](docs/verification-status.md#power-after-the-builders-leave). A sealed habitat remains open.
+
+Checkpoint 156 adds [construction stops](docs/supply-runs.md#construction-stops) to manual and standing supply runs. A [two-trip trial](docs/verification-status.md#building-on-the-second-delivery) verified a paid remote floor after the crew returned. Home air remained below its reserve.
+
+Checkpoint 155 adds [water cargo and dedicated depots](docs/workshop-supplies.md#supply-workshops-and-flights). The [two-trip trial](docs/verification-status.md#water-supply-across-two-trips) made 60 air from six mined ice. The remote dock stayed seven air short. A subsequent route correction is verified separately.
+
+Checkpoint 154 adds [home reserve replenishment](docs/dispatch-production.md#keeping-home-stock-available). A [two-trip run](docs/verification-status.md#home-replenishment-after-two-shipments) supplied a new floor plan and recovered home air to 39.70. The floor still needs workers. Nine accessible water remained.
+
+Checkpoint 153 adds [advance preparation](docs/dispatch-production.md#prepare-the-next-shipment-while-away). A standing order completed [two automatic deliveries and returns](docs/verification-status.md#two-automatic-round-trips) at ticks 119 and 273 with Quick seal and shuttle assistance. All four stock targets were met. Home air fell below its dispatch reserve afterward.
+
+Checkpoint 152 adds [flight air accounting](docs/standing-supplies.md#breathing-mix) and gives a ready loader first use of the final parcel at their feet. A fresh [night shipment](docs/verification-status.md#launch-during-a-blackout) launched at tick 259 with return fuel and all seven founders alive. Delivery and return remain open for this run.
+
+Checkpoint 151 adds optional [shuttle loading teams](docs/job-supplies.md#shuttle-loading-teams). Two haulers delivered the paid supplies. The [night shipment](docs/verification-status.md#shuttle-loading-teams) was three air short of launch.
+
+Checkpoint 150 adds [waiting for haulers](docs/standing-supplies.md#wait-for-haulers). The selected passenger delivered water and the shuttle booked at tick 224. The [night shipment](docs/verification-status.md#waiting-for-a-passenger-to-finish-hauling) was still loading at the limit.
+
+Checkpoint 149 adds [ice processor heat storage](docs/power-networks.md#ice-processor-heat-storage). A [night dispatch attempt](docs/verification-status.md#heat-storage-and-night-dispatch) had air ready but a passenger was still hauling water. A launch from mined ice through a power interruption remains open.
+
+Checkpoint 148 adds [active departure replenishment](docs/dispatch-production.md#while-a-trip-is-loading). An automatic shipment launched with paid supplies after a depot reserve changed. [Verification](docs/verification-status.md#active-flight-supplies--local-checkpoint-148) covers daytime launch with stored water. Overnight processing and two round trips remain open.
+
+Checkpoint 147 adds [Quick seal pressure doors](docs/atmosphere.md#leakage-and-doors). The ice and air production chain funded a first loading reservation at tick 211. See [measured flight results](docs/verification-status.md#quick-seal-and-flight-air--local-checkpoint-147).
+
+Checkpoint 146 adds [surplus ice heating](docs/power-networks.md#surplus-ice-heating). Two melts completed before sunset. The [first shipment](docs/verification-status.md#surplus-ice-heating--local-checkpoint-146) still lacked usable air.
+
+Checkpoint 145 adds [automatic workshop standby and battery coverage](docs/power-networks.md#automatic-workshop-standby). The first overnight shipment still needs air. Check the [measured limits](docs/verification-status.md#workshop-standby-and-night-coverage--local-checkpoint-145) before planning further power work.
+
+Checkpoint 144 adds [thermal wear on installed layers](docs/mineral-laws.md#installed-thermal-wear). Bonded walls, doors and slabs track exposure and accept paid repairs. An older colony built a wall, migrated and repaired its first night’s wear at tick 261. See [verification limits](docs/verification-status.md#installed-thermal-wear--local-checkpoint-144).
+
+Checkpoints138–143 added mineral laws, [ore composition and sorting](docs/ore-composition.md), [pure stock targets](docs/extraction-stock.md), original SVGs, [map input](docs/verification-status.md#map-input-and-rendering--local-checkpoint-143) and the chart’s thermal preview.
+
+Checkpoint 137 adds [water and air production on demand](docs/workshop-supplies.md). Ice processors and reclaimers follow local workshop inputs. Atmosphere processors can cover scrubber refills and home flight needs together. Keep the two earlier flight-only results distinct from the combined mode.
+
+Checkpoint 136 connects [standing flight needs to production](docs/dispatch-production.md). A home processor, farm or fuel synthesizer can prepare a single load and its departure supplies. The first native reservation passed at tick 71. The longer two-trip acceptance remains open.
+
+Checkpoint 135 adds optional [shared paid-job supply assistance](docs/job-supplies.md). Available haulers can deliver existing paid parcels while one assigned worker performs the job. Ordinary hauling wins priority ties; new and older games start with assistance off. Save130/observation67. All256 distinct cases pass:47focused,208affected and one native external-base loop.
+
+Checkpoint 134/135 verifies a finite [external-base loop](docs/external-base-loop.md): supplied construction, native extraction/refining, locally paid expansion, surplus export and home unloading, then persistent revisit. The original134 run failed during second-departure loading. A fresh135 run with assistance enabled passes at tick465 within the original800tick total and all stage limits. Conservation, saved state and bounded recording reconstruction pass; sustained habitation remains open.
+
+Checkpoint 133 adds [direct producer-output supplies](docs/construction-output.md). Ordinary paid work can reserve and physically collect unrestricted finished output, with bounded cancellation refunds and preserved cargo ownership. All 429 distinct focused and affected cases pass, including the original bounded ore-to-floor chain at tick 73.
+
+Checkpoint 132 adds [usable-stock extraction targets](docs/extraction-stock.md). Selected finite ore or ice sources supply a requested usable surplus while preserving held quantities, delivery custody and active work. All 189 distinct focused and affected cases pass, including exact older-save continuation and a native wait/reserve/resume cycle completed at tick 43 under its 64-tick cap.
+
+Checkpoint 131 adds [construction-driven ore extraction](docs/construction-extraction.md). Selected finite sources schedule native mining for unmet building demand, counting physical ore and committed processing or deliveries while retaining active work. Fractional refinery inputs keep their machine owners. 190 distinct focused and affected cases pass. Checkpoint133 later completes the same native floor endpoint at tick 73 within its unchanged 80-tick cap, including conservation, saved continuation and action replay.
+
+Checkpoint 130 adds [automatic reactor charge control](docs/reactor-reserve.md). Optional connected-battery thresholds stop fuel use and new heat when reserves are sufficient, then request generation when charge falls. Manual controls, fuel custody and overheat shutdowns remain in force. All 160 focused and affected cases pass, including an eight-tick finite charge/hold/restart cycle and exact older-save continuation.
+
+Checkpoint 129 adds [seasonal planetary temperatures](docs/planet-seasons.md) to new region3 worlds. Daily offsets affect physical heat exchange, water/ice and plant growth; old saves retain their climates and orbital environments stay fixed. All 128 focused and affected cases pass, including exact older-save continuation and a native seasonal boundary. Sustained settlement remains open.
+
+Checkpoint 128 adds optional [local crew work shifts](docs/crew-shifts.md). Day/night duty follows each crew member’s actual planet clock while personal routines remain independent. Safe handoffs retain paid work, carried cargo, active rescue and committed travel. All 133 focused and affected cases pass, including genuine123 continuation and a paid day-to-night refinery handoff completed in12ticks under its24tick cap. Sustained settlement remains open.
+
+Checkpoint 127 adds [minimum depot reserves](docs/depot-reserves.md): one quantity budget governs actual stock withdrawals across production, construction, hauling and personal recovery. Paid and carried supplies retain custody. All 317 focused and affected cases pass; a native ore journey completes two batches by tick110 after a shared reserve change. Competing typed-food sources now share a feasible allocation across readiness, payments and actual hauling. See [verification status](docs/verification-status.md) for boundaries.
+
+The external-base loop now includes local extraction, construction plans, water recovery, crew hydration and explicit or [standing two-way supply trips](docs/standing-supplies.md). The configured relay completed two trips. Sustained settlement, the original supply shortage scenario and the ordinary upstairs build-and-live journey remain open. Read the [roadmap](ROADMAP.md) for those boundaries and [verification status](docs/verification-status.md) for evidence scope.
+
+Package **0.1.16** covers checkpoints 103–181. Current save **161**, region **3**, observation/recording **108**, grid **hex-odd-q-v1**. The previous v0.1.15 release used save 102 and observation 36. The separate elements laboratory retains schema **3** and its square cell model.
+
+Use the [version ledger](docs/AGENT_VERSIONS.md) for historical increments. Read the relevant system below and its matching [file-map section](docs/FILE_MAP.md); check current source when older prose disagrees.
 
 ## System entry points
 
@@ -79,7 +157,7 @@ Serve locally on port8420; `elements.html` opens the lab. Select focused tests f
 
 ## Important limits
 
-- Current saves accept validated hex schemas40–102. Square schemas1–39 are rejected and their original bytes remain protected for export; do not relabel them as hex.
+- The loader accepts validated hex saves from schema 40 through the [current version](src/data.js). It rejects square schemas 1–39 and preserves their original bytes for export. Never relabel a square save as hex.
 - Current readiness is not an endurance forecast. A supplied, briefly ready room does not establish sustained outpost habitation, care or a complete return journey.
 - Existing public evidence includes finite recovery successes and later resource/air recovery failures. [Verification status](docs/verification-status.md) preserves their scope; [roadmap](ROADMAP.md) records unfinished ordinary journeys.
 - Do not directly grant supplies, healing or movement to make acceptance pass. Preserve physical jobs, conservation and player/agent parity.

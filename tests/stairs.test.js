@@ -1,3 +1,4 @@
+import {asLegacyPhysiologyFixture} from './helpers/legacy-physiology-fixture.js';
 import {withTemperaturePressureReadings,withLegacyDensityReadings} from './helpers/pressure-migration.js';
 import {projectPreRegion} from './helpers/legacy-projection.js';
 import test from 'node:test';
@@ -14,7 +15,7 @@ import {refreshPower} from '../src/power.js';
 import {beginJourneyRecording,beforeJourneyAction,journeyStep} from './helpers/journey-recording-windows.js';
 const raw=gunzipSync(readFileSync(new URL('./fixtures/stairs-schema54.json.gz',import.meta.url))).toString();
 function fixture(classic=false){
- const fresh=createGame(74219,classic?{regionSchema:2}:undefined),s=classic?deserialize(JSON.stringify({...withLegacyDensityReadings(projectPreRegion(fresh,{allowUnvisited:true})),version:64})):fresh,site=s.sites.surface;
+ const fresh=createGame(74219,classic?{regionSchema:2}:undefined),s=classic?deserialize(JSON.stringify({...withLegacyDensityReadings(projectPreRegion(asLegacyPhysiologyFixture(fresh),{allowUnvisited:true})),version:64})):fresh,site=s.sites.surface;
  for(const c of s.crew){for(const k of Object.keys(c.labors))c.labors[k]=false;c.life.policy='work';}
  const c=s.crew[0];c.labors.construction=true;for(const t of site.tiles)if(t.machine)t.machine.enabled=false;refreshPower(s,site);
  const landing=site.tiles.find(t=>t.terrain==='floor'&&!t.building&&!t.drop&&!t.pipe&&!t.waterPipe);

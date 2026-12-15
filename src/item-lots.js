@@ -22,7 +22,7 @@ export function validItemLots(inventory,physical=false) {
     const hold = Object.getOwnPropertyDescriptor(item, 'withdrawalHold');
     if (hold && (!hold.enumerable || !Object.hasOwn(hold, 'value') || hold.value !== true) || !hold && 'withdrawalHold' in item) return false;
     if (itemResource(item) === 'keepsakes') return Object.hasOwn(ITEM_STYLES, item.style);
-    return Object.keys(item).length === TOOL_KEYS.length + (hold ? 1 : 0) && TOOL_KEYS.every(key => Object.hasOwn(item, key)) && Object.hasOwn(TOOL_MATERIALS,item.material) && Number.isFinite(item.condition) && item.condition >= 0 && item.condition <= 100;
+    return Object.keys(item).length === TOOL_KEYS.length + (hold ? 1 : 0) && TOOL_KEYS.every(key => Object.hasOwn(item, key)) && typeof item.material === 'string' && Object.hasOwn(TOOL_MATERIALS,item.material) && Number.isFinite(item.condition) && item.condition >= 0 && item.condition <= 100;
   });
 }
 export function takeItemLots(inventory,amount,requested=null,resource='keepsakes') {

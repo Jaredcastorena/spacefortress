@@ -37,7 +37,7 @@ export function departureReadiness(s) {
   const crew=d.crew.map(id=>{
     const c=s.crew.find(c=>c.id===id);
     if(!c)return {id,eligible:false,blocked:'missing',reason:'Assigned crew unavailable',atShuttle:false,routeSteps:null,routeBlocked:false,ready:false};
-    const status=expeditionCrewStatus(c,{boarding:true}),route=c.site==='surface'&&c.health>0?crewPathTo(s, site,c,[departureBerth]):null;
+    const status=expeditionCrewStatus(c,{boarding:true,s}),route=c.site==='surface'&&c.health>0?crewPathTo(s, site,c,[departureBerth]):null;
     const atShuttle=c.site==='surface'&&atDepartureBerth(c),routeBlocked=c.site==='surface'&&c.health>0&&route===null;
     return {...status,atShuttle,routeSteps:route?.length??null,routeBlocked,ready:status.eligible&&atShuttle};
   });
@@ -112,7 +112,7 @@ export function tryDeparture(s, log) {
   if (s.jobs.some(j => j.site === 'surface' && atDepartureBerth(j))) return;
   if (ship?.building !== 'shuttle' || ship.hp < 50) { d.status = 'Shuttle damaged; repair before departure'; return; }
   if (d.site === 'comet' && (s.tick < s.comet.arrives || s.tick + routeTime(s, d.site) * 2 + 20 >= s.comet.leaves)) { d.status = 'Comet approach window closed; cancel or wait for another pass'; return; }
-  const readiness=crew.map(c=>expeditionCrewStatus(c,{boarding:true}));
+  const readiness=crew.map(c=>expeditionCrewStatus(c,{boarding:true,s}));
   if(readiness.some(r=>!r.eligible)){d.status=`Waiting for assigned crew: ${readiness.find(r=>!r.eligible).reason}`;return;}
   if (crew.some(c => c.airlockTraversal || !atDepartureBerth(c))) return;
   const air = refillMix(crew), fuel = routeFuel(s, d.site), cost = { fuel: fuel / 2, food: crew.length, air };

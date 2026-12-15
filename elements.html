@@ -1,5 +1,87 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPACEFORTRESS · Elements lab</title><link rel="stylesheet" href="elements.css"></head><body>
-<header><a href="index.html">← SPACEFORTRESS</a><h1>Elements lab</h1><span id="status">Paused</span><button id="play">Run</button><button id="step">Step</button><label>Scenario <select id="scenario"><option value="chamber">Chamber</option><option value="reactor">Reactor cooling</option></select></label><button id="reset">Reset demo</button><button id="view" data-view="materials">View: Materials</button><button id="details-toggle" aria-expanded="false">Inspect</button></header>
-<main><section class="stage"><canvas id="elements" aria-label="Side view elements sandbox. Select a tool and paint cells."></canvas><div id="legend" class="caption">A small side-view test chamber. Gravity ↓ · Fan → · Pump ↑ · Map edges vent to space.</div></section><aside id="details" hidden><h2>Cell inspector</h2><pre id="inspector">Select a cell.</pre><button id="door-control" data-simulation-action="door.set" hidden>Open door</button><button id="device-control" data-simulation-action="cell.paint" hidden>Switch device off</button><div id="reactor-controls" hidden><label>Reactor output % <input id="reactor-output" type="number" min="0" max="100" step="1" data-simulation-action="reactor.output"></label><button id="reactor-reset" data-simulation-action="reactor.reset">Reset cooled reactor</button></div><h2>Circuit</h2><pre id="circuit">Step to calculate circuit conditions.</pre><h2>Local recording</h2><button id="record">Start recording</button><button id="export">Export recording</button><p id="record-status">Off · no network or model calls</p><h2>Recent events</h2><pre id="events"></pre></aside></main>
-<footer><nav id="tools" aria-label="Material and electrical tools"></nav><p id="hint">Paint a breach in the wall with Erase. Air escapes into vacuum. Fuel needs oxygen to burn.</p><small>Experimental rules in abstract units. This lab does not change your colony or its save. Wall painting removes a cell’s contents; edits are explicitly recorded.</small></footer>
-<script type="module" src="src/elements-app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPACEFORTRESS · Elements lab</title>
+  <link rel="stylesheet" href="elements.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" aria-label="Return to SPACEFORTRESS" title="Return to SPACEFORTRESS">
+      <span data-symbol="back"></span><span class="brand">Spacefortress</span>
+    </a>
+    <h1><span data-symbol="flask"></span>Elements lab</h1>
+    <label class="scenario">Scenario
+      <select id="scenario" title="Changing scenario resets the lab and clears its local recording">
+        <option value="chamber">Chamber</option>
+        <option value="reactor">Reactor cooling</option>
+      </select>
+    </label>
+    <button id="reset" title="Reset demo and clear its local recording" aria-label="Reset demo">
+      <span data-symbol="reset"></span><span>Reset demo</span>
+    </button>
+  </header>
+  <main>
+    <section class="stage" aria-label="Experiment">
+      <div class="toolbar">
+        <button id="play"><span id="play-icon"></span><span id="play-label">Run</span></button>
+        <button id="step"><span data-symbol="step"></span>Step</button>
+        <span id="status">Paused</span>
+        <button id="view" data-view="materials" title="Cycle through materials, pressure, temperature and power">
+          <span data-symbol="layers"></span><span class="visually-hidden">View </span><span id="view-label">Materials</span>
+        </button>
+        <button id="details-toggle" aria-expanded="false" aria-controls="details" title="Inspect cells without painting">
+          <span data-symbol="inspect"></span>Inspect
+        </button>
+      </div>
+      <div class="monitor">
+        <canvas id="elements" tabindex="0" aria-label="Side view of the chamber. Use arrow keys to select a cell. Enter or Space applies the current tool."></canvas>
+      </div>
+      <div class="readout">
+        <span id="legend"></span>
+        <span id="coordinates"></span>
+      </div>
+    </section>
+    <aside id="palette" aria-label="Tools">
+      <h2>Toolbox</h2>
+      <div id="groups" role="group" aria-label="Tool groups"></div>
+      <nav id="tools" aria-label="Material and electrical tools"></nav>
+    </aside>
+    <aside id="details" hidden>
+      <div class="inspector-bar">
+        <h2>Cell inspector</h2>
+        <button id="close" aria-label="Return to tools" title="Return to tools"><span data-symbol="close"></span></button>
+      </div>
+      <pre id="inspector"></pre>
+      <button id="door-control" data-simulation-action="door.set" hidden>Open door</button>
+      <button id="device-control" data-simulation-action="cell.paint" hidden>Switch device off</button>
+      <div id="reactor-controls" hidden>
+        <label>Reactor output % <input id="reactor-output" type="number" min="0" max="100" step="1" data-simulation-action="reactor.output"></label>
+        <button id="reactor-reset" data-simulation-action="reactor.reset">Reset cooled reactor</button>
+      </div>
+      <h3>Circuit</h3>
+      <pre id="circuit"></pre>
+      <h3>Local recording</h3>
+      <button id="record">Start recording</button>
+      <button id="export">Export recording</button>
+      <p id="record-status"></p>
+      <h3>Recent events</h3>
+      <pre id="events"></pre>
+    </aside>
+  </main>
+  <footer>
+    <div class="lesson">
+      <span id="tool-icon"></span>
+      <div><strong id="tool-label"></strong><p id="hint" role="status">Erase a wall to watch air escape into space. Select Inspect to read a cell without changing it.</p></div>
+    </div>
+    <details>
+      <summary>Lab notes</summary>
+      <p>Click or drag to paint. With the chamber focused, move with the arrow keys and apply a tool with Enter or Space. Inspect switches to read-only selection. Escape returns to painting.</p>
+      <p>Rules use abstract units. The lab runs separately from your colony save. Walls remove existing cell contents. Enable local recording in Inspect to capture edits and simulation events.</p>
+      <p>Export a recording before resetting or switching scenarios. Both actions clear the recording.</p>
+    </details>
+  </footer>
+  <script type="module" src="src/elements-app.js"></script>
+</body>
+</html>

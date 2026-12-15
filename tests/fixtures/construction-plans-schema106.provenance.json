@@ -1,0 +1,30 @@
+{
+  "version": 106,
+  "seed": 1091,
+  "tick": 0,
+  "sourceFingerprint": "511264e9ff948d2c789e818ddc360b58eb456dbde26d621bc7f00649db70b450",
+  "sourceFileCount": 201,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint108 runtime, save106: fresh original-stock colony with one paid native alloy floor construction job. No inventory grants, crew relocation, construction-plan metadata or version relabeling. Two-tick original continuation is the oracle.",
+  "commands": [
+    {
+      "id": "job.order",
+      "args": {
+        "site": "surface",
+        "x": 12,
+        "y": 13,
+        "z": 0,
+        "kind": "build",
+        "building": "floor",
+        "material": "alloy"
+      }
+    }
+  ],
+  "jsonSHA256": "be37a41619c403175e922db41c777506f0331c1b93c56bb2b9fe5e799857dc29",
+  "gzipSHA256": "57095163b476efacad3cdc2eff96fd463c20963eca2592336385988e813bcbb1",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "ead89463a97aecbf93b98017ada46aa442e554da410e5a59f043c013b527182a"
+  }
+}

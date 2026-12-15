@@ -1,0 +1,81 @@
+{
+  "schema": 125,
+  "sourceFingerprint": "cae2de55fbe0e6607055b96d0dd459670460894e24baaa1647d0589d083ccc98",
+  "sourceFileCount": 230,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "sourceOrigin": "Unmodified final checkpoint129 source including its validation-order repair; original native schema125 code.",
+  "createdUTC": "2026-12-06T21:46:16.553Z",
+  "seed": 13,
+  "options": {
+    "regionSchema": 3
+  },
+  "setup": "Native schema125 createGame plus one shared crew.shift day action for crew-0. No physical state edits or resource grants. Exactly two native ticks provide the old-code continuation oracle.",
+  "commands": [
+    {
+      "id": "crew.shift",
+      "args": {
+        "crew": "crew-0",
+        "shift": "day"
+      }
+    }
+  ],
+  "actionTraceSHA256": "304317a3e5d8a1dfb88c53de175a4441d08635abab9192ab81fbc7fcd4866eaa",
+  "tickCap": 2,
+  "start": {
+    "tick": 0,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "workShift": "day",
+    "daylightCalendar": {
+      "schema": 2,
+      "mode": "planetary"
+    },
+    "seasonCalendar": {
+      "schema": 1,
+      "mode": "planetary"
+    },
+    "ambient": {
+      "surface": 8,
+      "wreck": -60,
+      "comet": -100,
+      "solar": 90,
+      "outcrop-pd": 2,
+      "derelict-pd": -60,
+      "outcrop-pd-b": 14.667,
+      "derelict-pd-b": -60
+    }
+  },
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "rng": 2682790972,
+    "regionSchema": 3,
+    "crewCount": 7,
+    "workShift": "day",
+    "daylightCalendar": {
+      "schema": 2,
+      "mode": "planetary"
+    },
+    "seasonCalendar": {
+      "schema": 1,
+      "mode": "planetary"
+    },
+    "ambient": {
+      "surface": 8,
+      "wreck": -60,
+      "comet": -100,
+      "solar": 90,
+      "outcrop-pd": -41,
+      "derelict-pd": -60,
+      "outcrop-pd-b": 14.667,
+      "derelict-pd-b": -60
+    },
+    "jsonSHA256": "c8ebfa2b9c1a5ccb85122cbfca255d0a27c457848ec99afdf59c325f0952dd61"
+  },
+  "jsonSHA256": "2deb90e5dbadd86af07b3afe358b9bf5f4dade6460ed4657d54d665cfe70d08b",
+  "gzipSHA256": "b915a918869b7dd38fbd435f6c8442f290eb98d667eb98b61a789f8bff664dd5",
+  "jsonBytes": 2454502,
+  "gzipBytes": 58224,
+  "limitation": "Initial-state two-tick compatibility oracle retaining a local day work shift; not reactor operation, seasonal boundary or endurance acceptance."
+}

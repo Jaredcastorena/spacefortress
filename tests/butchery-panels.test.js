@@ -10,6 +10,8 @@ import { animalDetails, animalButcheryDetails, postDetails } from '../src/husban
 import { FOOD_LIFETIME } from '../src/food-lots.js';
 import { totalResources } from '../src/inventory.js';
 import { Renderer } from '../src/render.js';
+import { creatureArt } from '../src/sprites.js';
+import { svgURL } from '../src/vector-art.js';
 
 const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26,13 +28,21 @@ function butcher(f) {
   assert.equal(result.ok,true);const job=f.s.jobs.find(j=>j.id===result.job);assert.ok(job);return job;
 }
 function graphics() {
-  const boxes=[],bodies=[],renderer=Object.create(Renderer.prototype);
-  const ctx=new Proxy({}, {get(target,key){return target[key]??(key==='createRadialGradient'?()=>({addColorStop(){}}):()=>{});}});
-  renderer.ctx=ctx;Object.assign(renderer,{w:1440,h:1000,dpr:1,zoom:1,pan:{x:0,y:0},stars:[],cutaway:true});
-  for(const name of ['diamond','hex','polygon','line'])renderer[name]=()=>{};
-  renderer.box=(...args)=>boxes.push(args);renderer.carcassSprite=(a,x,y)=>bodies.push({id:a.id,x,y,owner:a.death.owner.kind});
-  return {renderer,boxes,bodies,ctx};
+  const images=[],bodies=[],scales=[];
+  const ctx=new Proxy({
+    drawImage(image,...args){images.push({src:image.src,args});},
+    scale(x,y){scales.push([x,y]);}
+  },{get:(target,key)=>target[key]??(()=>{})});
+  const renderer=Object.assign(Object.create(Renderer.prototype),{
+    ctx,w:1440,h:1000,dpr:1,zoom:1,pan:{x:0,y:0},cutaway:true
+  });
+  renderer.carcassSprite=(a,x,y)=>{
+    bodies.push({id:a.id,x,y,owner:a.death.owner.kind});
+    Renderer.prototype.carcassSprite.call(renderer,a,x,y);
+  };
+  return {renderer,images,bodies,scales};
 }
+const animalImage=(species,opts)=>svgURL('-28 -44 56 58',creatureArt(species,opts));
 
 test('living slaughter remains folded and clearly states permanent death, work and separate processing',()=>{
   const {s,a}=fixture(),before=JSON.stringify(a),html=animalButcheryDetails(s,a);
@@ -106,31 +116,43 @@ test('actual player slaughter, butchery and disposal clicks each use one shared 
     const {s,a,post}=fixture('bristleback',dead);if(spoiled){a.death.age=FOOD_LIFETIME;a.death.disposition='spoiled';}
     const inspector={contains:()=>true},calls=[],results=[],food=totalResources(s).food,health=a.health;
     const source=app.slice(app.indexOf("$('inspector').onclick ="),app.indexOf('let pointer = null;'));
-    vm.runInNewContext(source,{$:()=>inspector,deckView:{matches:()=>true},inspectorView:{},state:s,executeAction:(state,actionId,args,origin)=>{calls.push({actionId,args:structuredClone(args),origin});return executeAction(state,actionId,args,origin);},result:r=>results.push(r)});
+    // Use the dispatcher's realm so plain action objects share Object.prototype.
+    const context={$:()=>inspector,deckView:{matches:()=>true},inspectorView:{},state:s,
+      executeAction:(state,actionId,args,origin)=>{
+        calls.push({actionId,args:structuredClone(args),origin});
+        return executeAction(state,actionId,args,origin);
+      },result:r=>results.push(r)};
+    vm.compileFunction(source,Object.keys(context))(...Object.values(context));
     inspector.onclick({target:{closest:()=>({dataset:{action,animal:a.id,x:String(post.x),y:String(post.y)}})}});
     assert.equal(calls.length,1);assert.equal(calls[0].actionId,id);assert.equal(calls[0].origin,'player');assert.equal(calls[0].args.creature,a.id);
     if(action==='animal-butcher'){assert.equal(calls[0].args.x,post.x);assert.equal(calls[0].args.y,post.y);}
-    assert.equal(results[0].ok,true);assert.equal(s.jobs.filter(j=>j.kind===kind).length,1);assert.equal(totalResources(s).food,food);assert.equal(a.health,health);
+    assert.equal(results[0].ok,true,results[0].message);assert.equal(s.jobs.filter(j=>j.kind===kind).length,1);assert.equal(totalResources(s).food,food);assert.equal(a.health,health);
   }
 });
 
 test('renderer places one physical body at tile, carrier or job location and never draws ancestral copies',()=>{
   const f=fixture('bristleback',true),{s,a,site,source,post}=f,job=butcher(f),worker=s.crew[0];worker.x=14;worker.y=10;
-  const oldDocument=globalThis.document;
-  try {
-    for(const [owner,position] of [
-      [{kind:'tile',site:'surface',x:source.x,y:source.y,z:source.z},{x:source.x,y:source.y}],
-      [{kind:'crew',crew:worker.id},{x:worker.x,y:worker.y}],
-      [{kind:'job',job:job.id},{x:post.x,y:post.y}]
-    ]) {
-      a.death.owner=owner;const old=structuredClone(a);old.id='retained-ancestor';old.death.disposition='legacy';old.death.owner=null;old.death.reservedBy=null;s.creatures=[a,old];
-      const g=graphics();globalThis.document={createElement:()=>({getContext:()=>g.ctx})};const before=JSON.stringify(a);g.renderer.draw(s,site.id,'inspect',null);
-      const [x,y]=g.renderer.project(position.x,position.y);assert.deepEqual(g.bodies,[{id:a.id,x,y,owner:owner.kind}]);
-      const [oldX,oldY]=g.renderer.project(a.x,a.y);assert.ok(!g.boxes.some(args=>args[0]===oldX&&args[1]===oldY-1&&args[4]===13&&args[5]==='#ab9b71'));
-      assert.equal(JSON.stringify(a),before);
-    }
-    a.death.disposition='butchered';a.death.owner=null;a.death.reservedBy=null;const g=graphics();globalThis.document={createElement:()=>({getContext:()=>g.ctx})};g.renderer.draw(s,site.id,'inspect',null);assert.equal(g.bodies.length,0);
-  } finally {if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
+  const fresh=animalImage(a.species,{dead:true}),spoiled=animalImage(a.species,{dead:true,spoiled:true});
+  const living=[false,true].map(quiet=>animalImage(a.species,{quiet}));
+  for(const [owner,position] of [
+    [{kind:'tile',site:'surface',x:source.x,y:source.y,z:source.z},source],
+    [{kind:'crew',crew:worker.id},worker],
+    [{kind:'job',job:job.id},post]
+  ]) {
+    a.death.owner=owner;const old=structuredClone(a);old.id='retained-ancestor';old.death.disposition='legacy';old.death.owner=null;old.death.reservedBy=null;s.creatures=[a,old];
+    const g=graphics(),before=JSON.stringify(a);g.renderer.draw(s,site.id,'inspect',null);
+    const [x,y]=g.renderer.project(position.x,position.y),carried=owner.kind==='crew';
+    assert.deepEqual(g.bodies,[{id:a.id,x,y,owner:owner.kind}]);
+    assert.ok(!g.images.some(image=>living.includes(image.src)||image.src===spoiled));
+    const draws=g.images.filter(image=>image.src===fresh);
+    assert.equal(draws.length,1);
+    assert.deepEqual(draws[0].args,[x+(carried?18:0)-28,y-(carried?14:0)-44,56,58]);
+    assert.equal(JSON.stringify(a),before);
+  }
+  a.death.disposition='butchered';a.death.owner=null;a.death.reservedBy=null;
+  const g=graphics();g.renderer.draw(s,site.id,'inspect',null);
+  assert.equal(g.bodies.length,0);
+  assert.ok(!g.images.some(image=>[fresh,spoiled,...living].includes(image.src)));
 });
 
 test('inspector body lookup follows physical owner rather than retained animal death coordinates',()=>{
@@ -146,9 +168,15 @@ test('pests have no slaughter or body controls and corpse art distinguishes spec
   const {s}=fixture(),pest=s.creatures.find(a=>a.species==='tibble');assert.equal(animalButcheryDetails(s,pest),'');
   const shapes=[];
   for(const species of ['bristleback','glazefoot'])for(const disposition of ['fresh','spoiled']) {
-    const g=graphics(),calls=[];g.renderer.box=(...args)=>calls.push(args);g.renderer.polygon=(...args)=>calls.push(args);g.renderer.line=(...args)=>calls.push(args);
-    const a={species,death:{owner:{kind:'tile'},stage:'adult',disposition}},before=JSON.stringify(a);Renderer.prototype.carcassSprite.call(g.renderer,a,0,0);
-    assert.equal(JSON.stringify(a),before);shapes.push(JSON.stringify(calls));
+    const g=graphics(),a={species,death:{owner:{kind:'tile'},stage:'adult',disposition}},before=JSON.stringify(a);
+    g.renderer.carcassSprite(a,0,0);
+    assert.equal(g.images.length,1);
+    assert.ok(g.images[0].src===animalImage(species,{dead:true,spoiled:disposition==='spoiled'}));
+    assert.equal(JSON.stringify(a),before);shapes.push(g.images[0].src);
+    assert.deepEqual(g.scales,[]);
+    a.death.stage='juvenile';g.renderer.carcassSprite(a,0,0);
+    assert.deepEqual(g.scales,[[.65,.65]]);
+    assert.ok(g.images[1].src===g.images[0].src);
   }
   assert.equal(new Set(shapes).size,4);assert.equal(BUTCHERY.dispatchWork,8);
 });

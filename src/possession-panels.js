@@ -2,7 +2,7 @@ import {toolName, itemPickupControl, itemPickupDetails, ITEM_PICKUP_SCOPE} from 
 import {itemResource} from './item-lots.js';
 import { ITEM_STYLES } from './item-lots.js';
 import { tileAt } from './spatial.js';
-import { availableItemInventory } from './inventory-reservations.js';
+import { availableItemInventory, availableInventory } from './inventory-reservations.js';
 import { depotWithdrawalAllowed } from './depot-holds.js';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function itemsDetails(inventory, label = null, relocation = null) {
@@ -32,6 +32,7 @@ export function itemRelocationReason(item, context) {
   if(item.withdrawalHold===true)return 'Release pickup before moving this item.';
   if(!depotWithdrawalAllowed(tile,source,itemResource(item)))return 'Release this depot’s supply hold before moving this item.';
   if(!availableItemInventory(state,site,{x:tile.x,y:tile.y,z:tile.z??0},source,inventory)._items?.some(i=>i.id===item.id))return 'Already claimed for pickup.';
+  if(source==='stock' && tile.storage?.withdrawalReserves?.[itemResource(item)] && availableInventory(state,site,{x:tile.x,y:tile.y,z:tile.z??0},source,itemResource(item))<1)return 'No surplus above this depot’s minimum is available.';
   return null;
 }
 export function itemRelocationControl(item,context) {

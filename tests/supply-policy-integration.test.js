@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -99,7 +100,7 @@ test('native first-completion fixture has verified provenance and original physi
   assert.equal(hash(raw), provenance.jsonSHA256); assert.equal(hash(zipped), provenance.gzipSHA256);
   const original = JSON.parse(raw), s = deserialize(raw);
   assert.equal(original.version, 91); assert.equal(s.version, VERSION); assert.equal(s.tick, 204);
-  assert.equal(serialize(s), JSON.stringify({ ...original, version: VERSION })); reload(s);
+  assert.equal(serialize(projectPreHydration(s)), JSON.stringify({ ...original, version: VERSION })); reload(s);
   assert.equal(policy(s).completed, 1); assert.equal(policy(s).runId, null); assert.equal(policy(s).nextTick, 264);
   assert.equal(s.supplyRun.phase, 'complete'); assert.equal(s.supplyRun.deliveredAt, 181); assert.equal(s.supplyRun.returnedAt, 204);
   assert.deepEqual(s.supplyRun.items, { air: 18 }); assert.equal(dockAt(s.sites.wreck).imports.air, 18);

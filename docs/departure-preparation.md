@@ -10,6 +10,10 @@ Hauling jobs reserve available supplies from depots or loose piles, collect ship
 
 Targets cover fuel for both flight legs, one food unit per selected crew member, suit-refill mix plus a reserve, and six alloy/two components for a solar collector kit when needed. Existing stores aboard reduce the amount that needs loading. Service supplies occupy separate storage from the salvage hold; tank size, mass and containers remain abstract.
 
+If the crew will spend time outside, [plan for suit refills](expedition-logistics.md#planning-for-suit-refills). The estimate uses their current oxygen and the work duration you choose. Departure always uses the actual travelers' refill needs.
+
+For a manual shipment, [top up the base flight reserve while loading cargo](expedition-logistics.md#loading-flight-air-with-cargo). This pays for the base reserve from current home supplies before a departure plan exists. Crew can still require extra air at boarding.
+
 The air target starts at `ceil(current suit-refill mix + 10)`. If suit use during preparation makes `current refill + 1` exceed that target, it is refreshed to `ceil(current refill + 10)`. This replaces repeated tiny top-ups with a useful loading margin. The new target is a request: workers still reserve, collect and deliver every unit from finite supplies. It can remain blocked by missing stock, routes or workers. It does not guarantee that ten spare units remain at liftoff; the actual refill requirement continues to change while people wait.
 
 Each refresh emits `expedition.preparation.supplies_changed` with resource `air`, previous/next target, assigned crew, destination and reason `suit_refill_margin`. Actual departure still consumes only the measured suit refill, existing per-person food and route fuel; unused loaded mix remains aboard. Cancellation uses the same physical reservation/carrier/staged-store rules.

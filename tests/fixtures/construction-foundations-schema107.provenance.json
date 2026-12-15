@@ -1,0 +1,30 @@
+{
+  "version": 107,
+  "seed": 1101,
+  "tick": 0,
+  "sourceFingerprint": "3b9c2680246d713755d175f5db139da382d691bc5c22fa0a156351129828ca57",
+  "sourceFileCount": 205,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint109 runtime. Fresh original-stock colony with one pending alloy floor plan at surface12,13,0, priority5. No inventory grants, crew relocation, paired plans or version relabeling. Two-tick original continuation admits the ordinary paid floor job.",
+  "commands": [
+    {
+      "id": "construction.plan",
+      "args": {
+        "site": "surface",
+        "x": 12,
+        "y": 13,
+        "z": 0,
+        "building": "floor",
+        "material": "alloy",
+        "priority": 5
+      }
+    }
+  ],
+  "jsonSHA256": "5ba365ef235bd2f978c086f3b9fa021da5d8d6fa6d04a1ad08ecc094fcae876b",
+  "gzipSHA256": "5bd6df843b94be0fac2a28c90799398c7ac08a03b1b2a3d308400d3e04e84dff",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "461e2559e45e403210b4b54948e250ccd933144d4e9101a40658f0a1f9f567d5"
+  }
+}

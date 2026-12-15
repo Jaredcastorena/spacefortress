@@ -1,10 +1,15 @@
 import { FUSE_BUILD_COST, FUSE_BUILD_WORK } from './power-protection.js';
 import { LIVESTOCK } from './livestock-data.js';
 import { TOOL_RECIPES } from './tool-data.js';
-export const VERSION = 102;
+import { DEFAULT_MILLING, MILLING_RECIPES } from './food-data.js';
+import { METAL_RECIPES } from './mineral-laws.js';
+export const VERSION = 161;
+export const DEPOT_CAPACITY = 320;
 export const MAX_SAVE_BYTES = 16_000_000;
 export const RESOURCES = ['alloy', 'ore', 'components', 'food', 'water', 'fuel', 'cells', 'air', 'medicine', 'waste', 'fertilizer', 'keepsakes', 'ice', 'tools'];
 export const BUILDINGS = {
+  grainMill:{name:'Grain mill',cost:{alloy:4,components:1},work:10,demand:2,noise:1,description:'Mills two raw siltgrain portions into two raw flour portions without renewing their freshness. Requires an operator, wired power and breathable air at 5–35 °C.'},
+  waterReclaimer:{name:'Water reclaimer',cost:{alloy:5,components:1},work:10,demand:3,noise:1,description:'Recovers 0.5 water from one waste in 40 operator work. Requires a Production 2 operator, wired power and breathable air at 5–45 °C. Haul the output or collect it with a water intake.'},
   fuelSynthesizer:{name:'Fuel synthesizer',cost:{alloy:6,components:2},work:12,demand:6,noise:1,description:'Consumes one solar cell and two water to produce two fuel in 40 operator work. Requires wired power, safe air and a Production 2 operator. Deliver output to the shuttle or a reactor.'},
   toolbench:{name:'Tool workshop',cost:{alloy:6,components:1},work:10,demand:2,noise:1,description:'Manufacture mining tools and engineering kits from delivered alloy and components, or repair a worn tool with alloy. An operator, safe air and wired power are required.'},
   powerRiser:{name:'Power riser',cost:{alloy:2},work:8,overlay:true,description:'Connect paid cables on this habitat floor and the floor directly above. Independent isolation; stair hatches do not interrupt power.'},
@@ -45,7 +50,7 @@ export const BUILDINGS = {
   cable: { name: 'Power cable', cost: { alloy: 1 }, work: 2, overlay: true, description: 'Connects adjacent cables and equipment terminals. Can run beneath floors, doors and structures. Inspect to isolate, repair or remove it.' },
   floor: { name: 'Habitat floor', cost: { alloy: 1 }, work: 3, description: 'Enclose with hull walls and a door to hold atmosphere.' },
   wall: { name: 'Hull wall', cost: { alloy: 2 }, work: 5, description: 'Seals a room. Blocks movement.' },
-  door: { name: 'Pressure door', cost: { alloy: 3 }, work: 5, description: 'Opens briefly for passing crew. Gas flows while open. Can be held open or sealed shut.' },
+  door: { name: 'Pressure door', cost: { alloy: 3 }, work: 5, description: 'Opens for passing crew. Quick seal closes when clear. Gas flows while open.' },
   bunk: { name: 'Crew bunk', cost: { alloy: 3 }, work: 6, description: 'Crew recover energy here. Place inside a sealed habitat.' },
   solar: { name: 'Solar array', cost: { alloy: 5 }, work: 8, output: 4, description: 'Produces up to 4 kW in daylight with clear space above. Floors and solid structures block sunlight.' },
   battery: { name: 'Battery bank', cost: { alloy: 4, components: 1 }, work: 8, description: 'Stores 120 kJ on its own circuit. New banks start empty. Generation charges a connected bank. Haulers can install one recovered power cell for 100 kJ.' },
@@ -54,13 +59,15 @@ export const BUILDINGS = {
   planter: { name: 'Planter bed', cost: { alloy: 2, fertilizer: 1 }, work: 8, description: 'A passive bed for hardy fungalcap or sunberry on a habitat floor. Deliver matching raw propagation food, then water and gather through Production work. Growth uses finite moisture and the species’ temperature and sunlight requirements.' },
   farm: { name: 'Hydroponics', cost: { alloy: 5, components: 1 }, work: 8, demand: 2, description: 'Grow fungal caps, siltgrain or sunberries with delivered water and fertilizer. Each crop yields two raw food portions. Crop choice sets work, temperature and Production skill requirements. Needs power and breathable air.' },
   recycler: { noise: 1, name: 'Nutrient recycler', cost: { alloy: 6, components: 1 }, work: 10, demand: 2, description: 'Crew process one waste and 0.25 water into 0.25 fertilizer with 25 work. Recovers nutrients from meal waste and spoiled food. Needs wired power; output must be hauled to storage.' },
-  refinery: { noise: 1, name: 'Refinery', cost: { alloy: 6 }, work: 9, demand: 3, description: 'Crew refine one ore into two alloy with 20 work. Needs delivered ore and power.' },
+  refinery: { noise: 1, name: 'Refinery', cost: { alloy: 6 }, work: 9, demand: 3, description: 'Each ore yields two alloy. Harder blends take 20–26 work. Requires a powered refinery, an operator and delivered ore.' },
   fabricator: { noise: 1, name: 'Parts fabricator', cost: { alloy: 8, components: 2 }, work: 12, demand: 4, description: 'Makes a component from three alloy. Needs a production operator, delivered inputs and power; output must be hauled away.' },
   advanced: { name: 'Advanced array', cost: { alloy: 8, components: 4 }, work: 12, output: 12, description: 'Recovered satellite technology. Produces 12 kW in daylight.' },
   stockpile: { name: 'Cargo depot', cost: { alloy: 2 }, work: 4, description: 'Stores 320 units including reserved supplies. Set accepted resources and hauling priority in the inspector.' },
   trap: { name: 'Biofilter trap', cost: { alloy: 3 }, work: 5, description: 'An intact trap captures a tibble within 6 tiles every 10 seconds, spending 0.25 food from reachable depots within 6 tiles.' },
 };
 export const RECIPES = {
+  grainMill: MILLING_RECIPES[DEFAULT_MILLING],
+  waterReclaimer:{input:{waste:1},output:{water:.5},duration:40,minSkill:2,air:40,temperature:[5,45]},
   fuelSynthesizer:{input:{cells:1,water:2},output:{fuel:2},duration:40,minSkill:2,air:40,temperature:[5,40]},
   toolbench:TOOL_RECIPES.alloy_pick,
   gasTank:{input:{air:10},output:{},duration:1,automatic:true},
@@ -73,10 +80,10 @@ export const RECIPES = {
   medlab: { temperature: [5, 40], input: { food: 1, water: 1 }, output: { medicine: 2 }, duration: 40, air: 40 },
   scrubber: { input: { air: 5 }, output: {}, duration: 1, lifeSupport: true },
   atmosphere: { input: { water: 1 }, output: { air: 10 }, duration: 25 },
-  refinery: { input: { ore: 1 }, output: { alloy: 2 }, duration: 20 },
+  refinery: METAL_RECIPES.refinery,
   farm: { temperature: [10, 35], input: { water: 1, fertilizer: .25 }, output: { food: 2 }, duration: 30, air: 40 },
   recycler: { input: { waste: 1, water: .25 }, output: { fertilizer: .25 }, duration: 25 },
-  fabricator: { input: { alloy: 3 }, output: { components: 1 }, duration: 45 },
+  fabricator: METAL_RECIPES.fabricator,
 };
 export const SPECIES = {
   ...Object.fromEntries(Object.entries(LIVESTOCK).map(([id, { name, description, color }]) => [id, { name, description, color }])),

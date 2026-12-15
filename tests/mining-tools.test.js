@@ -5,6 +5,7 @@ import {executeAction,controlBindings} from '../src/controls.js';
 import {tileAt,positionOf,horizontalNeighbors} from '../src/spatial.js';
 import {crewPathToPosition} from '../src/navigation.js';
 import {syncResources,totalResources} from '../src/inventory.js';
+import {extractionStatus} from '../src/extraction.js';
 import {equippedTool,toolStatus} from '../src/tools.js';
 import {startRecording,exportRecording,observe} from '../src/telemetry.js';
 function captureStage(s,recorded,stage){
@@ -36,9 +37,9 @@ test('finite extraction becomes a manufactured tool, native pickup, mining wear 
  const recorded=[];let windowStart=s.tick;startRecording(s);
  const recordStage=stage=>{captureStage(s,recorded,stage);windowStart=s.tick;};
  // Preserve default 2,000-record/16MB limits and the original 160-tick cap
- // for each native stage, with four-tick subdivisions inside longer stages.
- const wait=(label,p,limit=160)=>{until(s,label,p,limit,()=>{if(s.tick-windowStart>=4&&!p())recordStage(label);});recordStage(label);};
- const advance=ticks=>{for(let n=0;n<ticks;n++){step(s);if(s.tick-windowStart>=4)recordStage('saved continuation');}};
+ // for each native stage, with two-tick subdivisions inside longer stages.
+ const wait=(label,p,limit=160)=>{until(s,label,p,limit,()=>{if(s.tick-windowStart>=2&&!p())recordStage(label);});recordStage(label);};
+ const advance=ticks=>{for(let n=0;n<ticks;n++){step(s);if(s.tick-windowStart>=2)recordStage('saved continuation');}};
  const build=(x,y,building)=>{const result=action(s,'job.order',{site:'surface',x,y,kind:'build',building});wait(building,()=>!s.jobs.some(j=>j.id===result.job));return tileAt(site,{x,y,z:0});};
  const fabricator=build(12,8,'fabricator');enabled(s,fabricator,false);
  const bench=build(13,8,'toolbench');enabled(s,bench,false);labor(s,builder,'construction',false);
@@ -67,8 +68,9 @@ test('finite extraction becomes a manufactured tool, native pickup, mining wear 
  wait('physical tool pickup',()=>!!equippedTool(miner));assert.equal(equippedTool(miner).id,item.id);assert.equal(store.stock.tools||0,0);
  assert.ok(toolStatus(miner).multiplier>1);const before=serialize(s);observe(s);assert.equal(serialize(s),before);
  const second=oreFor(s,miner),nextMine=action(s,'job.order',{site:'surface',...positionOf(second),kind:'mine'});
+ const {assay}=extractionStatus(second,site), expectedWear=7*(1+(assay.hardness-1)/2);
  wait('equipped extraction',()=>!s.jobs.some(j=>j.id===nextMine.job));
- close(equippedTool(miner).condition,93);assert.equal(totalResources(s).tools,1);
+ close(equippedTool(miner).condition,100-expectedWear);assert.equal(totalResources(s).tools,1);
  recordStage('physical equipment pickup and mining wear');
  action(s,'crew.tools.release',{crew:miner.id});assert.equal(equippedTool(miner),null);
  action(s,'production.recipe',{site:'surface',...positionOf(bench),recipe:'repair_pick'});workOrder(s,bench,1);enabled(s,bench,true);
@@ -85,6 +87,7 @@ test('finite extraction becomes a manufactured tool, native pickup, mining wear 
  assert.ok(started.some(e=>e.recipe==='refinery'&&e.input.ore));assert.ok(started.some(e=>e.recipe==='fabricator'&&e.input.alloy));
  assert.deepEqual(started.find(e=>e.recipeId==='alloy_pick').input,{alloy:2,components:1});
  assert.equal(log.filter(e=>e.id==='tool.crafted').length,1);assert.equal(log.filter(e=>e.id==='tool.repaired').length,1);
- close(log.filter(e=>e.id==='tool.used').reduce((n,e)=>n+e.wear,0),7);
+ close(log.filter(e=>e.id==='tool.used').reduce((n,e)=>n+e.wear,0),expectedWear);
+ assert.ok(log.some(e=>e.id==='resource.extracted'&&e.job===nextMine.job&&e.mineral===assay.id));
  assert.ok(s.crew.every(c=>c.health>0));
 });

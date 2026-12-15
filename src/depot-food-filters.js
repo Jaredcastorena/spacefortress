@@ -1,3 +1,5 @@
+import { usesRawFood } from './food-processing.js';
+import { recipeFor } from './production.js';
 import { foodLots } from './food-lots.js';
 import { DEFAULT_DEPOT_FOOD_FILTER, foodLotAllowed, normalizeDepotFoodFilter, selectiveDepotFoodFilter } from './food-filter-rules.js';
 import { roomAcceptsResource } from './rooms.js';
@@ -13,7 +15,7 @@ export function depotFoodFilterStatus(inventory, filter) {
 // Resolve current policies at every offer, claim projection and physical pickup.
 // The intent stores quantities, never copied portions whose ages could go stale.
 export function depotFoodHaulSelector(site, source, sourceKind, target, destinationKind, foodKinds, forcePolicy = false) {
-  const base = foodKinds ? { rawOnly: true, foodKinds } : destinationKind === 'input' && target?.building === 'galley';
+  const base = foodKinds ? { rawOnly: true, foodKinds } : destinationKind === 'input' && !!target && usesRawFood(recipeFor(target, 'selected'));
   if (destinationKind !== 'stock') return base;
   const destinationFilter = target?.storage?.foodFilter;
   const sourceFilter = sourceKind === 'stock' ? source?.storage?.foodFilter : undefined;

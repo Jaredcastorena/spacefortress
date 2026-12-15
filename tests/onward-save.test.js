@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -57,9 +58,9 @@ test('genuine schema86 migration preserves every old field and original flight c
   const old = JSON.parse(raw), s = deserialize(raw);
   assert.equal(old.version, 86); assert.equal(old.tick, 78);
   assert.equal(s.version, VERSION); assert.equal(Object.hasOwn(s.mission, 'onward'), false);
-  old.version = VERSION; same(s, old); roundTrip(s);
+  old.version = VERSION; same(projectPreHydration(s), old); roundTrip(s);
   step(s, 3);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 86;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 86;
   // Computed with the unmodified schema86 source, before the onward checkpoint.
   assert.equal(hash(JSON.stringify(normalized)), '7ad13f2c48087c46994d1e35b6354e9c3c26649abe8b6cb5bfd47e77bea60a49');
 });

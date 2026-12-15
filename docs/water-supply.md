@@ -23,11 +23,11 @@ Comet volatile deposits now yield **12 raw ice and 3 fuel** once, replacing thei
 | Recipe | 2 ice → 2 water |
 | Labor | 20 Production work, physical adjacent operator |
 | Storage | Existing two-batch input buffer and 12-unit output buffer |
-| Orders | Continuous, fixed batch count or shared water stock target |
+| Orders | Continuous, fixed batches, shared stock target or [Supply workshops](workshop-supplies.md). At home also [Supply workshops and flights](workshop-supplies.md#supply-workshops-and-flights) |
 
 In the development build, a seam or a volatile deposit yields solid ice at its extraction tile's temperature, capped at 0 °C. A colder comet therefore yields colder freight. Mined ice keeps its heat through hauling, storage and flight. Stacks mix by mass and energy. The inspector shows how cold a pile is and how much energy the processor still needs.
 
-Two conditions finish the batch. An operator must deliver 20 labor, and the batch must reach the energy of two liquid water units at 0 °C. Each staffed, powered tick puts up to 1.95 kJ of the machine's 3 kJ electrical allocation into the batch. The existing equipment heat reaches the compartment. Two units of solid ice starting at 0 °C need 160 kJ to melt, so heating takes at least 83 operating ticks. Ice below 0 °C must warm first. The output water retains its final energy.
+Two conditions finish the batch. An operator must deliver 20 labor, and the batch must reach the energy of two liquid water units at 0 °C. Each staffed, powered tick puts up to 1.95 kJ of the machine's 3 kJ electrical allocation into the batch. The existing equipment heat reaches the compartment. Two units of solid ice starting at 0 °C need 160 kJ to melt, so the standard heater alone needs at least 83 operating ticks. Optional [surplus heating](power-networks.md#surplus-ice-heating) adds up to 1.95 kJ per tick once the ice is loaded. Ice below 0 °C must warm first. The output water retains its final energy.
 
 The batch holds onto work and heat through pauses and save/load. Dismantling returns the partly processed feedstock with the heat it actually received. A different processor only needs to supply the remaining heat, along with its own filtration work. Sealed feedstock remains insulated between uses.
 
@@ -36,6 +36,17 @@ No starting processor or extracted ice is granted. The recipe needs delivered ic
 Existing consumption recipes remain unchanged: hydroponics and medical/atmosphere production use water, and nutrient recycling uses a fractional amount. Depot hauling provides their original input path. The plumbing extension adds a finite alternative: an intake collects unclaimed finished water, and an outlet fills the consumer's unreserved desired input capacity. It preserves haulers' pickup/delivery claims and still requires an operator and other ingredients. Stock targets keep counting available and promised output through the normal production system; sealed pipe reserves do not silently become available depot stock.
 
 Power loss, pause, worker recovery and maintenance preserve committed ingredients and progress. Rejected or full depots can prevent ice pickup or leave processed water in output. Full output halts new processing. Dismantling returns unfinished ice and completed water as loose supplies. The machine adds industrial hum, room heat and maintenance demand through existing definitions, and is incompatible with designated living, care and crop rooms.
+
+## Automatic heating
+
+Inspect an installed ice processor and expand **Automatic heating**. Choose **Enable automatic heating** to free the operator once the batch has all 20 work units. This is useful when the ice is very cold and the same worker needs to tend crops or move supplies.
+
+- A worker still has to load two real ice and do the initial work. The switch starts off. You can also turn it on while a worker is waiting for an already prepared batch to melt.
+- Once the labor is done, the processor can heat that batch without an operator. It uses its normal 3 kW allocation. The ice gains up to 1.95 kJ per powered tick. The panel shows how much heat and labor remain.
+- [Daylight only](power-networks.md#daylight-only-work), battery reserves, loss of power, fire, service and manual pauses can interrupt the heater. [Surplus heating](power-networks.md#surplus-ice-heating) and stored heat can help with the same batch. The regular heater can use batteries, so check night coverage first.
+- Once the ice melts, a worker must return to release two water. Until then the paid batch stays inside the machine, even across a save or a change of settings. Turning the setting off during a cold wait returns heating to the operator.
+
+In the [relay trial](verification-status.md#ice-heating-during-a-supply-flight), the operator worked in hydroponics during the wait. The two water reached storage five ticks after the operator finished the batch.
 
 ## Ending a finite production run
 

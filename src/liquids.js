@@ -3,7 +3,7 @@ import { tileAt, positionOf } from './spatial.js';
 import { neighbors as hexNeighbors, forwardNeighbors } from './geometry.js';
 import { extract, add, quantity, OUTPUT_CAPACITY } from './inventory.js';
 import { packagedWater, packagedWaterHeat } from './packaged-water.js';
-import { roomAt, refreshAtmosphere } from './atmosphere.js';
+import { doorOpen, roomAt, refreshAtmosphere } from './atmosphere.js';
 import { refreshPower } from './power.js';
 import { damage } from './maintenance.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
@@ -18,7 +18,7 @@ const neighbors=(site,t)=>hexNeighbors(t.x,t.y).map(([x,y])=>at(site,x,y,positio
 const mobileWater=t=>Math.min(liquidWater(t,{floor:true}),Math.max(0,t.liquid-retainedWaterDepth(t)));
 export function liquidOpen(site,t,tick=site.atmosphere.tick){
  if(!t||t.terrain==='rock'||t.building==='wall'&&t.hp>0)return false;
- if(t.building==='door'&&t.hp>0)return t.doorMode==='open'||t.doorMode==='auto'&&t.doorUntil>tick;
+ if(t.building==='door')return doorOpen(t,tick);
  return true;
 }
 export function initializeLiquidTile(t){if(t.building==='waterTank')t.tank??={drain:false};}

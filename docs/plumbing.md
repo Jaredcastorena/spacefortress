@@ -1,5 +1,7 @@
 # Closed water plumbing
 
+The [Water reclaimer](water-recovery.md) supplies finite packaged water through the existing machine-output intake adapter. Partial intake collection preserves packet heat and leaves pending hauling claims available to their assigned crew.
+
 The current simulation accounts for ice expansion in rigid water pipes. Use
 the inspector's **Volume filled** reading to check available space. A burst is
 recorded as `plumbing.pipe_burst` with the tile, occupied volume, capacity,
@@ -45,6 +47,8 @@ An intake in **inventory mode** can draw from a neighboring water tank's input o
 A hauler's pickup claim protects the matching amount still in machine output. An intake uses only the unclaimed remainder. Water already carried by a hauler has left that output and is not subtracted a second time.
 
 An outlet in **inventory mode** fills a functioning, enabled adjacent recipe that uses water. Desired input depends on the existing continuous/fixed/stock production order and the two-batch input limit. Shipments already assigned or carried to that input reserve capacity. The outlet fills only the remaining desired space; later transfers see earlier changes. The ordinary worker still needs to operate the workstation, and other recipe ingredients remain necessary.
+
+The local checkpoint108 correction sizes this limit from the **selected recipe**, including its water amount per batch. A single sunberry batch therefore receives up to 1.5 water and fungal stew up to 0.5, rather than the building defaults of 1 and 0.25. Continuous orders retain a two-batch buffer using the same selected amounts. Changing the future recipe leaves committed batch ingredients untouched; incoming pickups and carried shipments still reserve destination space. Paused or fulfilled orders do not request another fill.
 
 Both hauling and adapters use the pure `incomingInventory` and `outgoingInventory` helpers in `src/inventory-reservations.js`; hauling also keeps its one-pickup-per-source rule through `hasOutgoingInventory`. Claims are not extra stores of water. Dead crew or crew at another site do not reserve this site's endpoints. A carried shipment uses its actual delivery target, without also counting an old pickup intent. Changing an order, pausing or dismantling a target must preserve cargo through the existing delivery/return rules. Inventory movement uses `extract`/`add` for the water amount, preserving unrelated item and food metadata.
 

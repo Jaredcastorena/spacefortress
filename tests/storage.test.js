@@ -1,5 +1,8 @@
 import { projectPreAirlock } from './helpers/legacy-projection.js';
-import { refreshPower } from '../src/power.js';
+import { initializeElectrical, refreshPower } from '../src/power.js';
+import { executeAction } from '../src/controls.js';
+import { crewPathToPosition } from '../src/navigation.js';
+import { positionOf } from '../src/spatial.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VERSION } from '../src/data.js';
@@ -111,6 +114,41 @@ test('production priority orders machine shipments ahead of less urgent storage'
   const { s, site, d, c } = setup(); const m = at(site, 13, 10).machine; m.enabled = true; m.order.priority = 5;
   d.stock.ore = 2; at(site, 10, 10).drop = { components: 6 }; c.x = 8; c.y = 8;
   tickHaul(s, [c]); assert.equal(c.intent.destination.kind, 'input'); assert.deepEqual(c.intent.items, { ore: 2 });
+});
+
+test('shared water goes to the nearer farm on a tie and to an urgent atmosphere processor before pickup', () => {
+  for (const urgent of [false, true]) {
+    const { s, site, d, c } = setup();
+    const farm = at(site, 7, 9), air = at(site, 8, 8);
+    farm.machine.enabled = true;
+    Object.assign(air, { building: 'atmosphere', terrain: 'floor', hp: 100 });
+    initializeStorage(air);
+    initializeElectrical(air);
+    d.stock.water = 42;
+    Object.assign(c, positionOf(d));
+    syncResources(s);
+    refreshPower(s, site);
+    const act = (id, t, args) => {
+      const r = executeAction(s, id, { site: site.id, ...positionOf(t), ...args }, 'player');
+      assert.ok(r.ok, r.message);
+    };
+    act('depot.reserve', d, { resource: 'water', minimum: 40 });
+    act('supply.crew_buffer', d, { count: 1 });
+    const distance = t => crewPathToPosition(s, site, d, [positionOf(t)]).length;
+    assert.ok(distance(farm) < distance(air));
+    assert.equal(farm.machine.order.priority, air.machine.order.priority);
+    if (urgent) act('production.priority', air, { priority: 5 });
+    const [winner, other] = urgent ? [air, farm] : [farm, air];
+    tickHaul(s, [c]);
+    assert.equal(c.carry.water, 1);
+    assert.deepEqual(positionOf(c.delivery.target), positionOf(winner));
+    // A new priority only affects unclaimed work. This water is already on the way.
+    act('production.priority', air, { priority: urgent ? 1 : 5 });
+    deliver(s, () => !c.carry, [c], 8);
+    assert.equal(winner.machine.input.water, 1);
+    assert.equal(other.machine.input.water ?? 0, 0);
+    assert.equal(d.stock.water, 41);
+  }
 });
 
 test('storage congestion stops production at its output buffer; freeing space restarts it', () => {

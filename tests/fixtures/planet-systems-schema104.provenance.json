@@ -1,0 +1,29 @@
+{
+  "version": 104,
+  "seed": 1053,
+  "tick": 0,
+  "sourceFingerprint": "9db20b658d6f5dc31c4f1341e2f731385a6ba84cd1dc4cf68288e8ba01853017",
+  "sourceFileCount": 196,
+  "sourceFingerprintFormat": "SHA-256 of concatenated sorted src/*.js records: relative path, LF, raw file bytes.",
+  "origin": "Actual checkpoint104 runtime; fresh original-stock colony with a native depot hold for power cells. No inventory grants or version relabeling. This fixture does not claim an active charging job or expedition.",
+  "commands": [
+    {
+      "id": "depot.hold",
+      "args": {
+        "site": "surface",
+        "x": 8,
+        "y": 10,
+        "z": 0,
+        "resource": "cells",
+        "enabled": true
+      }
+    }
+  ],
+  "jsonSHA256": "d5a11cb71fb4c1b26d3876661a3d61e8982aaf21ffa3984ff40d905375b7f6e5",
+  "gzipSHA256": "f373c6ab0274c87a1c4882f547e33ed57824c864eff94b7452317aa281e6676d",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "bd654d414844fb10496ac3b52a71ca10169474adfa95423989eade2ba9bfffc6"
+  }
+}

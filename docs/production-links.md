@@ -17,3 +17,5 @@ Saved links retain a removed store's address and display it as unavailable. They
 The optional machine field is `supplyLinks: {inputs, outputs}`. Each list can be null. Input entries are `{x,y,z,kind}` with `kind` equal to `stock` or `imports`; output entries are `{x,y,z}`. Entries must be unique, on an installed floor of the same site and distinct from the machine. Genuine older saves gain no invented routes.
 
 Observations expose detached `derived.productionLinks`, including unavailable-store diagnostics and input/output holds. Changes use the `production_links` system label. Events `production.links.changed` and `production.links.pickup_cancelled` identify the machine or worker and physical endpoints; cancelled intent is not reported as moved inventory. [Verification scope](verification-status.md).
+
+Direct [paid-job output reservations](construction-output.md) use only unrestricted producer outputs. Chosen-store and held output policies continue to control fresh withdrawals; already paid and carried supplies keep their custody.

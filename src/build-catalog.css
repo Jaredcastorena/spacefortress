@@ -1,0 +1,219 @@
+/* Keep the drawer's visibility and scrolling under the shell's control. */
+#build-menu {
+  min-width: 0;
+  gap: 0;
+  container-type: inline-size;
+  --bc-dim: color-mix(in srgb, var(--muted) 19%, var(--panel));
+  --bc-accent: color-mix(in srgb, var(--gold) 11%, var(--panel));
+}
+#build-menu [hidden], #build-menu .bc-search button[hidden] { display: none; }
+#build-menu :is(button, input, summary):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+#build-menu svg { flex-shrink: 0; }
+#build-menu .bc-tools {
+  display: grid;
+  gap: 8px;
+  padding: 5px 0 11px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+#build-menu .bc-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 2px 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--muted);
+}
+#build-menu .bc-search:focus-within { border-color: var(--gold); color: var(--gold); }
+#build-menu .bc-search input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 39px;
+  padding: 0;
+  outline: none;
+  border: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: transparent;
+}
+#build-menu .bc-search input::placeholder { color: var(--muted); opacity: 1; }
+#build-menu .bc-search input::-webkit-search-cancel-button { appearance: none; }
+#build-menu .bc-search button, #build-menu .bc-info summary {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+#build-menu .bc-groups {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#build-menu .bc-groups button, #build-menu .bc-empty button {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 2px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#build-menu .bc-groups button svg { color: var(--muted); }
+#build-menu .bc-groups button[aria-pressed=true] {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+#build-menu .bc-groups button[aria-pressed=true] svg { color: inherit; }
+#build-menu .bc-groups button[aria-pressed=true]:focus-visible { outline-color: var(--ink); outline-offset: -4px; }
+#build-menu .bc-results { min-width: 0; }
+#build-menu .bc-empty button { width: 100%; color: var(--gold); margin-top: 13px; }
+#build-menu .bc-count {
+  float: right;
+  font-size: 12px;
+  line-height: 16px;
+  padding-top: 14px;
+  color: var(--muted);
+}
+#build-menu .bc-count:has(+ .bc-empty:not([hidden])) { float: none; text-align: center; }
+#build-menu .bc-results h3 {
+  margin: 0;
+  padding: 14px 0 8px;
+  color: var(--mint);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+#build-menu .bc-card {
+  position: relative;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--raised);
+}
+#build-menu .build-option {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  border-radius: inherit;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: transparent;
+  white-space: normal;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#build-menu .build-option.active {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--bc-accent);
+}
+#build-menu .build-option:disabled { opacity: .64; cursor: not-allowed; }
+#build-menu .build-icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: radial-gradient(ellipse at 50% 65%, #344968 0%, var(--ink) 90%);
+}
+#build-menu .build-icon img {
+  width: 100%;
+  height: auto;
+  transform: translateY(-9%);
+}
+#build-menu .bc-copy { display: grid; gap: 4px; font-weight: 400; }
+#build-menu .build-name {
+  display: block;
+  padding-right: 31px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 650;
+}
+#build-menu .bc-price, #build-menu .bc-draw { display: flex; align-items: center; }
+#build-menu .bc-price {
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  line-height: 16px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+#build-menu .bc-draw {
+  gap: 2px;
+  font: 11px/16px ui-monospace, monospace;
+  color: var(--gold);
+}
+#build-menu .bc-draw svg { width: 13px; height: 13px; }
+#build-menu .bc-support, #build-menu [data-catalog-work] {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 15px;
+}
+#build-menu .bc-info { margin: 0; padding: 0; border: 0; background: transparent; }
+#build-menu .bc-info summary {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  list-style: none;
+}
+#build-menu .bc-info summary::-webkit-details-marker { display: none; }
+#build-menu .bc-info[open] summary svg { transform: rotate(180deg); }
+#build-menu .bc-info[open] { padding: 10px 13px; }
+#build-menu .bc-info p {
+  margin: 0 0 5px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+@media (hover: hover) {
+  #build-menu .bc-groups button:not([aria-pressed=true]):hover,
+  #build-menu .bc-info summary:hover,
+  #build-menu .bc-search button:hover,
+  #build-menu .bc-empty button:hover,
+  #build-menu .build-option:enabled:not(.active):hover {
+    color: var(--gold);
+    background: var(--bc-dim);
+    border-color: var(--muted);
+  }
+}
+@media (min-height: 660px) {
+  #build-menu .bc-tools { position: sticky; top: 0; z-index: 1; }
+  #build-menu .bc-card :is(button, summary) { scroll-margin-top: 188px; }
+}
+@media (pointer: coarse) {
+  #build-menu .bc-search input { font-size: 16px; }
+  #build-menu .bc-groups button { min-height: 40px; }
+}
+@container (max-width: 305px) {
+  #build-menu .bc-groups button svg { display: none; }
+  #build-menu .build-option { grid-template-columns: 48px minmax(0, 1fr); gap: 8px; }
+  #build-menu .bc-price { gap: 1px 5px; }
+}

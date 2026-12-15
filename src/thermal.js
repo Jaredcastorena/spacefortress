@@ -1,4 +1,4 @@
-import { HEAT_CAPACITY, KELVIN_ZERO } from './thermal-units.js';
+import { HEAT_CAPACITY, KELVIN_ZERO, CLIMATE_HEAT_PER_TICK } from './thermal-units.js';
 import {roomHeatCapacity,roomKelvin,gasEnergy,gasHeatCapacity,nodeKelvin,gasLatentHeat} from './gas-thermal.js';
 import {waterPhase,exchangeWaterHeat,storedWaterHeat,validateWaterThermal} from './water-thermal.js';
 import {recordWaterPhase} from './water-phase-events.js';
@@ -7,6 +7,7 @@ export { HEAT_CAPACITY } from './thermal-units.js';
 import { refreshAtmosphere } from './atmosphere.js';
 import {materialProfile} from './materials.js';
 import {SOLID_FLOOR_CONDUCTANCE} from './material-data.js';
+import { sampleLayer } from './layer-thermal.js';
 import { siteKind } from './region.js';
 import { stairLinks, stairOpen, STAIR } from './vertical.js';
 import { tileAt, cellKey, positionOf } from './spatial.js';
@@ -15,6 +16,8 @@ import { localTemperatureOffset } from './environment.js';
 import { neighbors } from './geometry.js';
 import { refreshPower } from './power.js';
 import { BUILDINGS } from './data.js';
+import { climateStatus } from './planet-climate.js';
+import { emitEvent } from './telemetry.js';
 
 // Structural and gas energy share the room temperature; units remain game-scale.
 const ZERO = KELVIN_ZERO;
@@ -40,7 +43,11 @@ function nodeContacts(site,tile){
   }
   return contacts;
 }
-export function outsideTemperature(site, tick) {
+export function outsideTemperature(site, tick, state) {
+  if (state) {
+    const climate = climateStatus(state.tick === tick ? state : { ...state, tick }, site);
+    if (climate) return climate.ambient;
+  }
   const kind = siteKind(typeof site === 'string' ? { id: site } : site);
   return kind === 'surface' ? (tick % 300 < 220 ? 8 : -35) : ({ wreck: -60, comet: -100, solar: 90 }[kind] ?? 8);
 }
@@ -53,7 +60,7 @@ export function initializeClimate(t) {
 export function initializeThermal(s) {
   for (const site of Object.values(s.sites)) {
     for (const r of site.rooms) { r.gasThermal=true; r.heat = capacity(r) * (20 + ZERO) + gasLatentHeat(r.gas); }
-    site.thermal = { ambient: outsideTemperature(site, s.tick), initial: site.rooms.reduce((n, r) => n + r.heat, 0)+site.tiles.reduce((n,t)=>n+(t.pipe?.heat||0)+(t.gasStore?.heat||0),0), added: 0, removed: 0, environmentIn: 0, environmentOut: 0, equipment: 0, combustion:0, heating: 0, cooling: 0, gasInitial:0, gasLoaded:0, gasVented:0 };
+    site.thermal = { ambient: outsideTemperature(site, s.tick, s), initial: site.rooms.reduce((n, r) => n + r.heat, 0)+site.tiles.reduce((n,t)=>n+(t.pipe?.heat||0)+(t.gasStore?.heat||0),0), added: 0, removed: 0, environmentIn: 0, environmentOut: 0, equipment: 0, combustion:0, heating: 0, cooling: 0, gasInitial:0, gasLoaded:0, gasVented:0 };
     Object.assign(site.thermal,{waterInitial:site.tiles.reduce((sum,t)=>sum+(t.liquidHeat??0)+(t.waterPipe?.heat??0)+(t.waterStore?.heat??0),0),waterLoaded:0,waterRemoved:0});
     site.thermal.packagingIn = 0;
     site.thermal.packagingOut = 0;
@@ -88,7 +95,7 @@ export function remapThermal(site, old, rooms) {
   }
 }
 
-function links(site) {
+function links(s, site, temperatures) {
   const owners = new Map(); site.rooms.forEach((r, i) => r.cells.forEach(k => owners.set(roomCellKey(r,k), i)));
   const at = (x,y,z) => tileAt(site,{x,y,z});
   const external = t => !t || (t.terrain !== 'floor' && !['wall', 'door'].includes(t.building));
@@ -108,17 +115,39 @@ function links(site) {
       else if (external(outside)) { sides.add(null); exteriorOffsets.push(localTemperatureOffset(outside ?? t)); }
     }
     const offset=exteriorOffsets.length?exteriorOffsets.reduce((sum,value)=>sum+value,0)/exteriorOffsets.length:0;
+    const ids = [...sides];
+    let wear = 0;
+    if (t.materials?.structure) {
+      const sum = ids.reduce((total, id) =>
+        total + (id === null ? site.thermal.ambient + offset : temperatures[id]), 0);
+      const contact = ids.length ? sum / ids.length : outsideTemperatureAt(site, t.x, t.y, t.z);
+      wear = sampleLayer(s, site, t, 'structure', contact);
+    }
     const open = t.hp <= 0 || (t.building === 'door' && (t.doorMode === 'open' || (t.doorMode !== 'closed' && t.doorUntil > site.atmosphere.tick)));
-    const rate = open ? .8 : .015 * materialProfile(t,'structure').structure.conductivity + .4 * (1 - t.hp / 100) ** 2, ids = [...sides];
+    const rate = open ? .8 : .015 * materialProfile(t,'structure').structure.conductivity
+      + .4 * (1 - t.hp / 100) ** 2 + .2 * wear ** 2;
     for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) {
       result.push({ a: ids[a] === null ? ids[b] : ids[a], b: ids[a] === null ? null : ids[b], rate: rate / Math.max(1, ids.length - 1), offset });
     }
   }
   // A constructed slab conducts heat between the rooms it separates. It
   // transfers no gas; stair openings use their own finite exchange below.
-  for(const t of site.tiles)if(t.terrain==='floor'&&t.z>0&&!t.verticalLink){
-    const a=owners.get(cellKey(positionOf(t))),b=owners.get(cellKey({...positionOf(t),z:t.z-1}));
-    if(a!==undefined&&b!==undefined&&a!==b)result.push({a,b,rate:SOLID_FLOOR_CONDUCTANCE*materialProfile(t,'floor').structure.conductivity});
+  for (const t of site.tiles) {
+    if (t.terrain !== 'floor' || (!t.materials?.floor && !(t.z > 0 && !t.verticalLink))) continue;
+    const a = owners.get(cellKey(positionOf(t)));
+    const b = t.z > 0 && !t.verticalLink ? owners.get(cellKey({...positionOf(t), z:t.z-1})) : undefined;
+    const exterior = outsideTemperatureAt(site, t.x, t.y, t.z);
+    const top = temperatures[a] ?? exterior;
+    const contact = b === undefined ? top : (top + temperatures[b]) / 2;
+    const wear = sampleLayer(s, site, t, 'floor', contact);
+    if (t.verticalLink || a === undefined) continue;
+    const leak = .2 * wear ** 2;
+    if (b !== undefined && a !== b) {
+      const solid = SOLID_FLOOR_CONDUCTANCE * materialProfile(t,'floor').structure.conductivity;
+      result.push({a, b, rate:solid + leak});
+    } else if (b === undefined && leak > 0) {
+      result.push({a, b:null, rate:leak, offset:localTemperatureOffset(t)});
+    }
   }
   for(const link of stairLinks(site))if(stairOpen(site,link)){
     const a=owners.get(cellKey(link.lower))??null,b=owners.get(cellKey(link.upper))??null;
@@ -128,9 +157,15 @@ function links(site) {
 }
 export function updateThermal(s) {
   for (const site of Object.values(s.sites)) {
-    const ledger = site.thermal; ledger.ambient = outsideTemperature(site, s.tick);
+    const ledger = site.thermal, previousAmbient = ledger.ambient;
+    ledger.ambient = outsideTemperature(site, s.tick, s);
+    if (ledger.ambient !== previousAmbient) {
+      const climate = climateStatus(s, site);
+      emitEvent(s, 'environment.temperature.changed', { entity: `site:${site.id}`, site: site.id,
+        previousAmbient, ambient: ledger.ambient, model: climate?.model || 'legacy', daylight: climate?.daylight ?? s.tick % 300 < 220 });
+    }
     const temps = site.rooms.map(temperature), changes = site.rooms.map(() => 0), outgoing = site.rooms.map(() => 0), transfers = [];
-    for (const link of links(site)) {
+    for (const link of links(s, site, temps)) {
       let { a, b, rate } = link;
       const temp = i => i === null ? ledger.ambient + (link.offset ?? 0) : temps[i];
       if (temp(a) < temp(b)) [a, b] = [b, a];
@@ -185,7 +220,7 @@ export function updateThermal(s) {
         else if (!t.powered) unit.status = 'No power';
         else if (!r) unit.status = 'Needs a habitat compartment';
         else {
-          const difference = (unit.target - temperature(r)) * capacity(r), amount = Math.min(Math.abs(difference), 12 * t.hp / 100);
+          const difference = (unit.target - temperature(r)) * capacity(r), amount = Math.min(Math.abs(difference), CLIMATE_HEAT_PER_TICK * t.hp / 100);
           r.heat += Math.sign(difference) * amount; ledger[difference >= 0 ? 'heating' : 'cooling'] += amount;
           unit.status = amount < 1e-8 ? 'Target reached' : difference > 0 ? 'Heating compartment' : 'Cooling compartment';
         }
@@ -197,8 +232,10 @@ export function updateThermal(s) {
   }
 }
 // Pressure suits protect exterior work; indoor exposure slowly accumulates and recovers in safe shelter.
+const SUIT_LOW = -120, SUIT_HIGH = 100;
+export const suitedTemperatureSafe = temp => temp >= SUIT_LOW && temp <= SUIT_HIGH;
 export function thermalExposure(c, site, suited) {
-  const temp = temperatureAt(site, c.x, c.y, positionOf(c).z), low = suited ? -120 : 5, high = suited ? 100 : 35;
+  const temp = temperatureAt(site, c.x, c.y, positionOf(c).z), low = suited ? SUIT_LOW : 5, high = suited ? SUIT_HIGH : 35;
   const strain = temp < low ? (temp - low) * .012 : temp > high ? (temp - high) * .012 : 0;
   c.thermalStress = strain ? Math.max(-100, Math.min(100, c.thermalStress + strain)) : Math.sign(c.thermalStress) * Math.max(0, Math.abs(c.thermalStress) - .8);
   if(c.thermalStress===0)c.thermalStress=0; // JSON stores zero without a sign.
@@ -213,7 +250,7 @@ export function validateThermal(s, {legacyHeat=false,legacyWaterHeat=false,legac
   const nonnegative = n => Number.isFinite(n) && n >= 0;
   for (const site of Object.values(s.sites)) {
     const h = site.thermal, keys = ['initial', 'added', 'removed', 'environmentIn', 'environmentOut', 'equipment', 'combustion', 'heating', 'cooling',...(legacyHeat?[]:['gasInitial','gasLoaded','gasVented']),...(legacyWaterHeat?[]:['waterInitial','waterLoaded','waterRemoved']),...(legacyCompression?[]:['compression']),...(legacyPackaging?[]:['packagingIn','packagingOut'])];
-    if (!h || !keys.every(k => nonnegative(h[k])) || h.ambient !== outsideTemperature(site, s.tick) || site.rooms.some(r => !nonnegative(r.heat)||(!legacyHeat&&(r.gasThermal!==true||r.heat<gasLatentHeat(r.gas))))) throw new Error('Invalid thermal state.');
+    if (!h || !keys.every(k => nonnegative(h[k])) || h.ambient !== outsideTemperature(site, s.tick, s) || site.rooms.some(r => !nonnegative(r.heat)||(!legacyHeat&&(r.gasThermal!==true||r.heat<gasLatentHeat(r.gas))))) throw new Error('Invalid thermal state.');
     if(!legacyWaterHeat)validateWaterThermal(site);
     const expected = h.initial + h.added - h.removed + h.environmentIn - h.environmentOut + h.equipment + h.combustion + h.heating - h.cooling + (legacyHeat?0:h.gasInitial+h.gasLoaded-h.gasVented) + (legacyWaterHeat?0:h.waterInitial+h.waterLoaded-h.waterRemoved) + (legacyCompression?0:h.compression) + (legacyPackaging?0:h.packagingIn-h.packagingOut);
     const actual = site.rooms.reduce((n, r) => n + r.heat, 0) + (legacyHeat?0:site.tiles.reduce((n,t)=>n+(t.pipe?.heat||0)+(t.gasStore?.heat||0),0)) + (legacyWaterHeat?0:storedWaterHeat(site));

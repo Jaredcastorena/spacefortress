@@ -1,0 +1,55 @@
+{
+  "schema": 130,
+  "sourceFingerprint": "0436086cb2f05a2fa041b6766497a72dcc335e00f57c4164cadcc637eb065da3",
+  "sourceFileCount": 239,
+  "sourceFingerprintFormat": "SHA-256 of sorted src/*.js records, each relative path, LF, bytes.",
+  "sourceOrigin": "Unmodified local checkpoint135 web build. Native colony created and configured using only the actions listed below.",
+  "seed": 74219,
+  "options": {
+    "regionSchema": 3
+  },
+  "actions": [
+    [
+      "logistics.assistance",
+      {
+        "enabled": true
+      }
+    ],
+    [
+      "production.order",
+      {
+        "site": "surface",
+        "x": 7,
+        "y": 9,
+        "z": 0,
+        "mode": "stock",
+        "limit": 28
+      }
+    ],
+    [
+      "supply.policy.configure",
+      {
+        "site": "wreck",
+        "crewIds": [
+          "crew-2",
+          "crew-4"
+        ],
+        "targets": {
+          "food": 27
+        },
+        "homeReserve": {
+          "food": 10
+        },
+        "interval": 30,
+        "enabled": true
+      }
+    ]
+  ],
+  "jsonSHA256": "39843b1c235d49b111efcc479b18a96f7862684c5896940de7510cd09c813e1d",
+  "gzipSHA256": "2e0931d39a9ba5aeb185901a0ba525d33d65a6b636891daaadb9f6e1dfed1753",
+  "continuation": {
+    "ticks": 2,
+    "tick": 2,
+    "jsonSHA256": "d30c061b919d4b11b234a5ac4a917166094f1c8af35effad79c77134e9978923"
+  }
+}

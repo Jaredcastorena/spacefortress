@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { projectPreHydration } from './helpers/legacy-projection.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -37,10 +38,10 @@ test('genuine schema95 traffic and area assignments migrate unchanged and contin
   assert.equal(old.version, 95); assert.equal(old.tick, 0); assert.equal(area.cells.length, 35); assert.equal(area.traffic, 'prefer');
   assert.deepEqual(old.crew[0].areaPolicy, { workArea: area.id, shelterArea: area.id, sheltering: true, phase: 'requested', reason: null });
   assert.equal(old.crew[1].areaPolicy.workArea, area.id); old.version = VERSION;
-  assert.equal(hash(serialize(old)), hash(serialize(s))); roundTrip(s);
+  assert.equal(hash(serialize(old)), hash(serialize(projectPreHydration(s)))); roundTrip(s);
   assert.ok(Object.values(s.sites).every(site => site.tiles.every(t => !t.storage || !Object.hasOwn(t.storage, 'itemFilters'))));
   step(s, 2); assert.equal(s.tick, provenance.continuation.tick); assert.equal(provenance.continuation.ticks, 2);
-  const normalized = JSON.parse(serialize(s)); normalized.version = 95;
+  const normalized = projectPreHydration(JSON.parse(serialize(s))); normalized.version = 95;
   assert.equal(hash(JSON.stringify(normalized)), provenance.continuation.jsonSHA256); roundTrip(s);
 });
 

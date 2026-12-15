@@ -2,40 +2,28 @@
 
 An early playable space colony simulator inspired by Dwarf Fortress. Keep seven alien founders alive, build a planetary colony, and send supplied expeditions into orbit to recover material for its next expansion.
 
-**[Play online](https://jaredcastorena.github.io/spacefortress/)** · [Online elements lab](https://jaredcastorena.github.io/spacefortress/elements.html) · [Release v0.1.15](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.15) · [Play locally](#play-locally) · [Documentation](#documentation) · [Roadmap](ROADMAP.md)
+**[Play online](https://jaredcastorena.github.io/spacefortress/)** · [Online elements lab](https://jaredcastorena.github.io/spacefortress/elements.html) · [Release v0.1.16](https://github.com/Jaredcastorena/spacefortress/releases/tag/v0.1.16) · [Play locally](#play-locally) · [Documentation](#documentation) · [Roadmap](ROADMAP.md)
 
-![Local SPACEFORTRESS hex colony with original alien crew, an isometric habitat and closed detail drawers](docs/images/spacefortress-hex.png)
+**Your colony starts paused.** Inspect a hex to check its supplies, press **B** to search for a building, then choose **Start time**. See the [first session](#first-session) and [controls](#controls) for the route from your landing site to orbit.
 
-**The game is still in development.** Build across connected floors using paid stairs, supported upper-floor extensions and a compact floor selector. Explore procedural maps and paid satellite surveys, build persistent remote settlements, and manage interacting industry, population, power and thermal systems. Long-lived staffed outposts, complete vertical systems, broader universe generation and much of the wider simulation remain unfinished. The [implementation status](docs/implementation-status.md) separates working systems from plans.
+![Starting surface map with seven alien founders, mineral seams and a cutaway habitat](docs/images/spacefortress.svg)
 
-## v0.1.15 — Physical supplies, trade and individual items
+## v0.1.16 — Supply a wreck and keep your colony alive
 
-Released December 1, 2026. This update connects colony planning to the actual goods, crew and journeys that carry it out.
+December 15, 2026 · [Download the web ZIP](https://github.com/Jaredcastorena/spacefortress/releases/download/v0.1.16/spacefortress-v0.1.16-web.zip) · [Full changelog](CHANGELOG.md) · [Earlier releases](#earlier-releases)
 
-- **Plan workshop and crew work.** Choose [input and output stores](docs/production-links.md), set [stock prerequisites](docs/production-conditions.md) for new batches, and assign [work areas, shelter orders and preferred routes](docs/crew-areas.md). Existing paid work and carried deliveries keep their physical supplies.
-- **Sort and protect stock.** Depots can filter [food by recipe, quality and freshness](docs/depot-food-filters.md) and [tools or keepsakes by their properties](docs/depot-item-filters.md). [Depot supply holds](docs/depot-holds.md) and [individual item holds](docs/item-holds.md) stop future pickups while preserving goods already owned by work.
-- **Move or reclaim a particular item.** [Move and hold](docs/item-relocation.md) sends crew to carry one chosen tool or keepsake to a selected cell. Workshops can [reclaim tools for raw materials](docs/tool-reclamation.md), including [one exact tool](docs/item-reclamation.md) for a single batch. Pending exact reclamation waits for that identity; it does not reserve public stock against other consumers.
-- **Trade and travel farther.** [Visiting merchants](docs/trade.md) exchange finite cargo and accept food, ore and ice exports. [Direct travel](docs/direct-travel.md) connects known remote sites using selected passengers and actual onboard supplies. A persistent [world chronicle](docs/world-chronicle.md) records discoveries, arrivals, settlements, recruitment, deaths and trade.
-- **Deliver remote supplies.** Order a [finite supply run](docs/supply-runs.md) with a crewed return home, or set [standing stock targets and home reserves](docs/standing-supplies.md). One automatic trip is verified; two completed automatic trips and full target fulfillment remain open acceptance checks.
-- **Keep cargo heat in transit.** [Packaged water](docs/water-heat.md), [mined ice](docs/water-supply.md), [breathing mix and suit oxygen](docs/gas-heat.md#packaged-breathing-mix-and-suit-oxygen) retain their thermal state through physical transfers. Ice processing pays for warming and melting its batch.
+- **Build from the map.** Search the catalog, mark a mining area or step between hexes with the keyboard. The colony and [elements lab](#elements-lab) use new [SVG artwork](ASSET_SOURCES.md).
+- **Follow ore from seam to wall.** Compare tools in the [periodic chart](docs/mineral-laws.md), [keep ore from different seams separate](docs/ore-composition.md#keep-seams-separate) and let [construction plans](docs/construction-plans.md) request floors and supplies.
+- **Keep the night shift alive.** Schedule [work shifts](docs/crew-shifts.md), protect [drinking water and meals](docs/depot-reserves.md), meter breathing mix and let a prepared batch of [ice melt](docs/water-supply.md#automatic-heating) while its operator tends crops.
+- **Build between flights.** Send materials on [standing orders](docs/standing-supplies.md), give the crew time to build, check [night power](docs/power-networks.md#plan-for-a-full-night) and bring [surplus home](docs/standing-supplies.md#collect-surplus-for-home).
 
-This release combines checkpoints 83–102 and uses colony save schema **102**, region **3** and observation/recording **36**. The independent elements laboratory remains schema **3**. Older valid hex colonies retain their worlds and supplies through migration. Focused checks and bounded supplied journeys do not establish sustained outpost habitation or a complete game; see the [verification scopes](docs/verification-status.md) and [full changelog](CHANGELOG.md).
+**Try Relay K-07.** Deliver 30 units of supplies in an 18-unit shuttle and keep home breathable for two nights. [Download the opening save](https://github.com/Jaredcastorena/spacefortress/releases/download/v0.1.16/spacefortress-v0.1.16-relay-k07.json) or [generate it locally](docs/relay-supply.md). Export your current colony before importing it through **Game menu → Import save**.
 
-[Download v0.1.15](https://github.com/Jaredcastorena/spacefortress/releases/download/v0.1.15/spacefortress-v0.1.15-web.zip)
-
-## v0.1.14 — Water, ice and gas compression
-
-Water carries heat as it moves between floors, rooms, pipes and reservoirs. It can freeze in a cold pipe, expand and burst the fitting if an open connection cannot relieve the pressure. A burst pipe holds its ice until it thaws and leaks. [Water and ice mechanics](docs/water-phases.md)
-
-Evaporation cools exposed water. Water vapor travels with the air and can condense inside gas equipment. Inspect a room for humidity or a gas node for trapped liquid and ice. Pumps, vents and extractors draw power to compress gas, warming the receiver and the drive. When air quality holds an airlock shut, its inspector identifies the room and the breathing limit. [Water vapor](docs/water-vapor.md) · [Gas compression](docs/gas-compression.md)
-
-This release uses colony save schema **82**, region **3** and observation/recording **16**. Valid older hex colonies migrate with their existing water, gas and energy. [Download the playable build](https://github.com/Jaredcastorena/spacefortress/releases/download/v0.1.14/spacefortress-v0.1.14-web.zip)
-
-[Read v0.1.13 and earlier release notes](#earlier-releases) · [Historical local examples and evidence](#historical-local-examples-and-evidence)
+In the [two-night run](docs/verification-status.md#relay-k-07-through-two-nights), all seven founders stayed healthy. Only four water remained in the home depot at second dawn. The wreck was unoccupied. Sustained outposts, complete vertical systems and wider universe generation remain [unfinished](docs/implementation-status.md).
 
 ## Play online
 
-The hosted game and separate elements lab use the links above. The first online load fetches static HTML, scripts and styles from the same GitHub Pages origin, then the simulation runs in your browser. There is no gameplay backend, account requirement or cloud save service. Use the local setup below for offline play.
+Open the [game](https://jaredcastorena.github.io/spacefortress/) or [elements lab](https://jaredcastorena.github.io/spacefortress/elements.html) in a recent desktop browser. The first online load fetches static HTML, scripts and styles from the same GitHub Pages origin, then the simulation runs in your browser. There is no gameplay backend, account requirement or cloud save service. Use the local setup below for offline play.
 
 ## Play locally
 
@@ -68,8 +56,8 @@ There is **no build step or package installation**. Python serves the files on y
 
 ## First session
 
-1. Pause with **Space** and inspect the starting colony. **Colony**, **Crew** and **Log** open details; **Esc** closes menus.
-2. Use **Build** to select a structure, then click a valid tile. Crew reserve real supplies, collect them and work at the site. Inspect blocked work for its reason.
+1. A fresh colony starts paused. Select **Start time** or **1×** when ready. Choose **Colony** for survival and objectives, **Crew** for individual duties and areas, or **Log** for recent events and history. Select **Stock** to see every stored resource across the current site's floors.
+2. Press **B** and search for a task such as “air” or “power”. Choose a plan, then select one or more valid hexes. The catalog shows the cost of missing floors. Crew reserve real supplies, collect them and work at the site. Switch to **Inspect** to see why a plan is waiting. Use **Jump to section** in long inspections.
 3. Use **Extract** on deposits. Keep routes clear, supplies accessible, and life support powered and stocked. Pressure doors, leaks and cold rooms affect the crew.
 4. Open **Regions → Relay K-07**, choose two ready crew and prepare an expedition. Workers must load its supplies before the selected pair walks to the shuttle. At the wreck, extract satellite material, let crew carry it to the dock, then recall them.
 5. Use returned parts for an advanced solar array or a paid shuttle fitting. See the [colony-to-orbit walkthrough](docs/orbital-colony-loop.md) for the complete loop and its limits.
@@ -78,18 +66,142 @@ There is **no build step or package installation**. Python serves the files on y
 
 | Input | Action |
 | --- | --- |
-| Click a tile | Inspect it, or designate the selected work |
+| Click or tap a tile | Inspect it, or designate the selected work |
+| Enter on the map | Show the gold cursor. Press Enter again to select the highlighted hex |
+| W / E, A / D, Z / X | Step one hex toward the upper left / upper right, left / right, or lower left / lower right |
 | Drag the map / arrow keys | Pan |
 | Mouse wheel / − and + | Zoom |
 | Home / center button | Center the view |
 | Space / time buttons | Pause or select 1×, 3× or 8× speed |
 | 1 / 2 / 3 / 4 | Inspect / Extract / Repair / Dismantle |
-| Esc | Return to inspection and close drawers |
-| Build / Regions / Crew / Colony / Log | Open the corresponding menu |
+| Esc | Clear a Build search, close a menu or return to inspection |
+| B / G / C / O / L | Build / Regions / Crew / Colony / Log |
+| Page Up / Page Down | Select a floor |
 | Cutaway / Power / Water / Gas | Toggle map views |
 | ? | Open the in-game guide |
 
 Keyboard shortcuts are inactive while editing a form or using a dialog. If a button has focus, use the time controls or focus the map before pressing Space.
+
+For example, choose **Build**, select a plan, then use the six movement keys to find a site. The readout shows the floor, coordinates, terrain or structure and pending action. Press **Enter** once to place the plan. Holding Enter never repeats the order. Changing floors clears the cursor. For an extraction area, drag across the map.
+
+## Field guides
+
+Expand a topic for the controls, costs and limits of each system.
+
+<details>
+<summary>Mining, ore blends and thermal wear</summary>
+
+**Fictional periodic chart** · Open **Build → Construction material → Periodic chart**. Swap elements to see how a formula affects speed, wear, heat and fracture. Inspect a seam to compare tools on that mineral. [How the four families work](docs/mineral-laws.md).
+
+Open the chart’s [Thermal cycling test](docs/mineral-laws.md#thermal-cycling-test) to compare one extreme change with repeated heating and cooling. Try alloy at 58 °C for six cycles, then add a seventh. These samples leave your colony unchanged.
+
+**Ore blends** · The colony tracks each mineral through hauling and processing. Open **Ore deliveries** in a depot to [keep seams separate](docs/ore-composition.md#keep-seams-separate). Link a refinery to a chosen store or let it draw a blend. Its inspector shows the work required. To keep one mineral supplied, choose **Usable stock target → Ore to count** in [Repeat extraction](docs/extraction-stock.md#keep-a-pure-mineral-in-stock).
+
+**Keep a second seam ready** · Give two deposits the same [usable stock target](docs/extraction-stock.md#prioritize-one-seam). Under **Repeat extraction**, set the nearer source to **High**. When the first runs dry and the colony needs more, miners can move to the second source automatically.
+
+**Thermal wear** · Inspect a constructed floor, wall or door and open **Construction materials** to check its temperature and condition. A worn slab leaks heat. A fractured wall can vent a room. [Repair the affected layer](docs/mineral-laws.md#installed-thermal-wear) with delivered supplies.
+
+</details>
+
+<details>
+<summary>Food, water and depot supplies</summary>
+
+**Keeping air, water and meals for the crew** · Select a cargo depot or landing dock and expand **Crew supply buffer**. Enter the number of people and choose **Set buffer**. For two people, automatic haulers leave up to 4 food, 2 water and 10 packaged air at that source. Crew can eat, drink and refill suits there. [See the limits](docs/depot-reserves.md#crew-supply-buffer) before relying on it for an outpost.
+
+**When farms run out of fertilizer** · Select a patch with at least 80 lichen biomass, open **Cut lichen** and choose **Order cut**. Build a [nutrient recycler](docs/nutrient-recycling.md#cutting-lichen) on a powered floor. Keep the depot open to waste and fertilizer. A cut supplies enough waste for one crop. The recycler and fungalcap crop together consume 1.25 water. Use a farm stock target to avoid growing more than you need.
+
+**Protecting food from tibbles** · Select a depot and open [Depot pest control](docs/food-and-ecology.md#depot-pest-control) before the first salvage return, or select the **Pest control** warning when tibbles arrive. Choose **Plan biofilter trap** to queue construction for 3 alloy. Leave at least 0.25 food accessible for each catch.
+
+**Refill a depot** · Give an ice processor, reclaimer or atmosphere processor one output depot. Choose [Refill a depot](docs/workshop-supplies.md#refill-a-depot) to replace the water or air crew use and feed linked machines. The folded report shows what is in storage, what is on its way and what still needs making.
+
+**A dedicated air depot** · If a scrubber can only draw from one store, give an atmosphere processor the same store as its only output. Choose [Supply life support](docs/workshop-supplies.md#a-dedicated-air-depot). The processor will see a shortage there even when the rest of the colony has plenty of air.
+
+**Water and air on demand** · [Supply workshops and Supply life support](docs/workshop-supplies.md) connect ice mining and waste recovery to local recipes, habitat air and standing flights. Both orders are optional.
+
+**Water deliveries** · A home ice processor or reclaimer can [supply workshops and flights](docs/workshop-supplies.md#supply-workshops-and-flights). Give a water producer and air processor the same dedicated depot to keep that line supplied when other stores are full.
+
+</details>
+
+<details>
+<summary>Night power, heating and home air</summary>
+
+**Saving power overnight** · Select the refinery and open **Auto standby**. Enable it to release 3 kW while waiting for ore. Open **Electrical circuit** to see [how long the batteries can cover the load](docs/power-networks.md#night-coverage). The estimate uses the planet’s own night length.
+
+**Save power overnight** · Open **Auto standby** on a staffed workshop and turn on [Daylight only](docs/power-networks.md#daylight-only-work). Work pauses at local sunset and can resume at sunrise. Haulers can still deliver supplies, and the workshop retains unfinished batches. In [one home colony](docs/verification-status.md#an-entire-night-on-batteries), two full batteries kept the scrubber running for all 80 dark ticks.
+
+**Using spare power** · Select an ice processor and open [Surplus heating](docs/power-networks.md#surplus-ice-heating). Once a worker loads ice, leftover generation can keep melting it while the worker is away. Other loads and battery charging get priority.
+
+**Storing heat for later** · Open [Heat storage](docs/power-networks.md#ice-processor-heat-storage) on an ice processor before the first delivery. Spare solar power warms the store. It can melt loaded ice during a blackout, though a worker still needs power to finish making water.
+
+**Free the ice processor operator** · [Automatic heating](docs/water-supply.md#automatic-heating) lets a worker leave a prepared batch to melt and tend the farm. The heater still draws power. A worker returns to release the water.
+
+**Keeping air inside** · Select the pressure door on the south wall and choose [Quick seal](docs/atmosphere.md#leakage-and-doors). Idle crew step aside when a safe neighboring hex is free. The door closes once the last occupant leaves. Each crossing can still vent air. For frequent trips, a powered airlock can recover gas.
+
+**Stretch breathing mix overnight** · Select life support, open **Breathing mix** and turn on [Meter breathing mix](docs/atmosphere.md#meter-breathing-mix). A healthy scrubber can stretch one delivered unit over ten ticks while the room stays breathable. [One colony](docs/verification-status.md#metering-through-the-night) kept fresh mix flowing all night and had 2.1 units left at sunrise.
+
+</details>
+
+<details>
+<summary>Shuttle crews, freight and repeat shipments</summary>
+
+**Shuttle loading teams** · Open **Colony → Logistics**, enable assistance and choose [Shuttle supplies and freight](docs/job-supplies.md#shuttle-loading-teams). Inspect the shuttle under **Freight & local supplies** to see who is carrying each load and what has reached the terminal.
+
+**Waiting for a passenger** · Select the shuttle and open **Freight & local supplies → Standing supply orders**. Set [Wait for haulers](docs/standing-supplies.md#wait-for-haulers) to let a passenger finish a delivery before the order tries again. Zero keeps the original schedule.
+
+**Packing a flight** · At the home shuttle, expand **Freight & local supplies → Prepare a freight manifest**. Add cargo, then choose **Load manifest and top up flight air** to set aside the shuttle’s [base air supply](docs/expedition-logistics.md#loading-flight-air-with-cargo) before the home scrubber takes it. Leave enough air for the colony. A low suit can raise the departure requirement.
+
+**Allowing for suit refills** · Under **Prepare a freight manifest**, expand **Plan for suit refills**. Choose the people you expect to send, enter how long they may work on suit air and set the minimum air you want to leave within reach at home. Review the projected refill and use **Load manifest with suit allowance**. [How the projection works](docs/expedition-logistics.md#planning-for-suit-refills).
+
+**Making supplies for flights** · [Supply flights](docs/dispatch-production.md) lets home workshops prepare air, food and fuel for standing shuttle orders. Select it in a workshop’s production menu. A fresh colony built its own processor and cleared a shortage that had blocked loading.
+
+**Supplying a flight during loading** · Choose [Supply flights](docs/dispatch-production.md#while-a-trip-is-loading) on an atmosphere processor, farm or fuel synthesizer. Open the workshop’s flight details to see what the shuttle has aboard, what haulers have set aside and what still needs production. Choose **Supply life support** to cover habitat refills as well.
+
+**Home reserves** · Enable [Replenish home reserves](docs/standing-supplies.md#replenish-home-reserves) on a standing order. A home workshop on **Supply flights** can replace breathing mix, food or fuel between trips. Choose **Supply life support** to cover scrubber refills too.
+
+**Keep air at home when shipping supplies** · A shuttle carrying alloy still needs breathing mix. In **Standing supply orders**, turn on [Protect home reserves from flight costs](docs/standing-supplies.md#protect-home-reserves-from-flight-costs) to wait for enough air to cover the flight and your home minimum.
+
+**Repeat shipments** · A single standing order completed [two round trips](docs/verification-status.md#two-automatic-round-trips). To prepare supplies before the crew get home, choose **Prepare next shipment while away** in the order and [set a home workshop to Supply flights](docs/dispatch-production.md#prepare-the-next-shipment-while-away).
+
+**Night launch** · Open **Freight & local supplies → Supply run → Breathing mix** to see how much air a standing shipment can still reach after home deliveries. In the [overnight trial](docs/verification-status.md#launch-during-a-blackout), a crew used mined ice to supply a shuttle and launched during a blackout.
+
+</details>
+
+<details>
+<summary>Building and supplying a remote cabin</summary>
+
+**Build on a supply trip** · Plan a floor at a remote dock. In **Standing supply orders**, select **Include planned construction** to send the materials and set **Construction stop (ticks)** to give the crew time to build. [How stops work](docs/supply-runs.md#construction-stops) · [See the two deliveries](docs/verification-status.md#building-on-the-second-delivery)
+
+**Debris cover** · Open **Regions → Relay K-07 → Debris cover** and turn on **Automatic debris cover**. Visiting crews pause work to shelter during debris passes. The [construction deadline keeps counting down](docs/staffed-orbital-outpost-design.md#working-through-a-debris-pass).
+
+**Building a two-crew cabin** · At a remote settlement, open **Regions → Residents & habitat → [Two-crew cabin](docs/construction-plans.md#two-crew-cabin)**. Expand **Build sites** to check the footprint. Plan the shell, supply the jobs, then return to plan the equipment. The room fits two bunks, a climate unit, life support and a vent. Bring air and plan a [night power reserve](docs/power-networks.md#plan-for-a-full-night) before moving in.
+
+**Check power after the crew leave** · In **Supply run** or **Standing supply orders**, expand [Destination power](docs/power-networks.md#destination-power) to see what each circuit supplies, how much energy is stored and how many night ticks the batteries can cover.
+
+**Plan for a full night** · Open **Destination power** on a supply run or standing order. Check the proposed hexes and costs, then choose **Add build plans** to queue an array, battery or both. [How to size the circuit](docs/power-networks.md#plan-for-a-full-night).
+
+**Powering the cabin overnight** · At the home shuttle, open **Freight & local supplies** and pick a supply run or standing order for the destination. Under **Destination power → [Plan for a full night](docs/power-networks.md#plan-for-a-full-night)**, expand **Full-cycle extension** to see every site and the total price. New batteries start empty. Check **Night coverage** before relying on them.
+
+**Supplying air from outside** · Open **Regions → Residents & habitat → [External gas supply](docs/gas-networks.md#external-gas-supply)** at the wreck. Review the route and choose **Plan gas supply**. Crew can then build a tank outside, run a pipe through the wall and supply the room without carrying air through the door. Bring building materials and breathing mix. The vent needs 2 kW. Check pressure, temperature and CO₂ before moving anyone in.
+
+**Filling the tank during construction** · Select the gas supply tank and expand [Priority delivery](docs/gas-networks.md#priority-delivery). Enter the next 1–80 units to prioritize and choose **Set priority**. For an automatic visit, also book a [construction stop](docs/supply-runs.md#construction-stops). Check the room separately. Mix in the tank still needs to reach the cabin.
+
+**Keeping air deliveries outside** · Select a life support unit, open **Breathing mix** and turn on [Recycle only](docs/atmosphere.md#recycle-only). The unit keeps filtering smoke and recycling CO₂. Haulers can finish existing deliveries. Check that the outside tank and vent can supply the room, including after sunset.
+
+**Warming a cold cabin** · Select a climate unit, open [Heat boost](docs/temperature-and-climate.md#heat-boost) and choose **Use spare power for heating**. The room must be sealed. Batteries charge first. Check the temperature and air before moving anyone in.
+
+</details>
+
+<details>
+<summary>Earlier construction and power checks for v0.1.16</summary>
+
+- [Paid-job supply assistance](docs/job-supplies.md) lets haulers deliver reserved materials for an assigned worker. The 256 checks included a [supplied planetary expedition](docs/external-base-loop.md) that finished its return visit at tick 465.
+- [Direct collection](docs/construction-output.md) lets paid jobs use finished goods at their source. The 429 checks included the ore-to-floor chain, which finished at tick 73 of 80.
+- [Extraction targets](docs/extraction-stock.md) let miners pause when usable ore or ice reaches a threshold and resume when stocks fall. The 189 checks covered that cycle.
+- [Construction demand](docs/construction-extraction.md) links selected seams to pending building plans. The first 190 checks passed. The later direct collection change finished the floor.
+- [Reactor charge control](docs/reactor-reserve.md) stops burning fuel when connected batteries reach the upper threshold and restarts below the lower one. All 160 checks passed.
+- [Seasonal temperatures](docs/planet-seasons.md) affect water, plants and habitat heat on new worlds.
+
+</details>
 
 ## What is playable
 
@@ -97,7 +209,7 @@ Keyboard shortcuts are inactive while editing a form or using a dialog. If a but
 - **Crew lives:** work duties and skills, hunger, rest, social needs, housing, injuries, medical treatment, carrying patients and bedside care.
 - **Environmental systems:** compartment gases, pressure doors, finite gas networks and retained exhaust, room heat, water plumbing and spills, fire/smoke, wired power, batteries, reactors and wet-fault breakers.
 - **Orbital expeditions:** explicit two-person crews, physical loading/boarding, limited cargo, satellite salvage, comet resources, solar collection, return trips and supplied fittings.
-- **Wreck settlement preview:** physical freight, local building, readiness, residence/return selection and site-local care controls. Full endurance and resupply acceptance is pending.
+- **Wreck settlement.** Supply a dock, build a cabin and station a resident. [Sustained occupation](docs/staffed-orbital-outpost-design.md) across nights and resupply flights remains unverified.
 - **Original setting:** alien crew, bristleback and glazefoot livestock, biomass-eating tibbles and small fictional anomalies, shown on an isometric map with details in drawers.
 - **Local simulation interface:** shared player/agent actions, stable entity IDs, structured observations and optional bounded recordings. No model or training service is included.
 
@@ -105,17 +217,19 @@ These are game-scale models with documented gaps, not full Dwarf Fortress parity
 
 ## Saves and recordings
 
-**Save** writes the colony into this browser's local storage under `spacefortress-save-v1`. The game also autosaves every 30 simulation ticks and when the page is hidden or closed. Saves are tied to the browser profile and page origin, including the port; clearing browser data can remove them. Nothing is uploaded to a server or written into the source tree.
+Version 0.1.16 uses colony save schema **161**, default region schema **3** and observation/recording schema **108**. The separate elements lab stays at schema **3**. Export a backup before upgrading. Keep the newer game available for any saves you make with it.
 
-Hosted play and local play have different origins and therefore separate saves. To move a colony, use **⋯ → Export save** at the old address, then **⋯ → Import save** at the new address. Saves remain browser-local on GitHub Pages too; they are not synchronized between browsers or devices.
+**Game menu → Save in browser** writes the colony to IndexedDB with a local storage fallback. The game also autosaves every 30 simulation ticks and when the page is hidden or closed. Saves are tied to the browser profile and page origin, including the port; clearing browser data can remove them. Nothing is uploaded to a server or written into the source tree.
 
-Use **⋯ → Export save** for a portable JSON backup, and **⋯ → Import save** to restore one. Import replaces the current colony after validation; export first if you want to keep both. **New colony** also replaces the current colony and asks for confirmation. If an existing save cannot be read, the game protects it from automatic replacement and offers its original contents for export. When browser storage is unavailable, use export to keep your progress.
+Hosted play and local play have different origins and therefore separate saves. To move a colony, use **Game menu → Export save** at the old address, then **Game menu → Import save** at the new address. Saves remain browser-local on GitHub Pages too; they are not synchronized between browsers or devices.
+
+Use **Game menu → Export save** for a portable JSON backup, and **Game menu → Import save** to restore one. Import replaces the current colony after validation; export first if you want to keep both. **New colony** also replaces the current colony and asks for confirmation. If an existing save cannot be read, the game protects it from automatic replacement and offers its original contents for export. When browser storage is unavailable, use export to keep your progress.
 
 Optional **Start recording / Export recording** controls export local NDJSON observations and actions. Recordings are bounded, are separate from save files, and do not change simulation results. See the [simulation interface](docs/simulation-interface.md).
 
 ## Elements lab
 
-Use the [online elements lab](https://jaredcastorena.github.io/spacefortress/elements.html), or open **[http://127.0.0.1:8420/elements.html](http://127.0.0.1:8420/elements.html)** after starting the local server, for the separate air/water/fire/vacuum/electricity sandbox. It starts paused; choose a scenario or brush, then **Step** or **Run**. The reactor scenario includes finite fuel, waste heat, radiators and overheat recovery.
+From the colony, choose **Game menu → Elements lab** to open a separate tab. Use the [online elements lab](https://jaredcastorena.github.io/spacefortress/elements.html), or open **[http://127.0.0.1:8420/elements.html](http://127.0.0.1:8420/elements.html)** after starting the local server, for the separate air/water/fire/vacuum/electricity sandbox. It starts paused; choose a scenario or brush, then **Step** or **Run**. The reactor scenario includes finite fuel, waste heat, radiators and overheat recovery.
 
 The lab has its own state and does not change the colony save. Its cell simulation is separate from the colony's room simulation. [Lab rules and controls](docs/elements-lab.md) explain the differences.
 
@@ -125,21 +239,23 @@ Start with [CASTOR.md](CASTOR.md) for the current architecture, version boundari
 
 ## Development and tests
 
-From the project directory:
+Run `npm test` or `node tools/test.mjs` from the project root for the quick checks. They use the built-in Node.js test runner and require no package installation.
 
-```sh
-node --test tests
-```
+| Command | Coverage |
+| --- | --- |
+| `node tools/test.mjs --list` | List the short selection without running it. |
+| `node tests/auto-heat.test.js` | Run one file directly. Choose the file that matches the change. |
+| `npm run test:full` | Run every JavaScript test file, including long colony scenarios. |
+| `node tools/test.mjs --full --shard=1/8` | Run the first of eight full-suite groups. |
+| `python3 -m unittest discover -s tests -p 'test_*.py'` | Check site packaging, the local server and browser tooling. |
 
-The suite uses Node's built-in test runner. No `npm install` is required. If npm is already available, `npm start` and `npm test` provide project aliases; use the explicit Python launcher above on Windows. Windows/macOS instructions are source-derived, not claims of completed platform test runs.
-
-The local server has a separate standard-library regression suite:
-
-```sh
-python3 -m unittest discover -s tests -p 'test_*.py'
-```
+Pull requests and pushes to main split the quick checks between two jobs. For a full run on GitHub, choose **Actions → Tests → Run workflow** and enable **Run every regression file**. That run uses eight jobs and leaves the live site unchanged.
 
 On Windows, replace `python3` in that command with `py -3`.
+
+For a local UI check with Google Chrome or Chromium on the path, run `python3 tools/check_ui.py`. It uses temporary browser profiles and prints the temporary results directory. Copy any screenshots you want to keep before the system clears temporary files. Inspect the desktop and compact screenshots together. The report checks controls and focus, but a narrow browser window cannot verify physical touch.
+
+Run `python3 tools/check_ui.py --navigation` separately for keyboard selection, simulated touch events, floor changes, a short frame timing sample and the thermal chart controls. This check builds a stairwell in an isolated colony and imports it into the temporary browser profile. The timing sample covers a paused camera pan with two views sharing a headless window.
 
 Simulation modules live in `src/`; the interface and Canvas renderer are separate from simulation state. Tests and save fixtures are in `tests/`. Keep the compressed save fixtures when copying the project.
 
@@ -162,9 +278,37 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development conventions and pull requ
 
 SPACEFORTRESS is licensed under the [MIT License](LICENSE), copyright 2026 Jared Castorena. Code, code-native artwork and project data are covered by that license. No third-party game assets are bundled.
 
+## v0.1.15 — Physical supplies, trade and individual items
+
+Released December 1, 2026. This update connects colony planning to the actual goods, crew and journeys that carry it out.
+
+- **Plan workshop and crew work.** Choose [input and output stores](docs/production-links.md), set [stock prerequisites](docs/production-conditions.md) for new batches, and assign [work areas, shelter orders and preferred routes](docs/crew-areas.md). Existing paid work and carried deliveries keep their physical supplies.
+- **Sort and protect stock.** Depots can filter [food by recipe, quality and freshness](docs/depot-food-filters.md) and [tools or keepsakes by their properties](docs/depot-item-filters.md). [Depot supply holds](docs/depot-holds.md) and [individual item holds](docs/item-holds.md) stop future pickups while preserving goods already owned by work.
+- **Move or reclaim a particular item.** [Move and hold](docs/item-relocation.md) sends crew to carry one chosen tool or keepsake to a selected cell. Workshops can [reclaim tools for raw materials](docs/tool-reclamation.md), including [one exact tool](docs/item-reclamation.md) for a single batch. Pending exact reclamation waits for that identity; it does not reserve public stock against other consumers.
+- **Trade and travel farther.** [Visiting merchants](docs/trade.md) exchange finite cargo and accept food, ore and ice exports. [Direct travel](docs/direct-travel.md) connects known remote sites using selected passengers and actual onboard supplies. A persistent [world chronicle](docs/world-chronicle.md) records discoveries, arrivals, settlements, recruitment, deaths and trade.
+- **Deliver remote supplies.** Order a [finite supply run](docs/supply-runs.md) with a crewed return home, or set [standing stock targets and home reserves](docs/standing-supplies.md). The v0.1.15 checks covered one automatic trip. The [two-trip run](docs/verification-status.md#relay-k-07-through-two-nights) followed in v0.1.16.
+- **Keep cargo heat in transit.** [Packaged water](docs/water-heat.md), [mined ice](docs/water-supply.md), [breathing mix and suit oxygen](docs/gas-heat.md#packaged-breathing-mix-and-suit-oxygen) retain their thermal state through physical transfers. Ice processing pays for warming and melting its batch.
+
+This release combines checkpoints 83–102 and uses colony save schema **102**, region **3** and observation/recording **36**. The independent elements laboratory remains schema **3**. Older valid hex colonies retain their worlds and supplies through migration. Focused checks and bounded supplied journeys do not establish sustained outpost habitation or a complete game; see the [verification scopes](docs/verification-status.md) and [full changelog](CHANGELOG.md).
+
+[Download v0.1.15](https://github.com/Jaredcastorena/spacefortress/releases/download/v0.1.15/spacefortress-v0.1.15-web.zip)
+
 ## Earlier releases
 
-These notes retain the original release scopes, compatibility boundaries and verification limits. Expand a version to read its full details.
+These notes retain the original release scopes, compatibility boundaries and verification limits. Expand a version to read its full details. [Historical construction and air recovery examples](#historical-local-examples-and-evidence).
+
+<details>
+<summary>v0.1.14</summary>
+
+## v0.1.14 — Water, ice and gas compression
+
+Water carries heat as it moves between floors, rooms, pipes and reservoirs. It can freeze in a cold pipe, expand and burst the fitting if an open connection cannot relieve the pressure. A burst pipe holds its ice until it thaws and leaks. [Water and ice mechanics](docs/water-phases.md)
+
+Evaporation cools exposed water. Water vapor travels with the air and can condense inside gas equipment. Inspect a room for humidity or a gas node for trapped liquid and ice. Pumps, vents and extractors draw power to compress gas, warming the receiver and the drive. When air quality holds an airlock shut, its inspector identifies the room and the breathing limit. [Water vapor](docs/water-vapor.md) · [Gas compression](docs/gas-compression.md)
+
+This release uses colony save schema **82**, region **3** and observation/recording **16**. Valid older hex colonies migrate with their existing water, gas and energy. [Download the playable build](https://github.com/Jaredcastorena/spacefortress/releases/download/v0.1.14/spacefortress-v0.1.14-web.zip)
+
+</details>
 
 <details>
 <summary>v0.1.13</summary>

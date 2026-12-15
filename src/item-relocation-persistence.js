@@ -69,6 +69,29 @@ function validateJob(s, job, unique) {
   if (count !== 1) fail('exact physical item count');
 }
 
+// Preserve the original source vocabulary before migration raises the version.
+// Inspect descriptors only; loading must not invoke user-supplied accessors.
+export function validateOriginalConstructionOutputs(s, version = data(s, 'version')) {
+  if (!record(s) || !Number.isSafeInteger(version) || version < 40) fail('construction output original version');
+  if (version >= 129) return;
+  const jobsField = field(s, 'jobs');
+  if (!jobsField) return;
+  if (!jobsField.enumerable || !Object.hasOwn(jobsField, 'value') || !array(jobsField.value)) fail('construction output jobs descriptor');
+  for (const job of values(jobsField.value)) {
+    if (!record(job)) fail('construction output job descriptor');
+    const sourcesField = field(job, 'sources');
+    if (!sourcesField) continue;
+    if (!sourcesField.enumerable || !Object.hasOwn(sourcesField, 'value') || !array(sourcesField.value)) fail('construction output sources descriptor');
+    for (const source of values(sourcesField.value)) {
+      const kind = field(source, 'kind');
+      if (!record(source) || !kind?.enumerable || !Object.hasOwn(kind, 'value')) fail('source descriptor');
+      if (kind.value !== 'output') continue;
+      const jobKind = data(job, 'kind');
+      if (!(version >= 101 && jobKind === 'relocateItem' || version >= 103 && jobKind === 'relocateResource')) fail('output source owner');
+    }
+  }
+}
+
 // Guard original descriptors before migrations can normalize them. New item
 // references may occur only on the actual job, with unaliased physical custody.
 export function validateOriginalItemRelocations(s) {
@@ -97,7 +120,9 @@ export function validateOriginalItemRelocations(s) {
   for (const job of values(jobs)) for (const source of values(data(job, 'sources'))) {
     const kind = field(source, 'kind');
     if (!kind?.enumerable || !Object.hasOwn(kind, 'value')) fail('source descriptor');
-    if (field(source, 'kind')?.value === 'output' && (legacy || data(job, 'kind') !== 'relocateItem')) fail('output source owner');
+    const resourceMove = data(s, 'version') >= 103 && data(job, 'kind') === 'relocateResource';
+    const constructionOutput = data(s, 'version') >= 129;
+    if (field(source, 'kind')?.value === 'output' && (legacy || data(job, 'kind') !== 'relocateItem' && !resourceMove && !constructionOutput)) fail('output source owner');
   }
   if (!marked.size) return;
   if (!array(jobs) || references.has(s)) fail('job owner');

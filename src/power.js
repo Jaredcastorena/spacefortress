@@ -1,21 +1,33 @@
 import { isProtectionDevice, protectionClosed } from './power-protection.js';
 import { initializeFuseTile, blowFuse } from './fuses.js';
 import { routePower } from './power-routing.js';
-import { closePowerWork, commitPowerWork } from './power-work.js';
+import { claimPowerWork, closePowerWork, commitPowerWork } from './power-work.js';
 import { LIQUID, wetCable, shortCable } from './liquids.js';
 
 // Historical saves validated wet faults from total floor water. Validate that
 // cache before adopting the phase-aware preview; preview never spends charge.
 const faultWet = (s,t) => s.version<80 ? !!(t.cable?.enabled&&t.cable.hp>0&&(t.liquid||0)>=LIQUID.wet) : wetCable(t);
 import { initializeReactorTile, tripReactor, reactorBlock, reactorOutput, generateReactor } from './reactors.js';
-import { initializeClimate } from './thermal.js';
+import { initializeClimate, temperature } from './thermal.js';
+import { CLIMATE_HEAT_PER_TICK } from './thermal-units.js';
+import { roomHeatCapacity } from './gas-thermal.js';
 import { initializeMaintenance } from './maintenance.js';
+import { productionPowerHeld } from './production-power-reserve.js';
+import {
+  productionDaylightStatus, productionStandbyStatus, surplusHeatRequest, SURPLUS_HEAT_RULES,
+  heatStorageRequest, storedHeatRelease, HEAT_STORAGE_RULES, autoHeatStatus, markIceReady,
+} from './production.js';
+import { reactorReservePlan, commitReactorReserves } from './reactor-reserve.js';
 import { BUILDINGS } from './data.js';
 import {isDay,solarStatus} from './solar.js';
+import { daylightStatus } from './daylight.js';
 export {isDay} from './solar.js';
 import { buildPowerTopology, powerTileKey, breakerTerminals, breakerContactClosed, branchForBreaker } from './power-topology.js';
 import { initializeBreakerTile, tripBreaker, overloadMode, wetFaultMode, BREAKER_OVERLOAD_TICKS } from './breakers.js';
-import { emitEvent, tileEntityId } from './telemetry.js';
+import { emitEvent, tileEntityId, roomEntityId } from './telemetry.js';
+import { refreshAtmosphere, roomAt } from './atmosphere.js';
+import { packagedIceHeat } from './packaged-water.js';
+import { MELTING_KELVIN } from './water-thermal.js';
 import { tileAt } from './geometry.js';
 import { horizontalNeighbors, tileAt as tileAtPosition, positionOf } from './spatial.js';
 
@@ -23,6 +35,66 @@ export const BATTERY_CAPACITY = 120;
 export const BATTERY_RATE = 20;
 export const CELL_CHARGE = 100;
 export const CELL_INSTALL_WORK = 4;
+export const CLIMATE_BOOST_RULES = Object.freeze({
+  limitKW:5, heatPerKJ:CLIMATE_HEAT_PER_TICK / BUILDINGS.climate.demand, safeMinimumC:5,
+});
+const STANDBY = 'Workshop standby';
+const bankOrder = (a,b) => a.y - b.y || a.x - b.x;
+const bankDraw = (bank, need) => Math.min(need, bank.charge, BATTERY_RATE * bank.hp / 100);
+
+// Estimate only complete ticks at the present requested load. Use the stored
+// circuit traversal order for ties across floors, just like the allocator.
+// Charge, demand and wiring are snapshots. No forecast spends a real grant.
+export function batteryCoverage(s, site, daylight = daylightStatus(s,site)) {
+  if (!daylight || !site.circuits?.length) return [];
+  const nightTicks = daylight.daylight ? daylight.period - daylight.daylightTicks : daylight.ticksUntilChange - 1;
+  const byCell = new Map();
+  for (const t of site.tiles) if (t.building === 'battery' && t.hp > 0) byCell.set(powerTileKey(t),t);
+  return site.circuits.map(circuit => {
+    const banks = circuit.cells.map(key => byCell.get(key)).filter(Boolean).sort(bankOrder)
+      .map(({hp,charge}) => ({hp,charge}));
+    const usableKJ = banks.reduce((sum,bank) => sum + bank.charge,0);
+    // Optional heaters cannot draw from a bank, even when running at sunset.
+    const extra = (circuit.iceHeaters?.reduce((n,load) => n + load.kw,0) ?? 0) +
+      (circuit.heatStores?.reduce((n,load) => n + load.kw,0) ?? 0) +
+      (circuit.climateBoosts?.reduce((n,load) => n + load.kw,0) ?? 0);
+    const demandKW = Number((circuit.demand - extra).toFixed(9));
+    let covered = demandKW ? 0 : nightTicks, limit = null;
+    for (; covered < nightTicks; covered++) {
+      let need = demandKW;
+      for (const bank of banks) {
+        const drawn = bankDraw(bank,need);
+        bank.charge -= drawn;
+        need -= drawn;
+        if (need <= 0) break;
+      }
+      if (need > 1e-9) {
+        limit = usableKJ + 1e-9 < demandKW * (covered+1) ? 'charge' : 'rate';
+        break;
+      }
+    }
+    return { circuit:circuit.id, nightTicks, covered, demandKW, usableKJ, limit,
+      energyGapKJ: Math.max(0, demandKW * nightTicks - usableKJ) };
+  });
+}
+// Remote inspection uses the same per-circuit allocation and night estimate
+// as the map. A preview cannot spend charge or establish a paid transfer.
+export function destinationPower(s, siteId) {
+  const site = s.sites?.[siteId];
+  if (siteId === 'surface' || !site?.circuits?.length) return null;
+  const clock = daylightStatus(s, site);
+  if (!clock) return null;
+  const coverage = batteryCoverage(s, site, clock);
+  const circuits = site.circuits.map((network, i) => {
+    const { id, output, demand, used, battery, capacity, charging, curtailed } = network;
+    const { usableKJ, demandKW, nightTicks, covered, limit, energyGapKJ } = coverage[i];
+    return { id, output, demand, used, battery, capacity, charging, curtailed,
+      discharging: Math.max(0, used - output), usableKJ, demandKW, nightTicks, covered, limit, energyGapKJ };
+  });
+  const crewIds = s.crew.filter(c => c.site === siteId && c.health > 0).map(c => c.id);
+  return { site:siteId, daylight:clock.daylight, ticksUntilChange:clock.ticksUntilChange, crewIds, circuits };
+}
+
 export const electrical = t => !!(BUILDINGS[t.building]?.output || BUILDINGS[t.building]?.demand || t.building === 'battery' || isProtectionDevice(t));
 export const key = powerTileKey;
 const at = tileAt;
@@ -37,18 +109,84 @@ export function releaseBatteryEnergy(site, t) {
   site.energy.discarded += t.charge || 0; t.charge = 0;
 }
 
+const climateRoom = (site,t) => roomAt(site,t.x,t.y,positionOf(t).z);
+const boostLimit = t => CLIMATE_BOOST_RULES.limitKW * t.hp / 100;
+const heatGap = (room,target) => Math.max(0,(target-temperature(room))*roomHeatCapacity(room));
+
+export function climateBoostStatus(site,t) {
+  if (t?.building!=='climate' || !t.climate) return null;
+  const room=climateRoom(site,t), enabled=t.climate.heatBoost===true;
+  const entity=tileEntityId(site.id,t.x,t.y,positionOf(t).z);
+  const network=site.circuits?.find(n=>n.id===t.circuit);
+  const allocatedKW=network?.climateBoosts?.find(load=>load.entity===entity)?.kw ?? 0;
+  const heatToSafe=room ? heatGap(room,CLIMATE_BOOST_RULES.safeMinimumC) : null;
+  const reason=!enabled ? 'Boost off' : !t.climate.enabled ? 'Climate control paused' :
+    t.hp<=0 ? 'Needs repair' : t.fire ? 'Fire at equipment' : !room?.sealed ? 'Needs a sealed compartment' :
+    !t.powered ? 'No base power' : allocatedKW>0 ? 'Spare generation available' :
+    heatGap(room,t.climate.target)<=CLIMATE_HEAT_PER_TICK*t.hp/100 ? 'No extra heat needed' :
+    'Waiting for spare generation or shared heating demand';
+  return {enabled,allocatedKW,limitKW:boostLimit(t),heatToSafe,reason};
+}
+
+// All circuits can heat the same room. First allow for the ordinary thermostat
+// work that follows the power step, then share only the remaining heat gap.
+// The electrical surplus belongs to each circuit separately.
+function planClimateBoosts(site,networks,powered) {
+  if (![...powered].some(t=>t.climate?.heatBoost)) return;
+  const planned=new Map(), candidates=[];
+  for (const network of networks) for (const tile of network.tiles) {
+    if (tile.building!=='climate' || !tile.climate?.enabled || !powered.has(tile) || tile.fire) continue;
+    const room=climateRoom(site,tile);
+    if (!room?.sealed) continue;
+    const gap=heatGap(room,tile.climate.target);
+    if (!gap) continue;
+    const regular=Math.min(gap,CLIMATE_HEAT_PER_TICK*tile.hp/100);
+    planned.set(room,(planned.get(room)||0)+regular);
+    if (tile.climate.heatBoost && network.curtailed>0) candidates.push({tile,room,network,gap});
+  }
+  candidates.sort((a,b)=>b.tile.powerPriority-a.tile.powerPriority || bankOrder(a.tile,b.tile));
+  for (const {tile,room,network,gap} of candidates) {
+    const remaining=gap-planned.get(room);
+    const kw=Math.min(network.curtailed,boostLimit(tile),remaining/CLIMATE_BOOST_RULES.heatPerKJ);
+    if (kw<=1e-9) continue;
+    planned.set(room,planned.get(room)+kw*CLIMATE_BOOST_RULES.heatPerKJ);
+    network.heaters.push({tile,kw,climate:true});
+    network.curtailed-=kw;
+    network.demand+=kw;
+    network.used+=kw;
+  }
+}
+
+function applyClimateBoost(s,site,tile,kw) {
+  const room=climateRoom(site,tile), before=temperature(room);
+  const heat=kw*CLIMATE_BOOST_RULES.heatPerKJ;
+  room.heat+=heat;
+  site.thermal.heating+=heat;
+  refreshAtmosphere(site);
+  emitEvent(s,'climate.heat_boost.applied',{entity:tileEntityId(site.id,tile.x,tile.y,positionOf(tile).z),
+    room:roomEntityId(site.id,room),circuit:tile.circuit,energyKJ:kw,heatAdded:heat,
+    beforeC:before,afterC:temperature(room),targetC:tile.climate.target});
+}
+
 // Allocation is a preview: it reads physical state and records a finite plan.
 // Fault heat/damage, fuel and bank transfers belong only to commit below.
 // Callers supply initialized state. This function never repairs or initializes it.
 export function previewPower(s, site) {
   const topology = buildPowerTopology(site), networks = [], powered = new Set(), suppliedFaults = new Set();
+  const standby = new Map();
+  for (const t of site.tiles) if (t.machine?.productionStandby) {
+    const status = productionStandbyStatus(s, site, t);
+    if (status?.holding) standby.set(t, status);
+  }
+  const reactorReserves = reactorReservePlan(site, topology);
   for (const network of topology.circuits) {
     const { tiles, id } = network;
-    const banks = tiles.filter(t => t.building === 'battery' && t.hp > 0).sort((a, b) => a.y - b.y || a.x - b.x);
-    const sources = new Map(tiles.map(t => [t, t.building === 'reactor' ? reactorOutput(site, t) : t.building === 'solar' && !(s.version<59) ? solarStatus(s,site,t).output : isDay(s) ? (BUILDINGS[t.building]?.output || 0) * t.hp / 100 : 0]));
+    const banks = tiles.filter(t => t.building === 'battery' && t.hp > 0).sort(bankOrder);
+    const sources = new Map(tiles.map(t => [t, t.building === 'reactor' ? reactorOutput(site, t, reactorReserves.get(t)) : t.building === 'solar' && !(s.version<59) ? solarStatus(s,site,t).output : isDay(s,site) ? (BUILDINGS[t.building]?.output || 0) * t.hp / 100 : 0]));
     const output = [...sources.values()].reduce((a, b) => a + b, 0);
-    const consumers = tiles.filter(t => BUILDINGS[t.building]?.demand && t.hp > 0 && t.machine?.enabled !== false && t.climate?.enabled !== false && t.gasDevice?.enabled !== false && t.waterDevice?.enabled !== false && (t.building !== 'airlockController' || t.airlock?.enabled === true));
-    consumers.sort((a, b) => b.powerPriority - a.powerPriority || (b.building === 'scrubber' ? 1 : 0) - (a.building === 'scrubber' ? 1 : 0) || a.y - b.y || a.x - b.x);
+    const consumers = tiles.filter(t => BUILDINGS[t.building]?.demand && t.hp > 0 && t.machine?.enabled !== false && !productionPowerHeld(t) && !(t.machine?.daylightOnly && !isDay(s, site)) && !standby.has(t) && t.climate?.enabled !== false && t.gasDevice?.enabled !== false && t.waterDevice?.enabled !== false && (t.building !== 'airlockController' || t.airlock?.enabled === true));
+    const byPriority = (a, b) => b.powerPriority - a.powerPriority || (b.building === 'scrubber' ? 1 : 0) - (a.building === 'scrubber' ? 1 : 0) || a.y - b.y || a.x - b.x;
+    consumers.sort(byPriority);
     const faults = tiles.filter(t=>faultWet(s,t)), activeFaults = [];
     const demand = consumers.reduce((n, t) => n + BUILDINGS[t.building].demand, faults.length * LIQUID.faultPower);
     const storedSupply = banks.reduce((n, t) => n + Math.min(t.charge, BATTERY_RATE * t.hp / 100), 0);
@@ -65,16 +203,43 @@ export function previewPower(s, site) {
     const transfers = [];
     for (const t of banks) {
       if (discharge > 0) {
-        const n = Math.min(discharge, t.charge, BATTERY_RATE * t.hp / 100);
+        const n = bankDraw(t, discharge);
         transfers.push({ tile: t, amount: -n }); discharge -= n;
       } else if (surplus > 0) {
         const n = Math.min(surplus, BATTERY_CAPACITY - t.charge, BATTERY_RATE * t.hp / 100);
         transfers.push({ tile: t, amount: n }); surplus -= n; charged += n;
       }
     }
-    networks.push({ id, tiles, cells: network.cells, sources, activeFaults, transfers, output, demand, used, storedSupply, curtailed: surplus, charging: charged });
+    // Batteries have already made their transfers. Offer only generation
+    // that the circuit would otherwise curtail, in normal priority order.
+    const heaters = [];
+    let extra = 0;
+    for (const tile of consumers) {
+      if (surplus <= 0) break;
+      if (!powered.has(tile) || !tile.machine?.surplusHeat) continue;
+      const kw = Math.min(surplus,surplusHeatRequest(s,site,tile));
+      if (kw > 0) {
+        heaters.push({tile,kw});
+        extra += kw;
+        surplus -= kw;
+      }
+    }
+    // An independent heating element can charge on standby. Its current
+    // follows the same fuses and breakers, after all direct ice heaters.
+    if (surplus > 0) for (const tile of tiles.filter(t => t.machine?.heatStorage).sort(byPriority)) {
+      const kw = Math.min(surplus,heatStorageRequest(s,site,tile));
+      if (kw > 0) {
+        heaters.push({tile,kw,storage:true});
+        extra += kw;
+        surplus -= kw;
+        if (!surplus) break;
+      }
+    }
+    networks.push({ id, tiles, cells: network.cells, sources, activeFaults, transfers, output,
+      demand:demand + extra, used:used + extra, storedSupply, curtailed:surplus, charging:charged, heaters });
   }
-  const plan = { topology, networks, powered, suppliedFaults };
+  planClimateBoosts(site,networks,powered);
+  const plan = { topology, networks, powered, suppliedFaults, reactorReserves, standby };
   return { ...plan, routing: routePower(plan) };
 }
 
@@ -176,19 +341,107 @@ function protectedPlan(s, site, advance) {
   return plan;
 }
 
+// Paid by the final routed circuit only. This is separate from the operator's
+// single-use grant. It never takes ingredients, performs labor or releases water.
+function applySurplusHeat(s,site,t,allocated) {
+  const batch = t.machine.batch, heatBefore = packagedIceHeat(batch);
+  const targetHeat = batch.ice * MELTING_KELVIN;
+  const heatAfter = Math.min(targetHeat,heatBefore + allocated * SURPLUS_HEAT_RULES.heatFraction);
+  const heatAdded = heatAfter - heatBefore, wasteHeat = allocated - heatAdded;
+  batch._iceHeat = heatAfter;
+  const heatRecipient = rejectHeat(site,t,wasteHeat);
+  emitEvent(s,'production.surplus_heat.applied',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),
+    circuit:t.circuit,allocated,heatAdded,heatBefore,heatAfter,targetHeat,wasteHeat,
+    heatRecipient});
+  markIceReady(s,site,t,'surplus');
+}
+
+function rejectHeat(site,t,wasteHeat) {
+  const room = roomAt(site,t.x,t.y,positionOf(t).z);
+  if (room) {
+    room.heat += wasteHeat;
+    site.thermal.equipment += wasteHeat;
+    refreshAtmosphere(site);
+  }
+  return room ? roomEntityId(site.id,room) : 'space:'+site.id;
+}
+
+function chargeHeatStore(s,site,t,allocated) {
+  const {capacityKJ,heatFraction} = HEAT_STORAGE_RULES;
+  const before = t.machine.iceStoredHeat ?? 0;
+  const after = Math.min(capacityKJ,before + allocated * heatFraction);
+  const heatAdded = after - before, wasteHeat = allocated - heatAdded;
+  t.machine.iceStoredHeat = after;
+  const heatRecipient = rejectHeat(site,t,wasteHeat);
+  emitEvent(s,'production.heat_storage.charged',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),
+    circuit:t.circuit,allocated,before,after,heatAdded,wasteHeat,heatRecipient});
+}
+
+// No electrical work grant. Heat can move into an actual cold batch on a
+// disconnected machine. A melted batch still needs its normal finish step.
+function warmBatch(s,site,t) {
+  const amount = storedHeatRelease(s,site,t);
+  if (!amount) return;
+  const {batch,iceStoredHeat:before} = t.machine;
+  const heatBefore = packagedIceHeat(batch);
+  const heatAfter = Math.min(batch.ice * MELTING_KELVIN,heatBefore + amount);
+  const after = before - amount;
+  if (after > 0) t.machine.iceStoredHeat = after;
+  else delete t.machine.iceStoredHeat;
+  batch._iceHeat = heatAfter;
+  emitEvent(s,'production.heat_storage.released',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),
+    before,after,heatBefore,heatAfter,heatAdded:amount});
+  markIceReady(s,site,t,'storage');
+}
+
+// Supplemental heat has already been delivered. Spend the ordinary grant at
+// most once and only on prepared ice. Thermal processing accounts for the
+// usual equipment loss, so only excess from the final stroke is returned here.
+function heatPreparedIce(s,site,t) {
+  if (autoHeatStatus(s,site,t)?.phase !== 'heating') return;
+  const allocated = claimPowerWork(s,site,t);
+  if (!allocated) return;
+  const batch = t.machine.batch, heatBefore = packagedIceHeat(batch);
+  const targetHeat = batch.ice * MELTING_KELVIN, budget = allocated * SURPLUS_HEAT_RULES.heatFraction;
+  const heatAfter = Math.min(targetHeat,heatBefore + budget);
+  const excess = Math.max(0,budget - (targetHeat - heatBefore));
+  batch._iceHeat = heatAfter;
+  const heatRecipient = excess ? rejectHeat(site,t,excess) : null;
+  emitEvent(s,'production.auto_heat.applied',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),
+    circuit:t.circuit,allocated,heatBefore,heatAfter,heatAdded:heatAfter-heatBefore,targetHeat,excess,heatRecipient});
+  markIceReady(s,site,t,'automatic');
+}
+
+export function dismantleHeatStore(s,site,t) {
+  const heat = t.machine?.iceStoredHeat;
+  if (!heat) return;
+  delete t.machine.iceStoredHeat;
+  const heatRecipient = rejectHeat(site,t,heat);
+  emitEvent(s,'production.heat_storage.removed',{entity:tileEntityId(site.id,t.x,t.y,positionOf(t).z),
+    heat,heatRecipient});
+}
+
 function calculate(s, site, advance, recordEvents=true) {
   if (advance) closePowerWork(s, site);
+  const previouslyHeld = new Set(site.tiles.filter(t => t.powerStatus === STANDBY));
   const previousSolar=new Map(site.tiles.filter(t=>t.building==='solar').map(t=>[t,t.powerStatus??null]));
   for (const t of site.tiles) { initializeElectrical(t); t.powered = false; t.circuit = null; t.powerStatus = null; t.wetShort = false; }
   if (advance) for (const t of site.tiles) if (t.building === 'reactor') tripReactor(s, site, t);
   const plan = protectedPlan(s, site, advance), networks = [], operating = new Set();
+  if (advance) commitReactorReserves(s, site, plan.reactorReserves);
   for (const network of plan.networks) {
     const { tiles, id, sources, output, demand, used, storedSupply, curtailed, charging } = network;
     if (advance) {
       for (const t of network.activeFaults) shortCable(s, site, t);
-      for (const transfer of network.transfers) {
-        transfer.tile.charge += transfer.amount;
-        if (transfer.amount) operating.add(transfer.tile);
+      for (const { tile, amount } of network.transfers) {
+        const beforeKJ = tile.charge;
+        tile.charge += amount;
+        if (amount) operating.add(tile);
+        if (tile.charge !== beforeKJ) emitEvent(s, 'power.battery.transferred', {
+          entity:tileEntityId(site.id, tile.x, tile.y, positionOf(tile).z),
+          site:`site:${site.id}`, circuit:id, direction:amount > 0 ? 'charge' : 'discharge',
+          beforeKJ, afterKJ:tile.charge, amountKJ:Math.abs(tile.charge - beforeKJ),
+        });
       }
       for (const [t, n] of sources) if (t.building === 'reactor') generateReactor(s, site, t, n);
       site.energy.generated += output; site.energy.consumed += used; site.energy.curtailed += curtailed;
@@ -199,14 +452,37 @@ function calculate(s, site, advance, recordEvents=true) {
       t.powered = plan.powered.has(t); t.wetShort = plan.suppliedFaults.has(t);
       if (t.powered || sources.get(t) > 0) operating.add(t);
       t.circuit = id;
-      if (advance && t.building === 'reactor') t.machine.status = reactorBlock(site, t) || 'Generating';
+      if ((advance || t.reactorReserve) && t.building === 'reactor') t.machine.status = reactorBlock(site, t, plan.reactorReserves.get(t)) || 'Generating';
       if (!electrical(t)) { if (faultWet(s,t)) t.powerStatus = t.wetShort ? 'Wet cable short' : 'Wet cable — no fault power'; continue; }
-      t.powerStatus = t.building === 'reactor' ? (sources.get(t) > 0 ? 'Generating' : reactorBlock(site, t)) : t.hp <= 0 ? 'Needs repair' : (t.machine?.enabled === false || t.climate?.enabled === false || t.gasDevice?.enabled === false || t.waterDevice?.enabled === false) ? 'Paused by player' :
-        t.powered ? 'Powered' : BUILDINGS[t.building]?.demand ? (output + storedSupply > 0 ? 'Insufficient circuit supply' : 'No source on this circuit') :
-        t.building === 'battery' ? `${t.charge > 0 ? 'Stored energy available' : 'Empty bank'}` : isDay(s) ? 'Generating' : 'No sunlight';
+      t.powerStatus = t.building === 'reactor' ? (sources.get(t) > 0 ? 'Generating' : reactorBlock(site, t, plan.reactorReserves.get(t))) : t.hp <= 0 ? 'Needs repair' : (t.machine?.enabled === false || t.climate?.enabled === false || t.gasDevice?.enabled === false || t.waterDevice?.enabled === false) ? 'Paused by player' :
+        t.machine?.daylightOnly && !isDay(s, site) ? 'Waiting for local sunrise' :
+        productionPowerHeld(t) ? 'Holding battery reserve' : plan.standby.has(t) ? STANDBY : t.powered ? 'Powered' : BUILDINGS[t.building]?.demand ? (output + storedSupply > 0 ? 'Insufficient circuit supply' : 'No source on this circuit') :
+        t.building === 'battery' ? `${t.charge > 0 ? 'Stored energy available' : 'Empty bank'}` : isDay(s,site) ? 'Generating' : 'No sunlight';
+      if (recordEvents && previouslyHeld.has(t) !== plan.standby.has(t)) {
+        const holding = plan.standby.has(t);
+        emitEvent(s, holding ? 'production.standby.entered' : 'production.standby.exited', {
+          entity: tileEntityId(site.id,t.x,t.y,positionOf(t).z), holding,
+          reason: plan.standby.get(t)?.reason ?? null, ratedKW: BUILDINGS[t.building].demand, powered: t.powered,
+        });
+      }
     }
-    networks.push({ id, cells: network.cells, output, demand, used, battery, capacity, curtailed, charging });
+    const circuit = { id, cells:network.cells, output, demand, used, battery, capacity, curtailed, charging };
+    if (network.heaters.length) {
+      for (const {tile,kw,storage,climate} of network.heaters) {
+        const loads = climate ? (circuit.climateBoosts ??= []) :
+          storage ? (circuit.heatStores ??= []) : (circuit.iceHeaters ??= []);
+        loads.push({entity:tileEntityId(site.id,tile.x,tile.y,positionOf(tile).z),kw});
+        if (!advance) continue;
+        if (climate) applyClimateBoost(s,site,tile,kw);
+        else if (storage) {
+          chargeHeatStore(s,site,tile,kw);
+          operating.add(tile);
+        } else applySurplusHeat(s,site,tile,kw);
+      }
+    }
+    networks.push(circuit);
   }
+  if (advance) for (const t of site.tiles) if (t.machine?.iceStoredHeat) warmBatch(s,site,t);
   for (const t of site.tiles) if (isProtectionDevice(t)) t.powerStatus = protectionConditions(s, site, t, plan).status;
   site.circuits = networks;
   site.power = { output: 0, demand: 0, used: 0, battery: 0, capacity: 0, curtailed: 0, networks: networks.length, brownouts: 0 };
@@ -215,10 +491,20 @@ function calculate(s, site, advance, recordEvents=true) {
     if (circuit.used < circuit.demand) site.power.brownouts++;
   }
   if(!(s.version<59))for(const [t,previous] of previousSolar){const status=solarStatus(s,site,t),p=status.blockedBy;t.powerStatus=status.status;if(recordEvents&&previous!==t.powerStatus)emitEvent(s,'power.solar.availability.changed',{entity:tileEntityId(site.id,t.x,t.y,t.z),previous,status:t.powerStatus,reason:status.reason,blockedBy:p?tileEntityId(site.id,p.x,p.y,p.z):null,availableOutput:status.output});}
-  if (advance) commitPowerWork(s, site, [...plan.powered].filter(t => BUILDINGS[t.building]?.demand > 0).map(t => [t, BUILDINGS[t.building].demand]));
+  if (advance) {
+    commitPowerWork(s, site, [...plan.powered].filter(t => BUILDINGS[t.building]?.demand > 0).map(t => [t, BUILDINGS[t.building].demand]));
+    for (const t of plan.powered) if (t.machine?.autoHeat) heatPreparedIce(s,site,t);
+  }
   return operating;
 }
 export function refreshPower(s, site, recordEvents=true) { calculate(s, site, false,recordEvents); }
+// Orders, reserves and cargo claims can change readiness between ticks.
+// Refresh only affected sites, without transferring energy or assigning work.
+export function refreshStandbyPower(s) {
+  for (const site of Object.values(s.sites)) {
+    if (site.tiles.some(t => t.machine?.productionStandby || t.machine?.surplusHeat || t.machine?.heatStorage || t.climate?.heatBoost)) refreshPower(s, site);
+  }
+}
 export function updatePower(s, site) { return calculate(s, site, true); }
 
 // Commission only initial/legacy equipment. New construction needs player-installed routes.
@@ -263,6 +549,70 @@ export function setPowerPriority(s, siteId, x, y, priority,z=0) {
   if (!BUILDINGS[t?.building]?.demand || ![1, 3, 5].includes(priority)) return { ok: false, message: 'Select a powered machine and a valid priority.' };
   t.powerPriority = priority; refreshPower(s, site); return { ok: true };
 }
+export function setProductionDaylight(s, siteId, x, y, enabled, z=0) {
+  const site = s.sites[siteId], t = site && at(site, x, y, z);
+  const current = t && productionDaylightStatus(s, site, t);
+  if (!current || typeof enabled !== 'boolean')
+    return { ok:false, code:'production_daylight', message:'Choose a powered, staffed workshop.' };
+  if (current.enabled === enabled) return { ok:true };
+  if (enabled) t.machine.daylightOnly = true;
+  else delete t.machine.daylightOnly;
+  emitEvent(s, 'production.daylight.configured', {
+    entity: tileEntityId(siteId, x, y, z), site: `site:${siteId}`, previous: current.enabled,
+    enabled, daylight: current.daylight, holding: enabled && !current.daylight,
+  });
+  refreshPower(s, site);
+  return { ok:true };
+}
+export function setProductionStandby(s, siteId, x, y, enabled, z=0) {
+  const site = s.sites[siteId], t = site && at(site, x, y, z);
+  const current = t && productionStandbyStatus(s, site, t);
+  if (!current || typeof enabled !== 'boolean') return { ok:false, code:'production_standby', message:'Choose a powered, staffed workshop.' };
+  if (current.enabled === enabled) return {ok:true};
+  if (enabled) t.machine.productionStandby = true;
+  else delete t.machine.productionStandby;
+  emitEvent(s,'production.standby.configured',{entity:tileEntityId(siteId,x,y,z),previous:current.enabled,enabled});
+  refreshPower(s,site);
+  return {ok:true};
+}
+export function setHeatBoost(s,siteId,x,y,enabled,z=0) {
+  const site=s.sites[siteId], t=site && tileAtPosition(site,{x,y,z});
+  if (t?.building!=='climate' || !t.climate || typeof enabled!=='boolean')
+    return {ok:false,code:'invalid_heat_boost',message:'Select a climate unit.'};
+  const previous=t.climate.heatBoost===true;
+  if (previous===enabled) return {ok:true};
+  if (enabled) t.climate.heatBoost=true;
+  else delete t.climate.heatBoost;
+  emitEvent(s,'climate.heat_boost.changed',{entity:tileEntityId(siteId,x,y,z),previous,enabled});
+  refreshPower(s,site);
+  return {ok:true};
+}
+export function setSurplusHeat(s,siteId,x,y,enabled,z=0) {
+  const site = s.sites[siteId], t = site && at(site,x,y,z);
+  if (t?.building !== 'iceProcessor' || !t.machine || typeof enabled !== 'boolean')
+    return {ok:false,code:'surplus_heat',message:'Select an installed ice processor.'};
+  const previous = t.machine.surplusHeat === true;
+  if (previous === enabled) return {ok:true};
+  if (enabled) t.machine.surplusHeat = true;
+  else delete t.machine.surplusHeat;
+  emitEvent(s,'production.surplus_heat.configured',{entity:tileEntityId(siteId,x,y,z),previous,enabled});
+  refreshPower(s,site);
+  return {ok:true};
+}
+export function setHeatStorage(s,siteId,x,y,enabled,z=0) {
+  const site = s.sites[siteId], t = site && at(site,x,y,z);
+  if (t?.building !== 'iceProcessor' || !t.machine || typeof enabled !== 'boolean')
+    return {ok:false,code:'heat_storage',message:'Select an installed ice processor.'};
+  const previous = t.machine.heatStorage === true;
+  if (previous === enabled) return {ok:true};
+  if (enabled) t.machine.heatStorage = true;
+  else delete t.machine.heatStorage;
+  emitEvent(s,'production.heat_storage.configured',{entity:tileEntityId(siteId,x,y,z),
+    previous,enabled,storedKJ:t.machine.iceStoredHeat ?? 0});
+  refreshPower(s,site);
+  return {ok:true};
+}
+
 export function validatePower(s, site) {
   const amount = n => Number.isFinite(n) && n >= 0;
   const close = (a, b) => Number.isFinite(a) && Math.abs(a - b) <= 1e-6 + Math.abs(b) * 1e-10;
@@ -274,11 +624,24 @@ export function validatePower(s, site) {
     if (t.building === 'battery' ? !amount(t.charge) || t.charge > BATTERY_CAPACITY : t.charge !== undefined) throw new Error('Invalid battery charge.');
     if (BUILDINGS[t.building]?.demand && ![1, 3, 5].includes(t.powerPriority)) throw new Error('Invalid power priority.');
   }
-  const expected = { ...site, tiles: site.tiles.map(t => ({ ...t, ...(t.protection ? { protection: { ...t.protection } } : {}) })) }; refreshPower(s, expected,false);
+  const expected = { ...site, tiles: site.tiles.map(t => ({ ...t, ...(t.protection ? { protection: { ...t.protection } } : {}) })) };
+  // Shared order forecasts identify a workshop by its physical tile. Use
+  // the same shadow tile throughout the validation preview.
+  refreshPower({ ...s, sites: { ...s.sites, [site.id]: expected } }, expected, false);
   if (!Object.keys(expected.power).every(k => close(site.power[k], expected.power[k]))) throw new Error('Power totals do not match the connected circuits.');
   if (site.circuits.length !== expected.circuits.length) throw new Error('Invalid circuit count.');
   for (let i = 0; i < expected.circuits.length; i++) {
     const a = site.circuits[i], b = expected.circuits[i];
+    if (a) for (const field of ['iceHeaters','heatStores','climateBoosts']) {
+      const loads=a[field], planned=b[field];
+      if (Object.hasOwn(a,field) !== Object.hasOwn(b,field) ||
+          planned && (!Array.isArray(loads) || loads.length !== planned.length ||
+            planned.some(({entity,kw},index) => {
+              const item = loads[index];
+              return !item || Object.keys(item).length !== 2 || item.entity !== entity || item.kw !== kw;
+            }))) throw new Error(field === 'climateBoosts' ? 'Invalid climate boost allocation.' :
+              field === 'iceHeaters' ? 'Invalid surplus heating allocation.' : 'Invalid heat storage allocation.');
+    }
     if (!a || a.id !== b.id || !Array.isArray(a.cells) || a.cells.length !== b.cells.length || !a.cells.every((cell, index) => typeof cell === 'string' && cell === b.cells[index]) || !['output', 'demand', 'used', 'battery', 'capacity', 'curtailed', 'charging'].every(k => close(a[k], b[k]))) throw new Error('Invalid circuit state.');
   }
   for (let i = 0; i < site.tiles.length; i++) if (site.tiles[i].powered !== expected.tiles[i].powered || site.tiles[i].circuit !== expected.tiles[i].circuit || site.tiles[i].powerStatus !== expected.tiles[i].powerStatus || site.tiles[i].wetShort !== expected.tiles[i].wetShort) throw new Error('Invalid equipment power state.');

@@ -1,13 +1,66 @@
+import {validateOriginalDaylightCalendar,validateDaylightCalendar} from '../../src/daylight-persistence.js';
 import {roomKelvin,roomStructureCapacity} from '../../src/gas-thermal.js';
 import {isDeepStrictEqual} from 'node:util';
 import {createGame} from '../../src/simulation.js';
 import {validateRegion} from '../../src/region.js';
 import {validateMaterials} from '../../src/materials.js';
+import {speciesIdForIndex} from '../../src/crew-physiology.js';
+import {validCrewId} from '../../src/crew-identity.js';
+import {gateOriginalPhysiology,validatePhysiology} from '../../src/crew-physiology-persistence.js';
+import {asLegacyPhysiologyFixture} from './legacy-physiology-fixture.js';
+
+// Historical comparisons may omit only the unchanged global calendar. Native
+// planetary timing must remain visible rather than disappear from an oracle.
+export function projectPreDaylight(state) {
+  if (Object.hasOwn(state, 'daylightCalendar')) {
+    validateDaylightCalendar(state);
+    if (state.daylightCalendar.mode !== 'legacy') throw new Error('Cannot project nonneutral planetary daylight.');
+  } else validateOriginalDaylightCalendar(state, 119);
+  const projected = structuredClone(state); delete projected.daylightCalendar; return projected;
+}
+
+// Old continuation oracles may omit only appearance-preserving, unchanged-rate
+// physiology. Native profiles must never disappear from a historical comparison.
+export function projectPrePhysiology(state) {
+  const owners = [...(state.crew || []), ...(state.population?.offer ? [state.population.offer] : [])];
+  const declared = owners.some(owner => 'speciesId' in owner || 'needsProfile' in owner);
+  if (declared) validatePhysiology(state);
+  else gateOriginalPhysiology(state, 112);
+  const projected = projectPreDaylight(state);
+  const strip = (owner, expectedSpecies) => {
+    const species = Object.hasOwn(owner, 'speciesId'), profile = Object.hasOwn(owner, 'needsProfile');
+    if (!species && !profile) return;
+    if (!species || !profile || owner.speciesId !== expectedSpecies || owner.needsProfile !== 'legacy') throw new Error('Cannot project nonneutral or malformed crew physiology.');
+    delete owner.speciesId; delete owner.needsProfile;
+  };
+  for (const crew of projected.crew || []) {
+    if (!Object.hasOwn(crew, 'speciesId') && !Object.hasOwn(crew, 'needsProfile')) continue;
+    if (!validCrewId(crew.id)) throw new Error('Cannot project physiology for an invalid crew identity.');
+    strip(crew, speciesIdForIndex(Number(crew.id?.slice(5))));
+  }
+  if (projected.population?.offer) strip(projected.population.offer, speciesIdForIndex(projected.crew.length));
+  return projected;
+}
+
+// Historical comparisons may omit only neutral, newly introduced physiology.
+// Current roundtrips must retain these fields and all physical water ownership.
+export function projectPreHydration(state) {
+  const projected = projectPrePhysiology(state);
+  if (projected.jobs?.some(job => job.kind === 'hydrate')) throw new Error('Cannot project bedside hydration work.');
+  for (const crew of projected.crew || []) {
+    if (crew.intent?.type === 'drink') throw new Error('Cannot project drinking recovery.');
+    const hydration = Object.hasOwn(crew, 'hydration'), retry = !!crew.medical && Object.hasOwn(crew.medical, 'hydrateRetryAt');
+    if (!hydration && !retry) continue;
+    if (!hydration || !retry || !Number.isFinite(crew.hydration) || crew.hydration < 85 || crew.hydration > 90 || crew.medical.hydrateRetryAt !== 0) throw new Error('Cannot project nonneutral or malformed hydration state.');
+    delete crew.hydration; delete crew.medical.hydrateRetryAt;
+  }
+  return projected;
+}
 
 // Genuine older saves acquire only neutral packaging counters. Removing those
 // counters for a historical comparison must not discard recorded transfers.
 export function projectPrePackaging(state) {
-  const projected = structuredClone(state);
+  const projected = projectPreHydration(state);
   for (const [id, site] of Object.entries(projected.sites)) {
     const ledger = site.thermal;
     if (!ledger || !['packagingIn', 'packagingOut'].some(key => Object.hasOwn(ledger, key))) continue;
@@ -146,7 +199,7 @@ export function projectPreRegion(state, {allowUnvisited = false} = {}) {
   validateRegion(projected);
   if (!projected.region.legacy) {
     if (!allowUnvisited) throw new Error('Cannot project a generated region into an older schema.');
-    const initial = projectPreDepotLimits(createGame(projected.seed,{regionSchema:projected.region.schema}));
+    const initial = projectPreDepotLimits(asLegacyPhysiologyFixture(createGame(projected.seed,{regionSchema:projected.region.schema})));
     for (const def of Object.values(projected.region.sites).filter(d => d.template)) {
       const id = def.id;
       if (!isDeepStrictEqual(projected.sites[id], initial.sites[id]) ||

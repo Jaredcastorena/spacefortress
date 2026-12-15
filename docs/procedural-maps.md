@@ -28,7 +28,7 @@ New-map construction initializes each generated pool once and records its water 
 
 Ground temperature offsets range from −25 to +25°C relative to the site's exterior cycle. They affect exposed crew, plants and actual exterior room-boundary heat transfer. Indoor readings still come from room heat. Legacy and upper-floor tiles without natural metadata retain their previous behavior.
 
-Rooms and gas pipes carry finite heat and use actual temperature for pressure and heat exchange; see the [gas heat model](gas-heat.md). Water temperature, freezing/melting and steam remain unfinished. The generated temperature envelope is a survey description, not a guarantee of safe habitation.
+Rooms and gas pipes carry finite heat and use actual temperature for pressure and heat exchange; see the [gas heat model](gas-heat.md). Finite [water heat and freezing/thawing](water-phases.md) and [vapor/condensate](water-vapor.md) are implemented; broader fluid chemistry remains unfinished. The generated temperature envelope is a survey description, not a guarantee of safe habitation.
 
 ## Launch a survey satellite
 

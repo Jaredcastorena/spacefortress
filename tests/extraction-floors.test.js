@@ -83,7 +83,9 @@ test('repeat impacts cap reserves, preserve ice, and account for loose or lost i
 
 test('inspection and recording expose source, work, floor and original raw-input cultivation on empty planters',()=>{
  const f=fresh();assert.equal(observe(f.s).entities['tile:surface:8:9:1'].derived.cultivation.fungalcap.planting.ok,true);impact(f);const before=serialize(f.s),entry=observe(f.s).entities['tile:surface:8:9:1'];
- assert.deepEqual(entry.derived.extraction,{source:'deposit',kind:'ore',work:7,output:{ore:3},remaining:3});assert.equal(systemFor('tile',['derived','extraction']),'geology');assert.match(depositDetails(f.t),/IMPACT ORE · FLOOR 1/);assert.match(depositDetails(f.t),/preserves the structure/);assert.equal(serialize(f.s),before);
+ const {assay,...source}=entry.derived.extraction;
+ assert.equal(assay.id,'starfall');assert.equal(assay.hardness,4);
+ assert.deepEqual(source,{source:'deposit',kind:'ore',work:7,output:{ore:3},remaining:3});assert.equal(systemFor('tile',['derived','extraction']),'geology');assert.match(depositDetails(f.t),/IMPACT ORE · FLOOR 1/);assert.match(depositDetails(f.t),/preserves the structure/);assert.equal(serialize(f.s),before);
 });
 
 test('new upper orders and impact reserves reject legacy labels, malformed quantities and void ownership',()=>{

@@ -6,7 +6,7 @@ import { packagedAirHeat } from './packaged-water.js';
 import { suitReleaseStatus } from './suit-release-status.js';
 import { tileAt, positionOf, sameCell } from './spatial.js';
 import { extract } from './inventory.js';
-import { depotWithdrawalAllowed } from './depot-holds.js';
+import { depotWithdrawalBudget } from './depot-reserves.js';
 import { emitEvent, tileEntityId } from './telemetry.js';
 
 // Packaged breathing mix uses the same finite conversion for local recovery
@@ -28,7 +28,7 @@ export function applySuitMix(c, refill, airHeat) {
 }
 
 function supply(tile) {
-  if (tile?.building === 'stockpile' && tile.stock?.air > 0 && depotWithdrawalAllowed(tile, 'stock', 'air')) return { inventory: tile.stock, slot: 'stock' };
+  if (tile?.building === 'stockpile' && depotWithdrawalBudget(tile, 'stock', 'air', tile.stock) > 0) return { inventory: tile.stock, slot: 'stock' };
   if (tile?.building === 'dock' && tile.hp > 0 && tile.imports?.air > 0) return { inventory: tile.imports, slot: 'imports' };
   return null;
 }
@@ -39,7 +39,7 @@ export function refillSuitFromSupply(s, site, c, tile) {
   if (!s.crew.includes(c) || !site || s.sites[c.site] !== site || tileAt(site,positionOf(c)) !== tile) return false;
   const source = supply(tile);
   if (!source || !sameCell(positionOf(c),positionOf(tile))) return false;
-  const refill = suitRefillPlan(c, { target: 90, maxPoints: 2, air: source.inventory.air });
+  const refill = suitRefillPlan(c, { target: 90, maxPoints: 2, air: depotWithdrawalBudget(tile, source.slot, 'air', source.inventory) });
   if (!(refill.air > 0)) return false;
   const parcel = extract(source.inventory, { air: refill.air });
   if (!parcel) return false;

@@ -44,7 +44,7 @@ export function closePowerWork(state, site, keepBuilding) {
   const sites = states.get(state), epoch = sites?.get(site);
   if (keepBuilding && epoch) {
     for (const [tile, grant] of epoch.grants)
-      if (grant.building !== keepBuilding) epoch.grants.delete(tile);
+      if (grant.building !== keepBuilding && !tile.machine?.productionStandby && !tile.machine?.daylightOnly) epoch.grants.delete(tile);
     if (epoch.grants.size) return;
   }
   sites?.delete(site);
